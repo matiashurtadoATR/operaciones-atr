@@ -10097,7 +10097,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 89;
+const VERSION_PAGINA = 90;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -10271,6 +10271,48 @@ function modalFacturaCobro(){
       if (error) { $("fa-error").textContent = errorAmigable(error.message); return false; }
       toast("✓ Factura asignada."); COB.filas = null; await cargarCobros(); return true; } }]);
 }
+
+/* v90 · canon de entrada en cuotas */
+const ncNum = v => Math.round(Number(String(v || "").replace(/[^\d-]/g, "")) || 0);
+function ncCuotasSuma(){ const tot = ncNum($("nc-ctot").value), s = [...document.querySelectorAll(".nc-cm")].reduce((t, i) => t + ncNum(i.value), 0);
+  $("nc-csuma").innerHTML = `Suma de cuotas: <b>${$$(s)}</b> · total ${$$(tot)}${tot && s !== tot ? ` · <b style="color:#a1281f">diferencia ${$$(tot - s)}</b>` : tot ? " ✓" : ""}`; }
+function ncCuotasRepartir(){
+  const tot = ncNum($("nc-ctot").value), n = Math.max(2, Math.min(36, +$("nc-cn").value || 2)), d0 = $("nc-c1").value || hoyISO(), base = Math.floor(tot / n);
+  $("nc-cfilas").innerHTML = Array.from({ length: n }, (_, i) => { const d = new Date(d0 + "T12:00:00"); d.setMonth(d.getMonth() + i);
+    const m = i === n - 1 ? tot - base * (n - 1) : base;
+    return `<tr><td>${i + 1}/${n}</td><td><input class="nc-cm" inputmode="numeric" value="${nf.format(m)}" style="width:120px"></td><td><input type="date" class="nc-cv" value="${d.toISOString().slice(0, 10)}"></td></tr>`; }).join("");
+  ncCuotasSuma();
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "nc-item" && $("nc-cuotas-box")) { const c = /canon/i.test(e.target.value); $("nc-cuotas-box").style.display = c ? "" : "none"; }
+  if (e.target.id === "nc-cuotas-on") { $("nc-cuotas").style.display = e.target.checked ? "" : "none"; $("nc-monto").disabled = e.target.checked; if (e.target.checked && !$("nc-cfilas").children.length) ncCuotasRepartir(); }
+});
+document.addEventListener("input", e => { if (e.target.classList?.contains("nc-cm") || e.target.id === "nc-ctot") ncCuotasSuma(); });
+document.addEventListener("click", e => { if (e.target.id === "nc-cgen") ncCuotasRepartir(); });
+async function ncCrearCuotas(){
+  const err = m => { $("nc-error").textContent = m; return false; };
+  const tot = ncNum($("nc-ctot").value), C = [...document.querySelectorAll("#nc-cfilas tr")].map(tr => ({ m: ncNum(tr.querySelector(".nc-cm").value), v: tr.querySelector(".nc-cv").value }));
+  if (!tot) return err("Escribe el monto total del canon.");
+  if (C.length < 2) return err("Reparte el canon en al menos 2 cuotas.");
+  if (C.some(c => c.m <= 0 || !c.v)) return err("Cada cuota necesita monto y vencimiento.");
+  const suma = C.reduce((t, c) => t + c.m, 0);
+  if (suma !== tot) return err(`La suma de las cuotas (${$$(suma)}) no cuadra con el total (${$$(tot)}).`);
+  let pf; try { pf = sfcLeer("nc"); } catch (e) { return err(e.message); }
+  const orden = C.map((c, i) => ({ ...c, i })).sort((a, b) => a.v.localeCompare(b.v)), n = C.length, hechos = [], avisos = [];
+  for (const c of orden) {
+    const obs = [`Cuota ${c.i + 1}/${n} canon de entrada (total ${$$(tot)})`, $("nc-obs").value.trim()].filter(Boolean).join(" · ");
+    const { data, error } = await db.rpc("guardar_pago", { p: { origen: "FRANQUICIA", franquicia: $("nc-fr").value, item: $("nc-item").value, monto: String(c.m),
+      vencimiento: fecha(c.v), factura_venta: null, observaciones: obs } });
+    if (error) { avisos.push(`Cuota ${c.i + 1}: ${errorAmigable(error.message)}`); continue; }
+    let sol = "";
+    if (pf) { const rf = await db.rpc("solicitar_factura_cobros", { p: { ids: [data.id], ...pf, vencimiento: c.v } });      // una solicitud por cuota
+      sol = rf.error ? ` (⚠ factura: ${errorAmigable(rf.error.message)})` : ` → ${rf.data.codigo}`; }
+    hechos.push(`${data.codigo} cuota ${c.i + 1}/${n} ${$$(c.m)} vence ${fecha(c.v)}${sol}`);
+  }
+  if (!hechos.length) return err(avisos.join(" · "));
+  toast(`✓ Canon en ${hechos.length} cuota(s):<br>${hechos.map(esc).join("<br>")}${avisos.length ? `<br>⚠ ${avisos.map(esc).join("<br>")}` : ""}`, 15000);
+  COB.filas = null; await cargarCobros(); return true;
+}
 function modalNuevoCobro(){
   const frs = (LISTAS.franquicia || []), items = (LISTAS.item_franquicia || []).map(o => o.valor);
   return modal(`<h3>Nuevo cobro a franquiciado</h3>
@@ -10287,8 +10329,19 @@ function modalNuevoCobro(){
       <label><input type="radio" name="nc-e" value="porcobrar" checked> Por cobrar</label>
       <label><input type="radio" name="nc-e" value="comp"> Comprobante recibido, falta cartola · fecha <input type="date" id="nc-fcomp" value="${hoyISO()}"></label>
       <label><input type="radio" name="nc-e" value="cartola"> Ya está en la cartola · fecha <input type="date" id="nc-fconc" value="${hoyISO()}"></label>
-    </fieldset><p class="nota-sol" id="nc-uf" style="display:none"></p>${sfcCampos("nc")}<div class="error" id="nc-error"></div>`,
+    </fieldset>
+    <fieldset class="m-estado" id="nc-cuotas-box" style="display:none"><legend>Canon de entrada en cuotas</legend>
+      <label><input type="checkbox" id="nc-cuotas-on"> Pagar en cuotas (cada cuota queda como cobro propio y con su propia factura)</label>
+      <div id="nc-cuotas" style="display:none;margin-top:6px">
+        <div class="m-grid"><label class="m-campo">Monto total<input id="nc-ctot" inputmode="numeric"></label>
+          <label class="m-campo">N° de cuotas<input id="nc-cn" type="number" min="2" max="36" value="3"></label>
+          <label class="m-campo">1er vencimiento<input type="date" id="nc-c1" value="${hoyISO()}"></label></div>
+        <button type="button" class="btn sec" id="nc-cgen">Repartir</button> <small class="nota-g">Después ajusta monto y vencimiento de cada cuota (pueden ser distintos).</small>
+        <table class="cp" style="margin-top:6px"><thead><tr><th>Cuota</th><th>Monto</th><th>Vencimiento</th></tr></thead><tbody id="nc-cfilas"></tbody></table>
+        <p class="nota-g" id="nc-csuma"></p></div></fieldset>
+    <p class="nota-sol" id="nc-uf" style="display:none"></p>${sfcCampos("nc")}<div class="error" id="nc-error"></div>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Crear cobro", fn: async () => {
+      if ($("nc-cuotas-on")?.checked && /canon/i.test($("nc-item").value)) return ncCrearCuotas();
       const p = { origen: "FRANQUICIA", franquicia: $("nc-fr").value, item: $("nc-item").value, monto: $("nc-monto").value.trim(),
                   vencimiento: $("nc-venc").value ? fecha($("nc-venc").value) : null, factura_venta: $("nc-folio").value.trim() || null, observaciones: $("nc-obs").value.trim() || null };
       if (!p.monto) { $("nc-error").textContent = "Escribe el monto."; return false; }
@@ -11772,8 +11825,58 @@ function formModo(m){
   $("ing-nueva").textContent = plan ? "+ Nueva fila" : "+ Nuevo";
   if (G.mod) dibujarGrilla();
 }
+
+/* v90 · varios pagos (vouchers) de un mismo cliente: datos comunes una vez, una línea por pago */
+function modalVariosPagos(){
+  const opts = (k, def) => (LISTAS[k] || []).map(o => `<option value="${esc(o.valor)}" ${o.valor === def ? "selected" : ""}>${esc(o.valor)}</option>`).join("");
+  const fila = i => `<tr data-vp="${i}"><td>${i + 1}</td><td><input type="date" class="vp-fp" value="${hoyISO()}"></td><td><input class="vp-mo" inputmode="numeric" placeholder="0" style="width:110px"></td>
+    <td><input type="date" class="vp-fc"><label style="font-size:11px"><input type="checkbox" class="vp-na"> N/A</label></td><td><input class="vp-gn" inputmode="numeric" placeholder="tarjeta" style="width:90px"></td>
+    <td><input class="vp-ref" style="width:110px"></td><td><input class="vp-fv" style="width:80px"></td><td><input class="vp-obs" style="width:160px"></td></tr>`;
+  const dibujar = n => { $("vp-filas").innerHTML = Array.from({ length: n }, (_, i) => fila(i)).join(""); };
+  const pr = modal(`<h3>Varios pagos del mismo cliente</h3>
+    <p class="nota-sol">Los datos comunes se escriben una vez; cada pago queda registrado como una línea independiente (su propio Id TPATR…).</p>
+    <div class="m-grid">
+      <label class="m-campo">Id ATR Obra (cliente)<input id="vp-obra" data-cb="obra" autocomplete="off" placeholder="Escribe Id, cliente o centro de costo"></label>
+      <label class="m-campo">Item Pago<select id="vp-item">${opts("item_obra", "Pago cliente (ingreso)")}</select></label>
+      <label class="m-campo">Medio de Pago<select id="vp-medio"><option value=""></option>${opts("medio", "Tarjeta de Crédito")}</select></label>
+      <label class="m-campo">Banco<select id="vp-banco"><option value=""></option>${opts("banco_propio", "")}</select></label>
+      <label class="m-campo">¿Cuántos pagos?<input id="vp-n" type="number" min="1" max="40" value="5"></label>
+    </div>
+    <div class="tabla-wrap" style="max-height:340px;overflow:auto"><table class="cp"><thead><tr><th>#</th><th>Fecha pago</th><th>Monto</th><th>Fecha conciliación (vacía = falta cartola)</th><th>Comisión Getnet</th><th>N° abono / ref.</th><th>Factura venta</th><th>Observaciones</th></tr></thead>
+      <tbody id="vp-filas"></tbody></table></div><div class="error" id="vp-error"></div>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Registrar pagos", fn: async () => {
+      const obra = $("vp-obra").value.trim(), err = m => { $("vp-error").textContent = m; return false; };
+      if (!(LISTAS.obra || []).some(o => o.valor === obra)) return err("Elige la obra de la lista.");
+      const F = [...document.querySelectorAll("#vp-filas tr")].map(tr => ({ fp: tr.querySelector(".vp-fp").value, mo: tr.querySelector(".vp-mo").value.trim(),
+        fc: tr.querySelector(".vp-na").checked ? "N/A" : tr.querySelector(".vp-fc").value, gn: tr.querySelector(".vp-gn").value.trim(),
+        ref: tr.querySelector(".vp-ref").value.trim(), fv: tr.querySelector(".vp-fv").value.trim(), obs: tr.querySelector(".vp-obs").value.trim() })).filter(x => x.mo);
+      if (!F.length) return err("Escribe el monto de al menos un pago.");
+      if (F.some(x => !x.fp)) return err("Cada pago necesita su fecha de pago.");
+      const cfg = MODULOS.pagos_obra, base = {};
+      cfg.cols.filter(c => !c.ro).forEach(c => base[c.k] = "");
+      const hechos = [], errores = [];
+      for (const [i, x] of F.entries()) {
+        const p = { ...base, ...(cfg.extra || {}), id: null, obra, item: $("vp-item").value, medio: $("vp-medio").value, banco: $("vp-banco").value,
+          fecha_pago: x.fp, monto: x.mo, fecha_conciliacion: x.fc, comision_getnet: x.gn, referencia_banco: x.ref, factura_venta: x.fv, observaciones: x.obs };
+        const { data, error } = await db.rpc(cfg.guardar, { p });
+        if (error) errores.push(`Pago ${i + 1}: ${errorAmigable(error.message)}`); else hechos.push(data.codigo || data.id);
+      }
+      if (errores.length && !hechos.length) return err(errores.join(" · "));
+      toast(`✓ ${hechos.length} pago(s) registrados en ${esc(obra)}: ${hechos.map(esc).join(", ")}${errores.length ? `<br>⚠ ${errores.map(esc).join("<br>")}` : ""}`, errores.length ? 14000 : 7000);
+      if (G.mod === "pagos_obra") await cargarFilas(); CP.cargado = false; invalidarPagos(); return true; } }]);
+  dibujar(5);
+  $("vp-n").addEventListener("change", e => { const n = Math.max(1, Math.min(40, +e.target.value || 1)); const old = [...document.querySelectorAll("#vp-filas tr")].length;
+    if (n > old) $("vp-filas").insertAdjacentHTML("beforeend", Array.from({ length: n - old }, (_, i) => fila(old + i)).join(""));
+    else [...document.querySelectorAll("#vp-filas tr")].slice(n).forEach(tr => tr.remove()); });
+  return pr;
+}
 function formBarra(){
   const plan = FORM.modo === "planilla", ed = puedeEditar();
+  let bv = $("ing-varios");
+  if (!bv) { bv = document.createElement("button"); bv.id = "ing-varios"; bv.className = "btn sec"; bv.textContent = "+ Varios pagos del mismo cliente";
+    bv.title = "Ej.: 5 vouchers de un cliente: obra, ítem, medio y banco una sola vez; cada pago queda como línea propia"; bv.onclick = () => modalVariosPagos();
+    $("ing-nueva").insertAdjacentElement("afterend", bv); }
+  bv.classList.toggle("oculto", plan || !ed || G.mod !== "pagos_obra");
   ["ing-guardar", "ing-descartar"].forEach(id => $(id).classList.toggle("oculto", !plan || !ed));
   document.querySelector("#vista-ing .fx").classList.toggle("oculto", !plan);
   document.querySelector("#vista-ing .leyenda").classList.toggle("oculto", !plan);
