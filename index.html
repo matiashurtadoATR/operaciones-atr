@@ -4027,10 +4027,17 @@ function mostrarValor(col, v){
   }
 }
 
+function ingFechaOk(r){
+  if (!["pagos_obra", "pagos_franquicia"].includes(G.mod) || !$("ing-fdesde")) return true;
+  const d = $("ing-fdesde").value, h = $("ing-fhasta").value; if (!d && !h) return true;
+  const v = String(r[$("ing-fcampo").value] || ""), iso = /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : /^(\d{2})-(\d{2})-(\d{4})/.test(v) ? v.replace(/^(\d{2})-(\d{2})-(\d{4}).*/, "$3-$2-$1") : "";
+  if (!iso) return false;                            // sin fecha (o N/A) no entra al filtro
+  return (!d || iso >= d) && (!h || iso <= h);
+}
 function filasVisibles(){
   const q = $("ing-buscar").value.toLowerCase().trim(), fr = $("ing-fr").value;
   let filas = G.filas.filter(r => (!G.cfg.soloMov || $("ing-vertodo").checked || (r.es_movimiento ?? Boolean(r.fecha_conciliacion))) &&
-    (!fr || !G.cfg.filtroFr || r[G.cfg.filtroFr] === fr) &&
+    (!fr || !G.cfg.filtroFr || r[G.cfg.filtroFr] === fr) && ingFechaOk(r) &&
     (!q || G.cfg.cols.some(c => String(r[c.k] ?? "").toLowerCase().includes(q))));
   const k = G.orden;
   filas.sort((a, b) => {
@@ -11877,6 +11884,14 @@ function formBarra(){
     bv.title = "Ej.: 5 vouchers de un cliente: obra, ítem, medio y banco una sola vez; cada pago queda como línea propia"; bv.onclick = () => modalVariosPagos();
     $("ing-nueva").insertAdjacentElement("afterend", bv); }
   bv.classList.toggle("oculto", plan || !ed || G.mod !== "pagos_obra");
+  let ff = $("ing-ffecha");                        // v90b · filtro por fecha de pago o de conciliación
+  if (!ff) { ff = document.createElement("span"); ff.id = "ing-ffecha"; ff.style.cssText = "display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:8px";
+    ff.innerHTML = `<select id="ing-fcampo" title="¿Qué fecha filtrar?"><option value="fecha_pago">Fecha pago</option><option value="fecha_conciliacion">Fecha conciliación</option></select>
+      <input type="date" id="ing-fdesde" title="Desde"> → <input type="date" id="ing-fhasta" title="Hasta"> <a href="#" id="ing-flimpiar" style="font-size:12px">quitar</a>`;
+    $("ing-buscar").insertAdjacentElement("afterend", ff);
+    ff.addEventListener("change", () => dibujarGrilla());
+    ff.querySelector("#ing-flimpiar").onclick = e => { e.preventDefault(); $("ing-fdesde").value = ""; $("ing-fhasta").value = ""; dibujarGrilla(); }; }
+  ff.style.display = ["pagos_obra", "pagos_franquicia"].includes(G.mod) ? "inline-flex" : "none";
   ["ing-guardar", "ing-descartar"].forEach(id => $(id).classList.toggle("oculto", !plan || !ed));
   document.querySelector("#vista-ing .fx").classList.toggle("oculto", !plan);
   document.querySelector("#vista-ing .leyenda").classList.toggle("oculto", !plan);
