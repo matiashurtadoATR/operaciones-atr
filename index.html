@@ -5893,18 +5893,34 @@ function ctrlSinFactura(){
     $("ctrl-cuerpo").innerHTML = tabs + chipsHTML("cat", [["todas", "Todas", S.length], ...cats.map(c => [c, c, S.filter(r => r.categoria === c).length])]) +
       chipsHTML("estfv", [["sin", "Sin solicitar"], ["sol", "Factura solicitada"], ["todas", "Todas"]]) +
       `<div class="tabla-wrap"><h3>Pagos sin factura de venta <small>Para emitirlas: <a href="#" data-ir="sol">Solicitudes de factura</a> (Obras y Franquicias toman estos cargos según las reglas del Excel)</small></h3>
-      <table class="cp"><thead><tr><th>Id pago</th><th>Categoría</th><th>Franquicia · obra</th><th>Ítem</th><th>Fecha</th><th class="n">Monto</th><th>Conciliado</th><th>Factura de venta</th><th>Factura compra</th></tr></thead><tbody>` +
+      ${puedeEditar() ? `<div class="sel-barra"><span>Escribe el N° de factura de venta en cada pago (y su fecha si quieres) y guarda: desaparecen del listado.</span><span class="esp"></span>
+        <button class="btn grande" id="sfv-guardar">Guardar N° de factura</button></div>` : ""}
+      <table class="cp"><thead><tr><th>Id pago</th><th>Categoría</th><th>Franquicia · obra</th><th>Ítem</th><th>Fecha</th><th class="n">Monto</th><th>Conciliado</th><th>Factura de venta</th>${puedeEditar() ? "<th>N° factura · fecha</th>" : ""}<th>Factura compra</th></tr></thead><tbody>` +
       (L.map(r => `<tr><td><b>${esc(r.id_pago)}</b><br><span class="tag-origen ${r.origen === "OBRA" ? "ob" : "fr"}">${r.origen === "OBRA" ? "Obra" : "Franquiciado"}</span></td>
         <td>${esc(r.categoria)}</td>${quienCelda(r)}
         <td>${esc(r.item)}</td><td>${fecha(r.fecha_pago)}</td><td class="n">${$$(r.monto)}</td>
         <td>${r.conciliado ? '<span class="pill ok">Sí</span>' : '<span class="pill sin">No</span>'}</td>
         <td>${r.facturacion_estado === "Solicitada" ? `<span class="pill parcial">Solicitada</span>${r.solicitud_factura ? `<br><small>${esc(r.solicitud_factura)}</small>` : ""}` : '<span class="pill no">Sin factura</span>'}</td>
+        ${puedeEditar() ? `<td style="white-space:nowrap"><input class="sfv-folio" data-pago="${esc(r.id_pago)}" data-origen="${esc(r.origen || "")}" placeholder="N°" style="width:80px" inputmode="numeric">
+          <input type="date" class="sfv-fecha" style="width:130px"></td>` : ""}
         <td><small>${esc(r.id_factura || r.n_factura_compra || "")}</small></td></tr>`).join("")
-       || `<tr><td colspan="9" class="cp-vacio">No hay pagos sin factura de venta${CTRL.fr || CTRL.q ? " con este filtro" : ""}.</td></tr>`) + `</tbody></table></div>`;
+       || `<tr><td colspan="10" class="cp-vacio">No hay pagos sin factura de venta${CTRL.fr || CTRL.q ? " con este filtro" : ""}.</td></tr>`) + `</tbody></table></div>`;
     CTRL.xlsx = () => [["Id pago", "Origen", "Categoría", "Franquicia", "Franquiciado", "Obra", "Cliente", "Ítem", "Fecha", "Monto", "Conciliado", "Estado factura", "Solicitud", "Factura compra"],
       ...L.map(r => [r.id_pago, r.origen, r.categoria, r.franquicia, r.franquiciado, r.obra, r.cliente, r.item, fecha(r.fecha_pago), +r.monto, r.conciliado ? "Sí" : "No", r.facturacion_estado, r.solicitud_factura, r.id_factura || r.n_factura_compra])];
   }
 }
+document.addEventListener("click", async e => {
+  if (e.target.id !== "sfv-guardar") return;
+  const items = [...document.querySelectorAll(".sfv-folio")].filter(i => i.value.trim())
+    .map(i => ({ id_pago: i.dataset.pago, origen: i.dataset.origen || null, folio: i.value.trim(), fecha_factura: i.closest("td").querySelector(".sfv-fecha").value || null }));
+  if (!items.length) return toast("Escribe al menos un N° de factura.");
+  e.target.disabled = true;
+  const { data, error } = await db.rpc("asignar_factura_venta_pagos", { p: { items } });
+  e.target.disabled = false;
+  if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 91_factura_venta_desde_control.sql en Supabase." : errorAmigable(error.message)), 9000);
+  toast(`✓ Factura anotada en ${data.n} pago(s).${(data.errores || []).length ? "<br>⚠ " + data.errores.map(esc).join("<br>") : ""}`, 7000);
+  CTRL.datos = {}; cargarCtrl(CTRL.sub);
+});
 function actualizarSelBandeja(){
   const b = $("bj-agregar"); if (!b) return;
   const L = datosCtrl("v_ctrl_bandeja_pagos").filter(r => CTRL.sel.has(r.clave));
@@ -10104,7 +10120,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 90;
+const VERSION_PAGINA = 91;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
