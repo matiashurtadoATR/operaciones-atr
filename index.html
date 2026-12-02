@@ -3812,6 +3812,7 @@ const MODULOS = {
       { k: "fecha_apertura_tienda", t: "Fecha Apertura Tienda", tipo: "fecha", w: 135 },
       { k: "fecha_activacion", t: "Fecha activación", tipo: "fecha", w: 110 },
       { k: "vb_legal", t: "V°B° legal", tipo: "lista", lista: "si_no", w: 80 },
+      { k: "medios_pago", t: "Habilitación medios de pago", tipo: "lista", lista: "si_no", w: 120, ayuda: "POS Getnet y Link de Pago habilitados (el Panel envía al franquiciado los pasos)" },
       { k: "formacion_inicial", t: "Formación inicial", tipo: "lista", lista: "si_no", w: 110 },
       { k: "entrevista_tecnica", t: "Entrevista técnica", tipo: "lista", lista: "si_no", w: 115 },
       { k: "test_crm", t: "Test CRM", tipo: "lista", lista: "si_no", w: 85 },
@@ -3995,7 +3996,7 @@ async function cargarFilas(){
   $("ing-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
   const { data, error } = await todo(() => db.from(G.cfg.vista).select("*").order("id"));
   if (error) { $("ing-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(error.message)}</td></tr></tbody>`; return; }
-  G.filas = data || [];
+  G.filas = data || []; if (G.mod === "franquicias") await mpMerge(G.filas);
   if (G.cfg.filtroFr) {
     const frs = [...new Set(G.filas.map(r => r[G.cfg.filtroFr]).filter(Boolean))].sort();
     const v = $("ing-fr").value;
@@ -4378,10 +4379,16 @@ const etapaPill = e => `<span class="pill et-${(e || "").replace(/\s/g, "")}">${
 const diasHasta = d => d ? Math.round((new Date(d) - new Date(hoyISO())) / 86400000) : null;
 const siNo = v => v === true ? `<span class="ck si">✓</span>` : `<span class="ck no">✗</span>`;
 const millones = v => { const n = Number(v) || 0; return Math.abs(n) >= 1e6 ? "$ " + (n / 1e6).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " M" : pesos(n); };
+// v92 · paso "Habilitación de medios de pago": se agrega a las filas (franquicias, activación, ACT-FRA) desde v_franquicia_medios_pago
+async function mpMerge(L){
+  try { if (!L || !L.length) return; const { data } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en");
+    const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; } }); } catch (_) {}
+}
 const PASOS = [
   ["fecha_contrato", "Contrato firmado", r => !!r.fecha_contrato],
   ["canon_ok", "Canon de entrada 100% pagado", r => r.canon_ok === true],
   ["vb_legal", "V°B° legal", r => r.vb_legal === true],
+  ["medios_pago", "Habilitación de medios de pago", r => r.medios_pago === true],
   ["formacion_inicial", "Formación inicial realizada", r => r.formacion_inicial === true],
   ["entrevista_tecnica", "Entrevista técnica realizada", r => r.entrevista_tecnica === true],
   ["test_crm", "Test CRM realizado", r => r.test_crm === true],
@@ -4393,7 +4400,7 @@ async function cargarFranquicias(forzar){
   if (FQ.cargada && !forzar) return true;
   const { data, error } = await todo(() => db.from("v_rep_franquicia").select("*").order("codigo_atr"));
   if (error) { toast("⚠ No pude leer las franquicias: " + esc(error.message) + "<br>¿Ejecutaste 09_reportes_franquicias.sql?", 10000); return false; }
-  FQ.lista = data || []; FQ.cargada = true;
+  FQ.lista = data || []; FQ.cargada = true; await mpMerge(FQ.lista);
   const ex = await db.from("v_rep_franquicia_extra").select("*");          // 12_acciones_control_pagos.sql
   const mapa = Object.fromEntries((ex.data || []).map(x => [x.codigo_atr, x]));
   FQ.lista.forEach(f => {
@@ -8275,7 +8282,7 @@ const ONB_ETAPAS = { act: ["En activación"], resv: ["Reserva"], ok: ["Activada"
 async function cargarOnb(forzar){
   if (ONB.filas && !forzar) return dibujarOnb();
   $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
-  const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr"));
+  const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr")); await mpMerge(data || []);
   if (error) { $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Ejecuta 39_onboarding.sql en Supabase (${esc(error.message)}).</td></tr></tbody>`; return; }
   ONB.filas = data || [];
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
@@ -10120,7 +10127,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 91;
+const VERSION_PAGINA = 92;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11809,7 +11816,7 @@ const FORM_CFG = {
                ["Franquiciado", ["franquiciado", "rut_franquiciado", "direccion", "comuna", "ciudad", "telefono", "email"]],
                ["Representantes legales", ["rrll1", "rut_rrll1", "rrll2", "rut_rrll2"]],
                ["Contrato y canon", ["monto_reserva", "canon_entrada_neto", "canon_entrada_total", "fecha_reserva", "fecha_contrato", "fecha_renuncia", "fecha_termino_carencia", "fecha_apertura_tienda", "fecha_activacion"]],
-               ["Activación", ["vb_legal", "formacion_inicial", "entrevista_tecnica", "test_crm"]],
+               ["Activación", ["vb_legal", "medios_pago", "formacion_inicial", "entrevista_tecnica", "test_crm"]],
                ["Seguros", ["trc_desde", "trc_hasta", "rc_desde", "rc_hasta"]],
                ["Correos corporativos", ["nombre_correo_1", "correo_corporativo_1", "nombre_correo_2", "correo_corporativo_2", "nombre_correo_3", "correo_corporativo_3",
                                          "nombre_correo_4", "correo_corporativo_4", "nombre_correo_5", "correo_corporativo_5"]],
@@ -12030,6 +12037,10 @@ async function abrirFormulario(key){
     if (cfg.recargaListas) await cargarListas();
     CP.cargado = false; dibujarGrilla();
     if (G.mod === "facturas" && !nueva && await facRechReiniciar(data.codigo || base.codigo)) return true;
+    if (G.mod === "franquicias" && datos.medios_pago != null && datos.medios_pago !== "") {
+      const cod = data.codigo || datos.codigo_atr || base.codigo_atr, r2 = await db.rpc("franquicia_medios_pago", { p: { franquicia: cod, valor: datos.medios_pago } });
+      if (r2.error) toast("⚠ Medios de pago: " + esc(/does not exist|schema cache/i.test(r2.error.message) ? "falta ejecutar 92_medios_de_pago.sql" : errorAmigable(r2.error.message)), 9000);
+      else { const fr = G.filas.find(r => r.codigo_atr === cod); if (fr) fr.medios_pago = /^s/i.test(datos.medios_pago); dibujarGrilla(); FQ.cargada = false; } }
     toast(`✓ ${esc(data.codigo || "Guardado")}${nueva ? " creado" : " actualizado"}.` + ((data.avisos || []).length ? `<ul>${data.avisos.slice(0, 6).map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""), (data.avisos || []).length ? 9000 : 5000);
     return true; } });
   const pr = modal(`<div class="f-form">${html}</div>`, botones);
