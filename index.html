@@ -8303,7 +8303,7 @@ const OF_LS = k => { try { return localStorage.getItem("of_" + k); } catch (_) {
 const OF_SET = (k, v) => { try { localStorage.setItem("of_" + k, v); } catch (_) {} };
 const OF_ET = [
   { n: 1, t: "Inicio", tareas: [["C", "1.1 Firmar contrato", r => !!r.fecha_contrato], ["C", "1.2 Pago canon", r => r.canon_ok === true, 1],
-                                ["A", "1.3 Enviar correo de bienvenida", r => !!(r.credenciales_en || r.bienvenida_aqc_en)]] },
+                                ["A", "1.3 Enviar correo de bienvenida", r => !!(r.credenciales_en || r.bienvenida_aqc_en) || ["Activada", "Operando"].includes(r.etapa)]] },
   { n: 2, t: "Documentación", tareas: [["C", "2.1 Subir documentación", r => r.vb_legal === true], ["C", "2.2 Solicitar seguros", r => r.seguros_ok === true, 1],
                                 ["A", "2.3 V°B° legal", r => r.vb_legal === true], ["A", "2.4 Citar a formación inicial", r => r.formacion_inicial === true]] },
   { n: 3, t: "Formación y medios de pago", tareas: [["C", "3.1 Realizar formación inicial", r => r.formacion_inicial === true], ["C", "3.2 Pago garantía de obra", r => r.garantia_obra === true, 1],
@@ -8320,12 +8320,15 @@ function ofEtapa(r){
   return 4;
 }
 const ofDias = d => d ? Math.max(0, Math.round((new Date(hoyISO()) - new Date(String(d).slice(0, 10))) / 86400000)) : null;
+async function ofHistCargar(){
+  if (OF.hist) return; OF.hist = {};
+  try { let r = await db.from("onb_etapa").select("codigo_atr,etapa,desde,etapa_manual");
+    if (r.error) r = await db.from("onb_etapa").select("codigo_atr,etapa,desde");
+    if (r.error) { OF.sinTabla = true; return; } (r.data || []).forEach(x => OF.hist[x.codigo_atr] = x); } catch (_) { OF.sinTabla = true; }
+}
 async function ofHist(L){
-  if (OF.hist) return;
-  OF.hist = {};
-  try { const { data, error } = await db.from("onb_etapa").select("codigo_atr,etapa,desde"); if (error) { OF.sinTabla = true; return; }
-    (data || []).forEach(x => OF.hist[x.codigo_atr] = x);
-    if (!puedeEditar()) return;
+  if (OF.registrado || OF.sinTabla) return; OF.registrado = true;
+  try { if (!puedeEditar()) return;
     const cambios = L.filter(r => !OF.hist[r.codigo_atr] || OF.hist[r.codigo_atr].etapa !== r._et)
       .map(r => ({ f: r.codigo_atr, etapa: r._et, desde: OF.hist[r.codigo_atr] ? null : (r._et === 1 ? r.fecha_reserva : r._et === 2 ? r.fecha_contrato : null) }));
     if (cambios.length && !(await db.rpc("onb_registrar_etapas", { p: cambios })).error)
@@ -8334,7 +8337,9 @@ async function ofHist(L){
 }
 async function onbFlujo(){
   const box = $("onb-flujo"); if (!box) return;
-  const T = (ONB.filas || []).filter(r => r.etapa !== "Renunciada"); T.forEach(r => r._et = ofEtapa(r));
+  const T = (ONB.filas || []).filter(r => r.etapa !== "Renunciada");
+  await ofHistCargar();
+  T.forEach(r => r._et = Math.min(5, Math.max(ofEtapa(r), +((OF.hist[r.codigo_atr] || {}).etapa_manual || 0))));   // "Listo · avanzar" manda si va más adelante
   await ofHist(T);
   const lc = +(OF_LS("lc") || 120), le = +(OF_LS("le") || 30);
   T.forEach(r => { r._dc = ofDias(r.fecha_contrato); const h = OF.hist[r.codigo_atr]; r._de = h ? ofDias(h.desde) : null;
@@ -8346,21 +8351,24 @@ async function onbFlujo(){
   const nom = r => `${r.codigo_atr} · ${r.franquiciado || ""}`;
   const pend = r => { const e = OF_ET[Math.min(r._et, 4) - 1], prev = OF_ET.slice(0, Math.min(r._et, 4) - 1).flatMap(x => x.tareas).filter(t => t[3] && !t[2](r));
     return [...prev, ...e.tareas.filter(t => !t[2](r))]; };
+  const ed = puedeEditar() && !OF.sinTabla;
   const tareasHTML = (e, r) => ["C", "A"].map(q => `<h6 class="${q === "C" ? "cl" : "at"}">${q === "C" ? "Cliente" : "Atrium"}</h6><ul>${e.tareas.filter(t => t[0] === q).map(t => {
-      const ok = r ? t[2](r) : null; return `<li>${ok == null ? "·" : ok ? '<span class="of-ok">✓</span>' : '<span class="of-no">✗</span>'} ${esc(t[1])}${t[3] ? ' <span class="of-nb">(no bloquea)</span>' : ""}</li>`; }).join("")}</ul>`).join("");
+      const ok = r ? (t[2](r) || (!t[3] && r._et > e.n)) : null; return `<li>${ok == null ? "·" : ok ? '<span class="of-ok">✓</span>' : '<span class="of-no">✗</span>'} ${esc(t[1])}${t[3] ? ' <span class="of-nb">(no bloquea)</span>' : ""}</li>`; }).join("")}</ul>`).join("");
   const uno = OF.sel.length === 1 ? T.find(r => r.codigo_atr === OF.sel[0]) : null;
   const flecha = OF_ET.map(e => { const L = V.filter(r => r._et === e.n), al = L.filter(r => r._al).length;
     const dim = (uno && uno._et !== e.n) || (OF.etapa && OF.etapa !== String(e.n));
     return `<div class="of-et e${e.n} ${dim ? "dim" : ""} ${uno && uno._et === e.n ? "act" : ""}" data-ofet="${e.n}"><small>ETAPA ${e.n}</small><b>${esc(e.t)}</b><br>
       <span class="of-n">${L.length} franquiciado${L.length === 1 ? "" : "s"}${al ? ` · ⚠ ${al}` : ""}</span>
       ${L.length ? `<div class="of-tip"><b>Etapa ${e.n} — ${L.length}</b>${L.map(r => `<div>• ${esc(nom(r))}${r._de != null ? ` · ${r._de} d` : ""}${r._al ? " ⚠" : ""}</div>`).join("")}</div>` : ""}</div>`; }).join("");
-  const filas = (OF.sel.length || OF.etapa) ? `<table class="of-lista"><thead><tr><th>Franquiciado</th><th>Etapa</th><th>Días desde contrato</th><th>Días en la etapa</th><th>Qué falta para avanzar</th></tr></thead><tbody>${
+  const filas = (OF.sel.length || OF.etapa) ? `<table class="of-lista"><thead><tr><th>Franquiciado</th><th>Etapa</th><th>Días desde contrato</th><th>Días en la etapa</th><th>Qué falta para avanzar</th>${ed ? '<th><input type="checkbox" id="of-todos" title="Marcar todos"></th>' : ""}</tr></thead><tbody>${
     V.map(r => `<tr><td><b>${esc(r.codigo_atr)}</b><br><small>${esc(r.franquiciado || "")}</small></td>
       <td><span class="of-mini">${[1, 2, 3, 4].map(n => `<i class="${n < r._et ? "h" : n === r._et ? "c" : ""}"></i>`).join("")}</span><br><small>${r._et === 5 ? "Activado" : `Etapa ${r._et} · ${esc(OF_ET[r._et - 1].t)}`}</small></td>
       <td>${r._dc ?? "—"}${r._dc != null && r._dc > lc && r._et < 5 ? '<span class="of-al">atraso</span>' : ""}</td>
       <td>${r._de ?? "—"}${r._de != null && r._de > le && r._et < 5 ? '<span class="of-al">atraso</span>' : ""}</td>
-      <td>${r._et === 5 ? '<span class="of-ok">Activado</span>' : pend(r).map(t => `<div><b style="color:${t[0] === "C" ? "#be5014" : "#2b5d8a"}">${t[0] === "C" ? "Cliente" : "Atrium"}</b> · ${esc(t[1])}${t[3] ? ' <span class="of-nb">(no bloquea)</span>' : ""}</div>`).join("") || "—"}</td></tr>`).join("")
-      || `<tr><td colspan="5" class="cp-vacio">Sin franquiciados con este filtro.</td></tr>`}</tbody></table>` : "";
+      <td>${r._et === 5 ? '<span class="of-ok">Activado</span>' : pend(r).map(t => `<div><b style="color:${t[0] === "C" ? "#be5014" : "#2b5d8a"}">${t[0] === "C" ? "Cliente" : "Atrium"}</b> · ${esc(t[1])}${t[3] ? ' <span class="of-nb">(no bloquea)</span>' : ""}</div>`).join("") || "—"}</td>
+      ${ed ? `<td style="white-space:nowrap">${r._et < 5 ? `<input type="checkbox" class="of-ck" data-f="${esc(r.codigo_atr)}" data-et="${r._et}"> <button class="btn-acc" data-ofav="${esc(r.codigo_atr)}" data-et="${r._et}">${r._et === 4 ? "Listo · activado" : `Listo · avanzar a ${r._et + 1}`}</button>` : ""}
+        ${(OF.hist[r.codigo_atr] || {}).etapa_manual && r._et > 1 ? `<br><a href="#" class="link-chico" data-ofback="${esc(r.codigo_atr)}" data-et="${r._et}">deshacer (volver a ${r._et - 1})</a>` : ""}</td>` : ""}</tr>`).join("")
+      || `<tr><td colspan="6" class="cp-vacio">Sin franquiciados con este filtro.</td></tr>`}</tbody></table>` : "";
   const alertas = enFlujo.filter(r => r._al);
   box.innerHTML = `<div class="of-box">
     <div class="of-top">
@@ -8377,14 +8385,25 @@ async function onbFlujo(){
     <div class="of-kp"><span>En proceso: <b>${enFlujo.length}</b></span><span>Activados: <b>${act.length}</b></span>
       <span>Con alerta de atraso: <b style="color:#a1281f">${alertas.length}</b>${alertas.length ? ` <a href="#" id="of-veral">ver</a>` : ""}</span>
       ${OF.sinTabla ? '<span class="of-nb">Para "días en la etapa" ejecuta 93_onboarding_etapas.sql.</span>' : ""}</div>
-    ${filas}</div>`;
+    ${filas}${filas && ed ? `<div style="margin-top:8px;text-align:right"><button class="btn" id="of-avmarcados">Listo · avanzar los marcados</button></div>` : ""}</div>`;
 }
 document.addEventListener("change", e => {
   if (e.target.id === "of-q") { const v = e.target.value.trim().toUpperCase(); if (v && (ONB.filas || []).some(r => r.codigo_atr === v) && !OF.sel.includes(v)) OF.sel.push(v); onbFlujo(); }
   if (e.target.id === "of-etapa") { OF.etapa = e.target.value; onbFlujo(); }
   if (e.target.id === "of-lc" || e.target.id === "of-le") { OF_SET(e.target.id.slice(3), e.target.value); onbFlujo(); }
 });
+async function ofAvanzar(L){
+  for (const [f, et] of L) { const { error } = await db.rpc("onb_avanzar", { p: { f, etapa: et } });
+    if (error) { toast("⚠ " + esc(/does not exist|schema cache|etapa_manual/i.test(error.message) ? "Falta ejecutar 93b_onboarding_avanzar.sql en Supabase." : errorAmigable(error.message)), 9000); return; }
+    OF.hist[f] = { ...(OF.hist[f] || {}), etapa: et, etapa_manual: et, desde: hoyISO() }; }
+  toast(`✓ ${L.length} franquicia(s) actualizada(s).`); onbFlujo();
+}
 document.addEventListener("click", e => {
+  const av = e.target.closest("[data-ofav]"); if (av) return ofAvanzar([[av.dataset.ofav, +av.dataset.et + 1]]);
+  const bk = e.target.closest("[data-ofback]"); if (bk) { e.preventDefault(); if (confirm(`¿Volver ${bk.dataset.ofback} a la etapa ${+bk.dataset.et - 1}?`)) return ofAvanzar([[bk.dataset.ofback, +bk.dataset.et - 1]]); return; }
+  if (e.target.id === "of-avmarcados") { const L = [...document.querySelectorAll(".of-ck:checked")].map(c => [c.dataset.f, +c.dataset.et + 1]);
+    if (!L.length) return toast("Marca las franquicias que están listas."); if (confirm(`¿Avanzar ${L.length} franquicia(s) a su siguiente etapa?`)) return ofAvanzar(L); return; }
+  if (e.target.id === "of-todos") { document.querySelectorAll(".of-ck").forEach(c => c.checked = e.target.checked); return; }
   const x = e.target.closest("[data-ofx]"); if (x) { OF.sel = OF.sel.filter(c => c !== x.dataset.ofx); return onbFlujo(); }
   const et = e.target.closest("[data-ofet]"); if (et && !e.target.closest(".of-tip")) { OF.etapa = OF.etapa === et.dataset.ofet ? "" : et.dataset.ofet; return onbFlujo(); }
   if (e.target.id === "of-limpiar") { e.preventDefault(); OF.sel = []; OF.etapa = ""; return onbFlujo(); }
@@ -8395,7 +8414,7 @@ async function cargarOnb(forzar){
   $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
   const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr")); await mpMerge(data || []);
   if (error) { $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Ejecuta 39_onboarding.sql en Supabase (${esc(error.message)}).</td></tr></tbody>`; return; }
-  ONB.filas = data || []; OF.hist = null;
+  ONB.filas = data || []; OF.hist = null; OF.registrado = false;
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
