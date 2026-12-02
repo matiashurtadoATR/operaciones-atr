@@ -4398,8 +4398,9 @@ const siNo = v => v === true ? `<span class="ck si">✓</span>` : `<span class="
 const millones = v => { const n = Number(v) || 0; return Math.abs(n) >= 1e6 ? "$ " + (n / 1e6).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " M" : pesos(n); };
 // v92 · paso "Habilitación de medios de pago": se agrega a las filas (franquicias, activación, ACT-FRA) desde v_franquicia_medios_pago
 async function mpMerge(L){
-  try { if (!L || !L.length) return; const { data } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en");
-    const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; } }); } catch (_) {}
+  try { if (!L || !L.length) return; let { data, error } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en,bienvenida_en");
+    if (error) ({ data } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en"));
+    const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; r.bienvenida_en = x.bienvenida_en; } }); } catch (_) {}
 }
 const PASOS = [
   ["fecha_contrato", "Contrato firmado", r => !!r.fecha_contrato],
@@ -8303,7 +8304,7 @@ const OF_LS = k => { try { return localStorage.getItem("of_" + k); } catch (_) {
 const OF_SET = (k, v) => { try { localStorage.setItem("of_" + k, v); } catch (_) {} };
 const OF_ET = [
   { n: 1, t: "Inicio", tareas: [["C", "1.1 Firmar contrato", r => !!r.fecha_contrato], ["C", "1.2 Pago canon", r => r.canon_ok === true, 1],
-                                ["A", "1.3 Enviar correo de bienvenida", r => !!(r.credenciales_en || r.bienvenida_aqc_en) || ["Activada", "Operando"].includes(r.etapa)]] },
+                                ["A", "1.3 Enviar correo de bienvenida", r => !!(r.bienvenida_en || r.credenciales_en || r.bienvenida_aqc_en) || ["Activada", "Operando"].includes(r.etapa)]] },
   { n: 2, t: "Documentación", tareas: [["C", "2.1 Subir documentación", r => r.vb_legal === true], ["C", "2.2 Solicitar seguros", r => r.seguros_ok === true, 1],
                                 ["A", "2.3 V°B° legal", r => r.vb_legal === true], ["A", "2.4 Citar a formación inicial", r => r.formacion_inicial === true]] },
   { n: 3, t: "Formación y medios de pago", tareas: [["C", "3.1 Realizar formación inicial", r => r.formacion_inicial === true], ["C", "3.2 Pago garantía de obra", r => r.garantia_obra === true, 1],
@@ -8314,7 +8315,7 @@ const OF_ET = [
 // etapa real: avanza cuando se cumple lo que bloquea (canon, seguros y garantía no bloquean)
 function ofEtapa(r){
   if (["Activada", "Operando"].includes(r.etapa)) return 5;
-  if (!r.fecha_contrato || !(r.credenciales_en || r.bienvenida_aqc_en)) return 1;
+  if (!r.fecha_contrato || !(r.bienvenida_en || r.credenciales_en || r.bienvenida_aqc_en)) return 1;
   if (r.vb_legal !== true) return 2;
   if (r.formacion_inicial !== true || !r.medios_pago_correo_en) return 3;
   return 4;
