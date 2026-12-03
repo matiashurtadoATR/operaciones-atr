@@ -4866,15 +4866,32 @@ function dibujarAqk(){
       <div class="sf-grupo">Ahorro y cobro Aquí Club</div>
       ${K("", "", "Descuento obtenido (ahorro)", $$(desc), `<b class="sf-pc">${aqPct(desc, neto)}</b> de descuento promedio sobre el neto de las OC`)}
       ${K("", "", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento)`, $$(aqcCob), `de las ${cer.length} OC cerradas`)}
-      ${K("prov", "", "Proveedores", new Set(vig.map(x => x.proveedor)).size.toLocaleString("es-CL"), "con órdenes de compra en el período · ver ranking")}
+      ${K("", "", "Proveedores", new Set(vig.map(x => x.proveedor)).size.toLocaleString("es-CL"), "con órdenes de compra en el período · resumen abajo")}
       <div class="sf-grupo">Facturas de proveedores · días entre la fecha de la factura y su pago</div>
       ${AQK.fa ? `${K("fa_pag", "verde", "Días promedio factura → pago", aqDias(prom), `${pag.length} factura(s) pagadas · mediana ${aqDias(med)} · <b class="sf-pc">${aqPct(en30, pag.length)}</b> pagadas en 30 días o menos`)}
       ${K("fa_pend", pend.length ? "al" : "", "Facturas por pagar", pend.length.toLocaleString("es-CL"), `${$$(sumar(pend, x => x.saldo))} · llevan ${aqDias(promPend)} en promedio`)}
       ${K("fa_venc", venc.length ? "rojo" : "", "Por pagar con más de 30 días", venc.length.toLocaleString("es-CL"), `${$$(sumar(venc, x => x.saldo))}${venc.length ? ` · la más antigua ${aqDias(Math.max(...venc.map(x => aqN(x.dias_abierta))))}` : ""}`)}`
       : `<div class="cf-aviso rojo" style="grid-column:1/-1">Para ver los días de pago de facturas ejecuta 99_reporte_aquiclub.sql en Supabase. ${esc(AQK.faErr || "")}</div>`}
     </div>`;
+  h += aqkProveedores({ vig, cer, pag, pend });
   h += aqkDetalle(AQK.det, { vig, cer, abi, fac, pag, pend, venc });
   $("aqk-cuerpo").innerHTML = h;
+}
+function aqkProveedores(D){
+  const M = new Map(), g0 = p => M.get(p) || M.set(p, { p, n: 0, ab: 0, neto: 0, desc: 0, tot: 0, fac: 0, porf: 0, aqc: 0, nPag: 0, dias: 0, nPend: 0, saldo: 0 }).get(p);
+  D.vig.forEach(x => { const g = g0(x.proveedor), c = D.cer.includes(x); g.n++; if (!c) g.ab++; g.neto += aqN(x.monto_neto); g.desc += -aqN(x.descuento_neto); g.tot += aqN(x.monto_total);
+    g.fac += aqN(x.facturado); if (!c) g.porf += Math.max(aqN(x.por_facturar), 0); if (c) g.aqc += Math.round(PCT_AQUICLUB * -aqN(x.descuento_neto)); });
+  D.pag.forEach(x => { const g = M.get(x.proveedor); if (g) { g.nPag++; g.dias += aqN(x.dias_pago); } });
+  D.pend.forEach(x => { const g = M.get(x.proveedor); if (g) { g.nPend++; g.saldo += aqN(x.saldo); } });
+  const L = [...M.values()].sort((a, b) => b.tot - a.tot), T = L.reduce((t, g) => { Object.keys(g).forEach(k => { if (k !== "p") t[k] = (t[k] || 0) + g[k]; }); return t; }, {});
+  const fila = (g, tot) => `<tr${tot ? ' style="font-weight:700;background:#faf3ee"' : ""}><td>${tot ? "Total" : esc(g.p || "Sin proveedor")}</td><td class="n">${g.n}</td><td class="n">${g.ab || "—"}</td>
+    <td class="n">${$$(g.neto)}</td><td class="n">${$$(g.desc)}<br><small>${aqPct(g.desc, g.neto)}</small></td><td class="n">${$$(g.tot)}</td>
+    <td class="n">${$$(g.fac)}<br><small>${aqPct(g.fac, g.tot)}</small></td><td class="n">${g.porf > 1000 ? $$(g.porf) : "—"}</td><td class="n">${g.aqc ? $$(g.aqc) : "—"}</td>
+    <td class="n">${g.nPag ? aqDias(g.dias / g.nPag) : "—"}<br><small>${g.nPag} pagada(s)</small></td><td class="n">${g.nPend ? `${$$(g.saldo)}<br><small>${g.nPend} factura(s)</small>` : "—"}</td></tr>`;
+  return `<h3 style="margin:18px 0 6px">Resumen por proveedor <small style="font-weight:400;color:var(--gris)">${L.length} proveedor(es)</small></h3>
+    <div class="tabla-wrap"><table class="cp sf-t"><thead><tr><th>Proveedor</th><th class="n">OC</th><th class="n">Sin cerrar</th><th class="n">Neto OC</th><th class="n">Descuento</th><th class="n">Total OC (c/IVA)</th>
+      <th class="n">Facturado</th><th class="n">Por facturar</th><th class="n">Aquí Club a cobrar</th><th class="n">Días prom. factura → pago</th><th class="n">Facturas por pagar</th></tr></thead>
+    <tbody>${L.map(g => fila(g)).join("") || `<tr><td colspan="11" class="cp-vacio">Sin OC con estos filtros.</td></tr>`}</tbody>${L.length > 1 ? `<tfoot>${fila(T, true)}</tfoot>` : ""}</table></div>`;
 }
 function aqkDetalle(det, D){
   const fila = x => `<tr><td>${esc(x.numero || "")}<br><small>${esc(x.codigo || "")}</small></td><td>${esc(x.proveedor || "")}</td><td>OC ${esc(x.numero_oc || "")}<br><small>${esc(x.franquicia)} · ${esc(x.destino || "")}</small></td>
@@ -4895,12 +4912,6 @@ function aqkDetalle(det, D){
   if (det === "oc") return tOc("Todas las órdenes de compra", D.vig.slice().sort((a, b) => String(b._f).localeCompare(String(a._f))));
   if (det === "oc_cer") return tOc("OC cerradas", D.cer.slice().sort((a, b) => String(b._f).localeCompare(String(a._f))));
   if (det === "oc_abi") return tOc("OC sin cerrar · pendientes de facturar primero", D.abi.slice().sort((a, b) => aqN(b.por_facturar) - aqN(a.por_facturar)));
-  if (det === "prov") { const M = new Map();
-    D.vig.forEach(x => { const g = M.get(x.proveedor) || { p: x.proveedor, n: 0, m: 0, f: 0, d: 0, ab: 0, dias: [] }; g.n++; g.m += aqN(x.monto_total); g.f += aqN(x.facturado); g.d += -aqN(x.descuento_neto); if (!D.cer.includes(x)) g.ab++; M.set(x.proveedor, g); });
-    D.pag.forEach(x => { const g = M.get(x.proveedor); if (g) g.dias.push(aqN(x.dias_pago)); });
-    const L = [...M.values()].sort((a, b) => b.m - a.m);
-    return `<h3 style="margin:18px 0 6px">Proveedores <small style="font-weight:400;color:var(--gris)">${L.length}</small></h3><div class="tabla-wrap"><table class="cp sf-t"><thead><tr><th>Proveedor</th><th class="n">OC</th><th class="n">Abiertas</th><th class="n">Monto OC</th><th class="n">Facturado</th><th class="n">Descuento</th><th class="n">Días prom. factura → pago</th></tr></thead>
-      <tbody>${L.map(g => `<tr><td>${esc(g.p || "")}</td><td class="n">${g.n}</td><td class="n">${g.ab}</td><td class="n">${$$(g.m)}</td><td class="n">${$$(g.f)}</td><td class="n">${$$(g.d)}</td><td class="n">${g.dias.length ? aqDias(g.dias.reduce((a, b) => a + b, 0) / g.dias.length) : "—"}</td></tr>`).join("")}</tbody></table></div>`; }
   return "";
 }
 $("vista-aqk").addEventListener("click", e => {
@@ -4913,6 +4924,10 @@ $("vista-aqk").addEventListener("click", e => {
       ...OC.map(x => [x.numero_oc, x.estado_control || x.estado, x.fecha_oc, x.proveedor, x.franquicia, x.destino, aqN(x.monto_neto), aqN(x.descuento_neto), aqN(x.monto_total), aqN(x.facturado), aqN(x.por_facturar)])]), "OC");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° documento", "Tipo", "Proveedor", "N° OC", "Franquicia", "Obra", "Fecha factura", "Fecha pago", "Días factura → pago", "Días sin pagar", "Monto", "Pagado", "Saldo"],
       ...FA.map(x => [x.numero, x.tipo_documento, x.proveedor, x.numero_oc, x.franquicia, x.destino, fecha(x.fecha_factura), fecha(x.fecha_pagada), x.dias_pago ?? "", x.dias_abierta ?? "", aqN(x.monto_total), aqN(x.pagado), aqN(x.saldo)])]), "Facturas proveedor");
+    { const tmp = document.createElement("div"); const cerIds = new Set(OC.filter(x => x.estado === "Cerrada" || /^Cerrada/.test(x.estado_control || "")).map(x => x.id));
+      const vig = OC.filter(x => x.estado !== "Anulada");
+      tmp.innerHTML = aqkProveedores({ vig, cer: vig.filter(x => cerIds.has(x.id)), pag: FA.filter(x => x.dias_pago != null), pend: FA.filter(x => x.dias_abierta != null) });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(tmp.querySelector("table"), { raw: true }), "Resumen proveedores"); }
     XLSX.writeFile(wb, `Aquí Club indicadores - ${hoyISO()}.xlsx`); }
 });
 $("vista-aqk").addEventListener("change", e => {
