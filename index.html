@@ -1159,6 +1159,7 @@
   .eo-pill.res{background:#efe7f6;color:#5b3a86}.eo-pill.ope{background:#e4eef6;color:#1f5a85}.eo-pill.fin{background:#fff1dc;color:#7a5b00}
   .eo-pill.cer{background:#e3f3e6;color:#1e6b2b}.eo-pill.ren{background:#f6e3e1;color:#a1281f}
   #eo-imp-cab{display:none}
+  @media print{#vista-aqk .sf-ctrl,#vista-aqk .cp-head .acciones{display:none!important}#vista-aqk .sf-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#vista-aqk .sf-kpi{padding:8px 10px;box-shadow:none}#vista-aqk .sf-kpi>b{font-size:17px}#vista-aqk .sf-kpi small{font-size:10px}#vista-aqk table td,#vista-aqk table th{font-size:8.5px}#vista-aqk .tabla-wrap{overflow:visible!important;max-height:none!important}}
   @media print{#eo-imp-cab{display:block}#vista-eo .cp-head,#vista-eo .chips,#vista-eo .controles,#vista-eo .reglas-box,#vista-eo .volver{display:none!important}#vista-eo table.cp td,#vista-eo table.cp th{font-size:8.5px}#vista-eo tr{break-inside:avoid}#vista-eo .tabla-wrap{overflow:visible!important;max-height:none!important}}
   .eo-sig{font-size:12.5px;margin-bottom:2px}.eo-pend{margin:0;padding-left:16px;font-size:12.5px}.eo-pend li{margin:2px 0}.eo-pend span{color:var(--gris)}
   a.ob-link{color:inherit;text-decoration:underline;text-decoration-color:#d9b9a6;text-underline-offset:2px}a.ob-link:hover{color:var(--naranjo)}
@@ -1518,6 +1519,7 @@
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1">Panorama gerencial<small>Red, obras y finanzas</small></button>
       <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
+      <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Aquí Club · indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
       <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobros por franquicia · facturados y pendientes</small></button>
       <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero España<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
       <button data-rep="rsp" data-area="operaciones" data-solo-supabase="1">Reporte España (cobro)<small>Sube el CSV de España y valida su cobro</small></button>
@@ -1746,6 +1748,13 @@
       <div class="tabla-wrap"><table class="cp" id="act-tabla"></table></div>
      </section>
 
+     <section id="vista-aqk" class="oculto">
+      <div class="cp-head">
+        <div><h1>Aquí Club · indicadores</h1><p>Órdenes de compra, lo facturado por los proveedores, cierres y <b>días entre la fecha de la factura y su pago</b>. Filtra por período (fecha de la OC), franquicia o proveedor. Clic en un indicador para ver el detalle.</p></div>
+        <div class="acciones"><button class="btn sec" id="aqk-xlsx">Descargar Excel</button><button class="btn sec" id="aqk-act">Actualizar</button><button class="btn" id="aqk-print">Imprimir</button></div>
+      </div>
+      <div id="aqk-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
      <section id="vista-rfin" class="oculto">
       <div class="cp-head">
         <div><h1>Finanzas por franquicia</h1><p>Entradas y salidas de dinero <b>reales</b> (conciliadas o N/A) de cada obra y franquicia: lo que pagan los clientes, lo que sale a proveedores,
@@ -2722,7 +2731,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2739,6 +2748,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "act") cargarActivacion();
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
+  if (rep === "aqk") cargarAqk();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -4802,6 +4812,112 @@ const GER = { obras: [], mes: [], cargado: false };
 const COL = { prov: "#be5014", fran: "#1f6fa3", atr: "#b8860b", otros: "#8f8580", saldo: "#ddd3cd" };
 
 /* ---------- v95 · Reportes › Finanzas por franquicia ---------- */
+/* =====================================================================
+   v99 · REPORTES › AQUÍ CLUB · INDICADORES (OC, facturado, cierres, días factura → pago)
+   ===================================================================== */
+const AQK = { oc: null, fa: null, fr: "", prov: "", desde: "", hasta: "", det: "fa_pend" };
+const aqN = v => Number(v) || 0, aqIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : (String(t || "").slice(0, 10) || null); };
+const aqPct = (a, b) => b ? pct(100 * a / b, 1) : "—";
+const aqDias = v => v == null ? "—" : `${Math.round(v)} día${Math.round(v) === 1 ? "" : "s"}`;
+async function cargarAqk(forzar){
+  if (AQK.oc && !forzar) return dibujarAqk();
+  $("aqk-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const [o, f] = await Promise.all([todo(() => db.from("v_ing_oc").select("id,numero_oc,estado,estado_control,fecha_oc,proveedor,monto_neto,descuento_neto,monto_neto_final,monto_total,facturado,por_facturar,franquicia,destino,centro_costo")),
+    todo(() => db.from("v_rep_aqc_facturas").select("*"))]);
+  if (o.error) { $("aqk-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(o.error.message)}</div>`; return; }
+  AQK.oc = (o.data || []).map(x => ({ ...x, _f: aqIso(x.fecha_oc) }));
+  AQK.fa = f.error ? null : (f.data || []); AQK.faErr = f.error ? f.error.message : "";
+  dibujarAqk();
+}
+function aqkFiltrar(){
+  const ok = x => (!AQK.fr || x.franquicia === AQK.fr) && (!AQK.prov || x.proveedor === AQK.prov);
+  const OC = (AQK.oc || []).filter(x => ok(x) && (!AQK.desde || (x._f && x._f >= AQK.desde)) && (!AQK.hasta || (x._f && x._f <= AQK.hasta)));
+  const ids = new Set(OC.map(x => x.id));
+  const FA = (AQK.fa || []).filter(x => ids.has(x.oc_id));
+  return { OC, FA };
+}
+function dibujarAqk(){
+  const { OC, FA } = aqkFiltrar(), hoy = hoyISO();
+  const vig = OC.filter(x => x.estado !== "Anulada"), anu = OC.length - vig.length;
+  const cer = vig.filter(x => x.estado === "Cerrada" || /^Cerrada/.test(x.estado_control || ""));
+  const abi = vig.filter(x => !cer.includes(x)), porFact = abi.filter(x => aqN(x.por_facturar) > 1000);
+  const totOC = sumar(vig, x => x.monto_total), totFac = sumar(vig, x => x.facturado), desc = -sumar(vig, x => x.descuento_neto), neto = sumar(vig, x => x.monto_neto);
+  const aqcCob = Math.round(PCT_AQUICLUB * -sumar(cer, x => x.descuento_neto));
+  const fac = FA.filter(x => x.tipo_documento === "Factura"), pag = fac.filter(x => x.dias_pago != null), pend = fac.filter(x => x.dias_abierta != null);
+  const prom = pag.length ? sumar(pag, x => x.dias_pago) / pag.length : null;
+  const med = pag.length ? (a => a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2)(pag.map(x => aqN(x.dias_pago)).sort((a, b) => a - b)) : null;
+  const en30 = pag.filter(x => aqN(x.dias_pago) <= 30).length, venc = pend.filter(x => aqN(x.dias_abierta) > 30);
+  const promPend = pend.length ? sumar(pend, x => x.dias_abierta) / pend.length : null;
+  const ocDias = abi.filter(x => x._f).map(x => (new Date(hoy) - new Date(x._f)) / 864e5);
+  const frs = [...new Set((AQK.oc || []).map(x => x.franquicia))].sort(), provs = [...new Set((AQK.oc || []).map(x => x.proveedor).filter(Boolean))].sort();
+  const K = (det, cls, t, v, sub) => `<div class="sf-kpi ${cls}${det ? ` sf-clic${AQK.det === det ? " sf-on" : ""}" data-aqkdet="${det}` : ""}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  let h = `<div class="rf-top sf-ctrl">
+      <label>Franquicia<select id="aqk-fr"><option value="">Todas</option>${frs.map(f => `<option ${AQK.fr === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
+      <label>Proveedor<select id="aqk-prov"><option value="">Todos</option>${provs.map(f => `<option ${AQK.prov === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
+      <label>Fecha OC desde<input type="date" id="aqk-desde" value="${esc(AQK.desde)}"></label><label>hasta<input type="date" id="aqk-hasta" value="${esc(AQK.hasta)}"></label>
+      ${AQK.fr || AQK.prov || AQK.desde || AQK.hasta ? `<a href="#" id="aqk-limpiar" style="font-size:12px;padding-bottom:6px" onclick="return false">Quitar filtros</a>` : ""}</div>
+    <div class="solo-imp-eo" style="display:none" id="aqk-imp"></div>
+    <div class="sf-kpis">
+      <div class="sf-grupo">Órdenes de compra</div>
+      ${K("oc", "", "Órdenes de compra", vig.length.toLocaleString("es-CL"), `${$$(totOC)} en total (c/IVA)${anu ? ` · ${anu} anulada(s) no cuentan` : ""}`)}
+      ${K("", "verde", "Facturado / monto OC", aqPct(totFac, totOC), `${$$(totFac)} facturado de ${$$(totOC)} (neto de NC)`)}
+      ${K("oc_cer", "verde", "OC cerradas", cer.length.toLocaleString("es-CL"), `<b class="sf-pc">${aqPct(cer.length, vig.length)}</b> de las OC · ${$$(sumar(cer, x => x.monto_total))}`)}
+      ${K("oc_abi", porFact.length ? "al" : "", "OC sin cerrar", abi.length.toLocaleString("es-CL"), `${porFact.length} pendiente(s) de facturar · ${$$(sumar(porFact, x => x.por_facturar))} por facturar${ocDias.length ? ` · ${aqDias(ocDias.reduce((a, b) => a + b, 0) / ocDias.length)} abiertas en promedio` : ""}`)}
+      <div class="sf-grupo">Ahorro y cobro Aquí Club</div>
+      ${K("", "", "Descuento obtenido (ahorro)", $$(desc), `<b class="sf-pc">${aqPct(desc, neto)}</b> de descuento promedio sobre el neto de las OC`)}
+      ${K("", "", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento)`, $$(aqcCob), `de las ${cer.length} OC cerradas`)}
+      ${K("prov", "", "Proveedores", new Set(vig.map(x => x.proveedor)).size.toLocaleString("es-CL"), "con órdenes de compra en el período · ver ranking")}
+      <div class="sf-grupo">Facturas de proveedores · días entre la fecha de la factura y su pago</div>
+      ${AQK.fa ? `${K("fa_pag", "verde", "Días promedio factura → pago", aqDias(prom), `${pag.length} factura(s) pagadas · mediana ${aqDias(med)} · <b class="sf-pc">${aqPct(en30, pag.length)}</b> pagadas en 30 días o menos`)}
+      ${K("fa_pend", pend.length ? "al" : "", "Facturas por pagar", pend.length.toLocaleString("es-CL"), `${$$(sumar(pend, x => x.saldo))} · llevan ${aqDias(promPend)} en promedio`)}
+      ${K("fa_venc", venc.length ? "rojo" : "", "Por pagar con más de 30 días", venc.length.toLocaleString("es-CL"), `${$$(sumar(venc, x => x.saldo))}${venc.length ? ` · la más antigua ${aqDias(Math.max(...venc.map(x => aqN(x.dias_abierta))))}` : ""}`)}`
+      : `<div class="cf-aviso rojo" style="grid-column:1/-1">Para ver los días de pago de facturas ejecuta 99_reporte_aquiclub.sql en Supabase. ${esc(AQK.faErr || "")}</div>`}
+    </div>`;
+  h += aqkDetalle(AQK.det, { vig, cer, abi, fac, pag, pend, venc });
+  $("aqk-cuerpo").innerHTML = h;
+}
+function aqkDetalle(det, D){
+  const fila = x => `<tr><td>${esc(x.numero || "")}<br><small>${esc(x.codigo || "")}</small></td><td>${esc(x.proveedor || "")}</td><td>OC ${esc(x.numero_oc || "")}<br><small>${esc(x.franquicia)} · ${esc(x.destino || "")}</small></td>
+    <td>${fecha(x.fecha_factura) || "—"}</td><td>${x.fecha_pagada ? fecha(x.fecha_pagada) : x.pagada_externa ? "<small>pagada fuera del sistema</small>" : "—"}</td>
+    <td class="n"><b style="${x.dias_pago != null ? (aqN(x.dias_pago) > 30 ? "color:#a1281f" : "color:#1e6b2b") : aqN(x.dias_abierta) > 30 ? "color:#a1281f" : ""}">${x.dias_pago != null ? aqDias(x.dias_pago) : x.dias_abierta != null ? aqDias(x.dias_abierta) + " sin pagar" : "—"}</b></td>
+    <td class="n">${$$(x.monto_total)}</td><td class="n">${x.saldo ? $$(x.saldo) : "—"}</td></tr>`;
+  const tFa = (titulo, L) => `<h3 style="margin:18px 0 6px">${titulo} <small style="font-weight:400;color:var(--gris)">${L.length}</small></h3><div class="tabla-wrap"><table class="cp sf-t"><thead><tr><th>N° factura</th><th>Proveedor</th><th>OC · obra</th><th>Fecha factura</th><th>Fecha pago</th><th class="n">Días factura → pago</th><th class="n">Monto</th><th class="n">Saldo</th></tr></thead>
+    <tbody>${L.map(fila).join("") || `<tr><td colspan="8" class="cp-vacio">Sin facturas.</td></tr>`}</tbody></table></div>`;
+  const filaOc = x => { const d = x._f ? Math.round((new Date(hoyISO()) - new Date(x._f)) / 864e5) : null;
+    return `<tr><td>${esc(x.numero_oc || "")}</td><td>${esc(x.proveedor || "")}</td><td>${esc(x.franquicia)}<br><small>${esc(x.destino || "")}</small></td><td>${esc(x.fecha_oc || "")}${d != null ? `<br><small>${d} días</small>` : ""}</td>
+      <td>${esc(x.estado_control || x.estado || "")}</td><td class="n">${$$(x.monto_total)}</td><td class="n">${$$(x.facturado)}<br><small>${aqPct(aqN(x.facturado), aqN(x.monto_total))}</small></td><td class="n">${aqN(x.por_facturar) > 0 ? $$(x.por_facturar) : "—"}</td></tr>`; };
+  const tOc = (titulo, L) => `<h3 style="margin:18px 0 6px">${titulo} <small style="font-weight:400;color:var(--gris)">${L.length}</small></h3><div class="tabla-wrap"><table class="cp sf-t"><thead><tr><th>N° OC</th><th>Proveedor</th><th>Franquicia · obra</th><th>Fecha OC</th><th>Estado</th><th class="n">Monto OC</th><th class="n">Facturado</th><th class="n">Por facturar</th></tr></thead>
+    <tbody>${L.map(filaOc).join("") || `<tr><td colspan="8" class="cp-vacio">Sin OC.</td></tr>`}</tbody></table></div>`;
+  const desc = (a, k) => a.slice().sort((x, y) => aqN(y[k]) - aqN(x[k]));
+  if (det === "fa_pag") return tFa("Facturas pagadas · días entre la factura y el pago", desc(D.pag, "dias_pago"));
+  if (det === "fa_pend") return tFa("Facturas por pagar · días que llevan sin pagar", desc(D.pend, "dias_abierta"));
+  if (det === "fa_venc") return tFa("Facturas por pagar con más de 30 días", desc(D.venc, "dias_abierta"));
+  if (det === "oc") return tOc("Todas las órdenes de compra", D.vig.slice().sort((a, b) => String(b._f).localeCompare(String(a._f))));
+  if (det === "oc_cer") return tOc("OC cerradas", D.cer.slice().sort((a, b) => String(b._f).localeCompare(String(a._f))));
+  if (det === "oc_abi") return tOc("OC sin cerrar · pendientes de facturar primero", D.abi.slice().sort((a, b) => aqN(b.por_facturar) - aqN(a.por_facturar)));
+  if (det === "prov") { const M = new Map();
+    D.vig.forEach(x => { const g = M.get(x.proveedor) || { p: x.proveedor, n: 0, m: 0, f: 0, d: 0, ab: 0, dias: [] }; g.n++; g.m += aqN(x.monto_total); g.f += aqN(x.facturado); g.d += -aqN(x.descuento_neto); if (!D.cer.includes(x)) g.ab++; M.set(x.proveedor, g); });
+    D.pag.forEach(x => { const g = M.get(x.proveedor); if (g) g.dias.push(aqN(x.dias_pago)); });
+    const L = [...M.values()].sort((a, b) => b.m - a.m);
+    return `<h3 style="margin:18px 0 6px">Proveedores <small style="font-weight:400;color:var(--gris)">${L.length}</small></h3><div class="tabla-wrap"><table class="cp sf-t"><thead><tr><th>Proveedor</th><th class="n">OC</th><th class="n">Abiertas</th><th class="n">Monto OC</th><th class="n">Facturado</th><th class="n">Descuento</th><th class="n">Días prom. factura → pago</th></tr></thead>
+      <tbody>${L.map(g => `<tr><td>${esc(g.p || "")}</td><td class="n">${g.n}</td><td class="n">${g.ab}</td><td class="n">${$$(g.m)}</td><td class="n">${$$(g.f)}</td><td class="n">${$$(g.d)}</td><td class="n">${g.dias.length ? aqDias(g.dias.reduce((a, b) => a + b, 0) / g.dias.length) : "—"}</td></tr>`).join("")}</tbody></table></div>`; }
+  return "";
+}
+$("vista-aqk").addEventListener("click", e => {
+  const k = e.target.closest("[data-aqkdet]"); if (k) { AQK.det = k.dataset.aqkdet; return dibujarAqk(); }
+  if (e.target.id === "aqk-act") return cargarAqk(true);
+  if (e.target.id === "aqk-limpiar") { AQK.fr = AQK.prov = AQK.desde = AQK.hasta = ""; return dibujarAqk(); }
+  if (e.target.id === "aqk-print") { const t = document.title; document.title = `Aquí Club indicadores - ${hoyISO()}`; window.print(); setTimeout(() => document.title = t, 500); return; }
+  if (e.target.id === "aqk-xlsx") { const { OC, FA } = aqkFiltrar(), wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° OC", "Estado", "Fecha OC", "Proveedor", "Franquicia", "Obra", "Monto neto", "Descuento", "Monto total", "Facturado", "Por facturar"],
+      ...OC.map(x => [x.numero_oc, x.estado_control || x.estado, x.fecha_oc, x.proveedor, x.franquicia, x.destino, aqN(x.monto_neto), aqN(x.descuento_neto), aqN(x.monto_total), aqN(x.facturado), aqN(x.por_facturar)])]), "OC");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° documento", "Tipo", "Proveedor", "N° OC", "Franquicia", "Obra", "Fecha factura", "Fecha pago", "Días factura → pago", "Días sin pagar", "Monto", "Pagado", "Saldo"],
+      ...FA.map(x => [x.numero, x.tipo_documento, x.proveedor, x.numero_oc, x.franquicia, x.destino, fecha(x.fecha_factura), fecha(x.fecha_pagada), x.dias_pago ?? "", x.dias_abierta ?? "", aqN(x.monto_total), aqN(x.pagado), aqN(x.saldo)])]), "Facturas proveedor");
+    XLSX.writeFile(wb, `Aquí Club indicadores - ${hoyISO()}.xlsx`); }
+});
+$("vista-aqk").addEventListener("change", e => {
+  const m = { "aqk-fr": "fr", "aqk-prov": "prov", "aqk-desde": "desde", "aqk-hasta": "hasta" }[e.target.id]; if (m) { AQK[m] = e.target.value; dibujarAqk(); }
+});
 const RFIN = { obras: null, fr: null, sel: [], estado: "", cargando: false };
 const RF_CAT = [["proveedores", "Proveedores", "#b9732f"], ["transferencias", "Transferencias al franquiciado", "#7e350e"], ["royalty", "Royalty", "#2b5d8a"],
                 ["aquiclub", "Aquí Club (cobro)", "#e8890c"], ["comisiones", "Comisiones", "#8c7d75"]];
@@ -10448,7 +10564,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 98;
+const VERSION_PAGINA = 99;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
