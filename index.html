@@ -1158,6 +1158,8 @@
   .eo-pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eee;color:#555}
   .eo-pill.res{background:#efe7f6;color:#5b3a86}.eo-pill.ope{background:#e4eef6;color:#1f5a85}.eo-pill.fin{background:#fff1dc;color:#7a5b00}
   .eo-pill.cer{background:#e3f3e6;color:#1e6b2b}.eo-pill.ren{background:#f6e3e1;color:#a1281f}
+  #eo-imp-cab{display:none}
+  @media print{#eo-imp-cab{display:block}#vista-eo .cp-head,#vista-eo .chips,#vista-eo .controles,#vista-eo .reglas-box,#vista-eo .volver{display:none!important}#vista-eo table.cp td,#vista-eo table.cp th{font-size:8.5px}#vista-eo tr{break-inside:avoid}#vista-eo .tabla-wrap{overflow:visible!important;max-height:none!important}}
   .eo-sig{font-size:12.5px;margin-bottom:2px}.eo-pend{margin:0;padding-left:16px;font-size:12.5px}.eo-pend li{margin:2px 0}.eo-pend span{color:var(--gris)}
   a.ob-link{color:inherit;text-decoration:underline;text-decoration-color:#d9b9a6;text-underline-offset:2px}a.ob-link:hover{color:var(--naranjo)}
   .cpx-tabs{display:flex;align-items:stretch;gap:4px;margin:4px 0 14px;flex-wrap:wrap}
@@ -2195,14 +2197,16 @@
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
         <div><h1>Estado de obras</h1><p>El estado se calcula solo con lo registrado: <b>En reserva</b> (sin contrato) → <b>Operativa</b> (contrato firmado) → <b>Finalizada</b> (acta de fin, avance 100%) → <b>Cerrada</b> (todo pagado, regularizado y saldo $0). <b>Renuncia</b>: hay fecha de renuncia.</p></div>
-        <div class="acciones"><button class="btn sec" id="eo-act">Actualizar</button><button class="btn sec" id="eo-recalc">Recalcular estados</button><button class="btn sec" id="eo-xlsx">Descargar Excel</button></div>
+        <div class="acciones"><button class="btn sec" id="eo-act">Actualizar</button><button class="btn sec" id="eo-recalc">Recalcular estados</button><button class="btn sec" id="eo-xlsx">Descargar Excel</button><button class="btn" id="eo-print">Imprimir</button></div>
       </div>
+      <div class="solo-imp-eo" id="eo-imp-cab"></div>
       <div class="chips" id="eo-chips" style="margin-bottom:10px"></div>
       <div class="controles">
         <div class="campo"><label>Franquicia</label><select id="eo-fr"><option value="">Todas</option></select></div>
         <div class="campo obra"><label>Buscar</label><input id="eo-q" placeholder="Cliente, Id ATR, Id UMB, pendiente…" autocomplete="off"></div>
       </div>
       <div class="tabla-wrap"><table class="cp" id="eo-tabla"></table></div>
+      <div id="eo-transf"></div>
       <details class="reglas-box"><summary>¿Cómo se calcula el estado?</summary><div class="reglas">
         <p><b>Renuncia:</b> la obra tiene fecha de renuncia (Ingreso de datos › Obras, columna Fecha renuncia) o el Excel dice "Renuncia".</p>
         <p><b>En reserva:</b> no tiene fecha de contrato. <b>Operativa:</b> tiene fecha de contrato y el avance es menor a 100%.</p>
@@ -8086,12 +8090,14 @@ $("resp-q").oninput = () => { clearTimeout(RESP._t); RESP._t = setTimeout(dibuja
 /* =====================================================================
    v49 · REPORTES › ESTADO DE OBRAS (estado calculado y qué falta para avanzar)
    ===================================================================== */
-const EO = { lista: null, filtro: "abiertas" };
+const EO = { lista: null, filtro: "abiertas", sinSeg: false, cp: new Map() };
+const eoSinSeg = o => !!o.fecha_contrato && !o.fecha_mail_seguro && !["Renuncia", "Cerrada"].includes(o.estado_calc);
 const EO_EST = ["En reserva", "Operativa", "Finalizada", "Cerrada", "Renuncia"];
 const eoPill = e => `<span class="eo-pill ${({ "En reserva": "res", "Operativa": "ope", "Finalizada": "fin", "Cerrada": "cer", "Renuncia": "ren" })[e] || ""}">${esc(e || "Sin estado")}</span>`;
 async function cargarEo(){
   $("eo-tabla").innerHTML = `<tr><td class="cp-vacio">Cargando…</td></tr>`;
-  const { data, error } = await todo(() => db.from("v_obra_estado").select("*").order("obra"));
+  const [{ data, error }, cp] = await Promise.all([todo(() => db.from("v_obra_estado").select("*").order("obra")), todo(() => db.from("v_control_pagos").select("*"))]);
+  EO.cp = new Map(((cp && cp.data) || []).map(x => [x.codigo_atr, x]));
   if (error) { $("eo-tabla").innerHTML = `<tr><td class="cp-vacio">Ejecuta 49_estado_obras.sql en Supabase (${esc(error.message)}).</td></tr>`; return; }
   EO.lista = data || [];
   const fr = [...new Map(EO.lista.map(o => [o.franquicia, o.franquiciado])).entries()].sort(), sel = $("eo-fr").value;
@@ -8104,6 +8110,7 @@ function eoFiltradas(conEstado = true){
   const fr = $("eo-fr").value, q = contQ($("eo-q").value.trim());
   return (EO.lista || []).filter(o => (!fr || o.franquicia === fr)
     && (!conEstado || (EO.filtro === "todas" ? true : EO.filtro === "abiertas" ? !["Cerrada", "Renuncia"].includes(o.estado_calc) : o.estado_calc === EO.filtro))
+    && (!conEstado || !EO.sinSeg || eoSinSeg(o))
     && (!q || contQ([o.obra, o.codigo_umb, o.cliente, o.franquiciado, o.estado_calc, ...(o.pendientes || []).map(x => x.p + " " + x.a)].join(" ")).includes(q)));
 }
 function eoResumen(o){
@@ -8116,13 +8123,44 @@ function eoResumen(o){
   b.push(`Saldo <b class="${Number(o.saldo) < 0 ? "neg" : ""}">${$$(o.saldo)}</b>`);
   if (Number(o.transferido)) b.push(`Transferido ${$$(o.transferido)}`);
   if (o.fecha_renuncia) b.push(`Renuncia ${fecha(o.fecha_renuncia)}`);
+  if (o.fecha_contrato && o.estado_calc !== "Renuncia") b.push(o.fecha_mail_seguro ? `Seguro ${fecha(o.fecha_mail_seguro)}` : `<b style="color:#a1281f">Sin seguro</b>`);
   return `<small>${b.join(" · ")}</small>`;
+}
+// por qué no se le transfiere al franquiciado (según Control de Pagos)
+function eoBloqueo(o){
+  const c = EO.cp.get(o.obra);
+  if (o.estado_calc === "Renuncia" || o.estado_calc === "Cerrada") return null;
+  if (!o.fecha_contrato) return { etapa: "Primera transferencia (20%)", items: ["Firmar el contrato y registrar su fecha.", "Registrar la fecha del mail de seguro (póliza de la obra).", "Cobrar el royalty y que el cliente pague al menos el 50% del contrato."] };
+  if (!c) return null;
+  if (String(c.decision || "").startsWith("Pagar")) return { listo: true, etapa: c.etapa, items: [`Lista para transferir ${$$(c.monto_sugerido)}: se propone en el próximo Control de Pagos.`] };
+  const it = (c.faltantes || []).map(f => sfFalta(f, c, { saldo: Number(o.saldo) || 0 }));
+  const comp = (Number(c.oc_por_facturar) || 0) + (Number(c.facturas_por_pagar) || 0);
+  if (!it.length) it.push(`Cumple los requisitos, pero no hay monto disponible en la obra (saldo ${$$(o.saldo)}, disponible ${$$(c.disponible)}).`);
+  if (comp > 0) it.push(`Se reservan ${$$(comp)} para OC por facturar y facturas de proveedor por pagar.`);
+  return { etapa: c.etapa, items: it };
+}
+function eoTransf(L){
+  const F = L.map(o => [o, eoBloqueo(o)]).filter(([, b]) => b);
+  if (!F.length) return "";
+  const nb = F.filter(([, b]) => !b.listo).length, ET = { "Anticipo 20%": "Primera transferencia (20%)", "Saldo final": "Saldo de liquidación" };
+  return `<h3 style="margin:22px 0 6px">Transferencias al franquiciado: qué falta para liberarlas <small style="font-weight:400;color:var(--gris)">${nb} obra(s) pendiente(s)${F.length > nb ? ` · ${F.length - nb} lista(s) para transferir` : ""}</small></h3>
+    <div class="tabla-wrap"><table class="cp eo-tr"><thead><tr><th>Obra</th><th>Etapa</th><th>Seguro</th><th>Qué falta para que se le transfiera</th></tr></thead><tbody>
+    ${F.map(([o, b]) => `<tr><td style="min-width:200px"><b>${esc(o.cliente || "")}</b><br><small>${esc(o.obra)} · CC ${esc(o.codigo_umb || "")}</small><br><small>${esc(o.franquicia)} · ${esc(o.estado_calc)}</small></td>
+      <td>${esc(ET[b.etapa] || b.etapa || "")}</td>
+      <td>${o.fecha_mail_seguro ? `<small>${fecha(o.fecha_mail_seguro)}</small>` : o.fecha_contrato ? `<b style="color:#a1281f">Falta</b>` : "—"}</td>
+      <td style="min-width:320px">${b.listo ? `<span style="color:#1e6b2b">✓ ${esc(b.items[0])}</span>` : `<ul class="eo-pend">${b.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`}</td></tr>`).join("")}</tbody></table></div>
+    <p class="nota-g" style="font-size:11.5px"><b>Primera transferencia (20% del contrato)</b>: se libera con contrato firmado, mail de seguro registrado, royalty cobrado y cliente con al menos 50% pagado.
+      <b>Saldo de liquidación</b>: al finalizar la obra (cliente 100% y acta 100%), descontando royalty, materiales, Aquí Club, comisiones y demás conceptos.</p>`;
 }
 function dibujarEo(){
   const base = eoFiltradas(false), L = eoFiltradas();
   const n = k => k === "todas" ? base.length : k === "abiertas" ? base.filter(o => !["Cerrada", "Renuncia"].includes(o.estado_calc)).length : base.filter(o => o.estado_calc === k).length;
   $("eo-chips").innerHTML = [["abiertas", "No cerradas"], ...EO_EST.map(e => [e, e]), ["todas", "Todas"]]
-    .map(([k, t]) => `<button class="chip ${EO.filtro === k ? "activo" : ""}" data-eof="${esc(k)}">${esc(t)}<b>${n(k)}</b></button>`).join("");
+    .map(([k, t]) => `<button class="chip ${EO.filtro === k ? "activo" : ""}" data-eof="${esc(k)}">${esc(t)}<b>${n(k)}</b></button>`).join("")
+    + `<span style="display:inline-block;width:1px;height:22px;background:var(--linea);margin:0 6px;vertical-align:middle"></span><button class="chip ${EO.sinSeg ? "activo" : ""}" data-eoseg="1" title="Con contrato firmado y sin fecha del mail de seguro (se combina con el filtro de estado)">Sin seguro<b>${base.filter(eoSinSeg).length}</b></button>`;
+  const frS = $("eo-fr").value, frO = $("eo-fr").selectedOptions[0];
+  $("eo-imp-cab").innerHTML = `<h2 style="margin:0 0 4px">Estado de obras${frS ? " · " + esc(frO ? frO.textContent : frS) : ""}</h2><p style="margin:0 0 8px;font-size:11px">Al ${fecha(hoyISO())} · ${esc(EO.filtro === "abiertas" ? "No cerradas" : EO.filtro === "todas" ? "Todas" : EO.filtro)}${EO.sinSeg ? " · <b>sin seguro</b>" : ""} · ${L.length} obra(s)</p>`;
+  $("eo-transf").innerHTML = eoTransf(L);
   $("eo-tabla").innerHTML = `<thead><tr><th>Obra</th><th>Estado</th><th>Resumen</th><th>Qué falta y qué hacer</th></tr></thead><tbody>` +
     (L.map(o => {
       const P = o.pendientes || [];
@@ -8137,6 +8175,8 @@ function dibujarEo(){
 $("vista-eo").addEventListener("click", async e => {
   const t = e.target, c = t.closest("[data-eof]");
   if (c) { EO.filtro = c.dataset.eof; return dibujarEo(); }
+  if (t.closest("[data-eoseg]")) { EO.sinSeg = !EO.sinSeg; return dibujarEo(); }
+  if (t.id === "eo-print") { const ti = document.title; document.title = `Estado de obras ${$("eo-fr").value || ""} - ${hoyISO()}`; window.print(); setTimeout(() => document.title = ti, 500); return; }
   if (t.id === "eo-act") return cargarEo();
   if (t.id === "eo-recalc") {
     const { data, error } = await db.rpc("recalcular_estados_obras");
@@ -8146,10 +8186,11 @@ $("vista-eo").addEventListener("click", async e => {
   if (t.id === "eo-xlsx") {
     const wb = XLSX.utils.book_new(), L = eoFiltradas();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Obra", "Id UMB", "Cliente", "Franquicia", "Estado", "Estado en Excel", "Siguiente", "Fecha reserva", "Fecha contrato", "Avance",
-      "Contrato", "Cliente pagó %", "Saldo", "Transferido", "Fecha renuncia", "Qué falta", "Qué hacer"],
+      "Contrato", "Cliente pagó %", "Saldo", "Transferido", "Fecha renuncia", "Qué falta", "Qué hacer", "Fecha mail seguro", "Transferencia: etapa", "Transferencia: qué falta"],
       ...L.map(o => [o.obra, o.codigo_umb, o.cliente, o.franquicia, o.estado_calc, o.estado_registrado || "", o.siguiente || "", fecha(o.fecha_reserva), fecha(o.fecha_contrato),
         o.avance_pct == null ? "" : +o.avance_pct, o.contrato == null ? "" : +o.contrato, o.pct_pagado == null ? "" : +o.pct_pagado, +o.saldo, +o.transferido, fecha(o.fecha_renuncia),
-        (o.pendientes || []).map(x => x.p).join(" | "), (o.pendientes || []).map(x => x.a).join(" | ")])]), "Estado de obras");
+        (o.pendientes || []).map(x => x.p).join(" | "), (o.pendientes || []).map(x => x.a).join(" | "),
+        o.fecha_mail_seguro ? fecha(o.fecha_mail_seguro) : (o.fecha_contrato ? "SIN SEGURO" : ""), ...(b => b ? [b.etapa || "", b.items.join(" | ")] : ["", ""])(eoBloqueo(o))])]), "Estado de obras");
     XLSX.writeFile(wb, `Estado de obras - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
   }
 });
