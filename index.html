@@ -582,6 +582,7 @@
   .sf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
   .sf-kpi{border:1px solid var(--linea);border-left:4px solid #c9b8ae;border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
   .sf-kpi span{font-size:11.5px;color:var(--gris);font-weight:700}.sf-kpi b{font-size:19px;font-variant-numeric:tabular-nums}.sf-kpi small{font-size:11px;color:var(--gris)}
+  .sf-grupo{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin-top:4px}.sf-kpi .sf-pc{font-size:12px;color:var(--texto,#333)}.sf-kpi.sf-clic{cursor:pointer}.sf-kpi.sf-clic:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}.sf-kpi.sf-on{outline:2px solid #f78e63}
   .sf-kpi.al{border-left-color:#e0a050}.sf-kpi.rojo{border-left-color:#c0392b}.sf-kpi.rojo b{color:#a1281f}.sf-kpi.verde{border-left-color:#2e8b3e}.sf-kpi.verde b{color:#1e6b2b}
   .sf-det{border:1px solid var(--linea);border-radius:10px;margin:10px 0;break-inside:auto}
   .sf-det>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--cafe);background:#faf5f2;border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
@@ -14231,12 +14232,12 @@ function obraFormInit(fondo, nueva, base){
    Una franquicia: resumen por ítem, cobros y deudas con Atrium, obras (transferido vs contrato y por qué falta),
    y al final los montos no transferidos con su razón. Alcance: Todo · Solo obras · Solo franquicia. Imprimible.
    ===================================================================== */
-const SF = { fr: "", alcance: "todo", d: null, abiertos: null };
+const SF = { fr: "", alcance: "todo", d: null, abiertos: null, filtro: "" };
 const SF_ITEM_INTERNO = "Uso de fondos Contabilidad (egreso)";
 const sfIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : (/^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : null); };
 const sfCuenta = x => !!x.fecha_conciliacion;                         // conciliado (fecha) o N/A: cuenta en saldos
 const sfN = v => Number(v) || 0;
-const sfPct = (a, b) => { if (!b) return "—"; const v = 100 * a / b; return pct(Math.abs(v) < 0.5 ? 0 : v, 0); };
+const sfPct = (a, b) => { if (!b) return "—"; const v = 100 * a / b; return pct(Math.abs(v) < 0.005 ? 0 : v, 2); };
 async function cargarSF(){
   const sel = $("sf-fr"), L = (LISTAS.franquicia || []).slice().sort((a, b) => a.valor.localeCompare(b.valor));
   if (sel.options.length <= 1) sel.innerHTML = `<option value="">Elige una franquicia…</option><option value="*">★ Todas las franquicias</option>` +
@@ -14352,6 +14353,8 @@ function sfRazon(r){
   return { tipo: "bloq", etapa: "Saldo final", titulo: "Primera transferencia pagada · saldo de liquidación pendiente", items: [...(it.length ? [...it, ...notaComp] : sinDisp()), ...nota] };
 }
 // ---------- dibujo ----------
+const SF_FIL = { listo: { t: "Listo para transferir", f: r => r.razon.tipo === "listo" }, proc: { t: "En proceso de pago", f: r => r.enProceso > 0 },
+  p20: { t: "Primera transferencia (20%) pendiente", f: r => !/renuncia/i.test(r.o.estado || "") && r.razon.etapa === "Anticipo 20%" && r.corr.monto > 0 } };
 const SF_PILL = { proc: ["transf", "En proceso de pago"], listo: ["ok", "Lista para transferir"], bloq: ["parcial", "Pendiente"], ok: ["ok", "Al día"], na: ["sin", "No aplica"] };
 function sfDet(id, titulo, cuerpo, abierto, extra = ""){
   const ab = SF.abiertos && id in SF.abiertos ? SF.abiertos[id] : abierto;
@@ -14377,13 +14380,20 @@ function dibujarSF(){
       <div class="sf-fecha">Al ${fecha(hoy)}<br><b>${{ todo: "Todo", obras: "Solo obras", franquicia: "Solo franquicia" }[SF.alcance]}</b></div></div>`;
   // KPIs
   h += `<div class="sf-kpis">`;
-  if (verFr) h += `<div class="sf-kpi"><span>Pagado a Atrium (franquicia)</span><b>${$$(sumar(pagado, x => x.monto))}</b><small>${pagado.length} cobro(s)</small></div>
+  if (verFr) h += `<div class="sf-grupo">Franquicia · cobros de Atrium</div><div class="sf-kpi"><span>Pagado a Atrium (franquicia)</span><b>${$$(sumar(pagado, x => x.monto))}</b><small>${pagado.length} cobro(s)</small></div>
       <div class="sf-kpi ${porCob.length ? "al" : ""}"><span>Deuda por cobrar</span><b>${$$(sumar(porCob, x => x.monto))}</b><small>${porCob.length} cobro(s)</small></div>
       <div class="sf-kpi ${venc.length ? "rojo" : ""}"><span>Deuda vencida</span><b>${$$(sumar(venc, x => x.monto))}</b><small>${venc.length} cobro(s)</small></div>`;
-  if (verOb) h += `<div class="sf-kpi"><span>Contratos de obras</span><b>${$$(tot.contrato)}</b><small>${conObras.length} obra(s) · pagado por clientes ${sfPct(tot.cliente, tot.contrato)}</small></div>
-      <div class="sf-kpi verde"><span>Transferido al franquiciado</span><b>${$$(tot.transferido)}</b><small>${sfPct(tot.transferido, tot.contrato)} de los contratos${tot.enProceso ? ` · ${$$(tot.enProceso)} en proceso` : ""}</small></div>
-      <div class="sf-kpi al"><span>Primeras transferencias pendientes (20%)</span><b>${$$(tot.falta20)}</b><small>${tot.n20} obra(s) con contrato aún sin completar su 20%</small></div>
-      <div class="sf-kpi"><span>Saldo en obras hoy</span><b>${$$(tot.saldo)}</b><small>${tot.listo ? `${$$(tot.listo)} listo para transferir` : "nada listo para transferir"}</small></div>`;
+  if (verOb) { const nL = obras.filter(SF_FIL.listo.f).length, nP = obras.filter(SF_FIL.proc.f).length;
+    const clk = (k, n) => n ? ` sf-clic${SF.filtro === k ? " sf-on" : ""}" data-sffil="${k}" title="Clic para ver cuáles obras` : "";
+    h += `<div class="sf-grupo">Obras · clientes</div>
+      <div class="sf-kpi"><span>Contratos de obras (c/IVA)</span><b>${$$(tot.contrato)}</b><small>${conObras.length} obra(s)</small></div>
+      <div class="sf-kpi"><span>Pagado por clientes</span><b>${$$(tot.cliente)}</b><small><b class="sf-pc">${sfPct(tot.cliente, tot.contrato)}</b> de los contratos</small></div>
+      <div class="sf-kpi"><span>Saldo en obras hoy</span><b>${$$(tot.saldo)}</b><small>disponible en las cuentas de las obras</small></div>
+      <div class="sf-grupo">Obras · transferencias al franquiciado</div>
+      <div class="sf-kpi verde"><span>Transferido al franquiciado</span><b>${$$(tot.transferido)}</b><small><b class="sf-pc">${sfPct(tot.transferido, tot.contrato)}</b> de los contratos · ya en la cartola</small></div>
+      <div class="sf-kpi${clk("proc", nP)}"><span>En proceso de pago</span><b>${$$(tot.enProceso)}</b><small>${nP} obra(s) · enviadas a pagar, aún sin cartola${nP ? " · <u>ver cuáles</u>" : ""}</small></div>
+      <div class="sf-kpi verde${clk("listo", nL)}"><span>Listo para transferir</span><b>${$$(tot.listo)}</b><small>${nL} obra(s) que cumplen las condiciones${nL ? " · <u>ver cuáles</u>" : ""}</small></div>
+      <div class="sf-kpi al${clk("p20", tot.n20)}"><span>Primera transferencia (20%) pendiente</span><b>${$$(tot.falta20)}</b><small>${tot.n20 ? `${tot.n20} obra(s) con contrato firmado · falta completar su 20% · <u>ver cuáles</u>` : "todas las obras con contrato tienen su 20%"}</small></div>`; }
   h += `</div>`;
   // resumen por ítem
   const filasItem = new Map(), add = (orig, x) => { const k = (verFr && verOb ? orig + " · " : "") + x.item; const g = filasItem.get(k) || { k, ing: 0, egr: 0, pend: 0 };
@@ -14408,7 +14418,10 @@ function dibujarSF(){
     h += sfDet("fr", `Franquicia · cobros, deudas y obligaciones con Atrium <small>por cobrar ${$$(sumar(porCob, x => x.monto))}${venc.length ? ` · vencido ${$$(sumar(venc, x => x.monto))}` : ""}${egrF.length ? ` · egresos ${$$(sumar(egrF, x => x.monto))}` : ""}</small>`, cuerpoFr, true);
   }
   // obras
-  if (verOb) {
+  const FL = verOb && SF_FIL[SF.filtro], obrasT = obras, obrasV = FL ? obras.filter(FL.f) : obras;
+  if (FL) h += `<div class="cf-aviso">Mostrando sólo <b>${esc(FL.t)}</b>: ${obrasV.length} obra(s) · ${$$(SF.filtro === "listo" ? sumar(obrasV, r => sfN(r.c.monto_sugerido)) : SF.filtro === "proc" ? sumar(obrasV, r => r.enProceso) : sumar(obrasV, r => r.corr.monto))}
+    <a href="#" class="link-chico" data-sffil="${SF.filtro}" onclick="return false">✕ quitar filtro</a></div>`;
+  if (verOb) { const obras = obrasV;
     const cuerpoOb = obras.map(r => { const o = r.o, z = r.razon, [pc, pt] = SF_PILL[z.tipo];
       const lin = (t, v, n = "") => `<tr><td>${t}</td><td class="n ${v < 0 ? "neg" : ""}">${$$(v)}</td><td class="n sf-p">${n}</td></tr>`;
       const recon = `<table class="sf-t sf-recon"><tbody>
@@ -14432,7 +14445,7 @@ function dibujarSF(){
           <span class="sf-ob-m">Transferido ${$$(r.transferido)} <b>(${sfPct(r.transferido, r.contrato)}${r.contrato ? " del contrato" : ""})</b> · ${esc(r.corr.txt)}</span>
           <span class="pill ${pc}">${pt}</span>`, `<div class="sf-ob-grid">${recon}${exp}</div>${movs}`, false, "obra");
     }).join("") || `<p class="nota-g">La franquicia no tiene obras.</p>`;
-    h += sfDet("obras", `Obras · ingresos, egresos y transferencias al franquiciado <small>${obras.length} obra(s) · transferido ${$$(tot.transferido)} (${sfPct(tot.transferido, tot.contrato)})</small>`, cuerpoOb, true);
+    h += sfDet("obras", `Obras · ingresos, egresos y transferencias al franquiciado <small>${obras.length} obra(s)${FL ? " · filtro: " + esc(FL.t) : ` · transferido ${$$(tot.transferido)} (${sfPct(tot.transferido, tot.contrato)})`}</small>`, cuerpoOb, true);
     // no transferidos
     const NT = obras.filter(r => ["bloq", "listo", "proc"].includes(r.razon.tipo));
     const det = NT.filter(r => r.corr.monto > 0);
@@ -14465,7 +14478,11 @@ function sfXlsx(){
       ...[...G].sort((x, y) => x[0].localeCompare(y[0])).map(([k, v]) => [k, v, tc ? Math.abs(v) / tc : ""]), [], ["Total contratos (c/IVA)", tc]]), "Resumen por ítem"); }
   XLSX.writeFile(wb, `Situación financiera ${SF.fr === "*" ? "todas las franquicias" : SF.fr} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 }
-$("vista-sf").addEventListener("change", e => { if (e.target.id === "sf-fr") { SF.fr = e.target.value; SF.abiertos = null; cargarSF(); } });
+$("vista-sf").addEventListener("change", e => { if (e.target.id === "sf-fr") { SF.fr = e.target.value; SF.abiertos = null; SF.filtro = ""; cargarSF(); } });
+$("vista-sf").addEventListener("click", e => { const k = e.target.closest("[data-sffil]"); if (!k) return;
+  SF.filtro = SF.filtro === k.dataset.sffil ? "" : k.dataset.sffil;
+  if (SF.filtro) { SF.abiertos = SF.abiertos || {}; SF.abiertos.obras = true; SF.abiertos.nt = true; }
+  dibujarSF(); if (SF.filtro) { const d = document.querySelector('#sf-cuerpo [data-sfid="obras"]'); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } });
 $("vista-sf").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.sfid) { SF.abiertos = SF.abiertos || {}; SF.abiertos[d.dataset.sfid] = d.open; } }, true);
 $("vista-sf").addEventListener("click", e => {
   const t = e.target, a = t.closest("[data-sfalc]");
