@@ -7340,6 +7340,7 @@ function contDibujarPagos(){
   if (!V.length) h += `<p class="nota-g">${P.semana === "pend" ? "No hay solicitudes de pago por pagar. Llegan aquí cuando Operaciones las envía desde Control de Pagos." : "No hay solicitudes en esta semana."}</p>`;
   else {
     const tot = sumar(V, x => x.total), pag = sumar(V.flatMap(x => P.lineas[x.id] || []).filter(l => l.estado_pago === "Pagado"), l => l.monto_total);
+    h += `<div style="display:flex;justify-content:flex-end;margin:4px 0 6px"><button class="btn" id="ct-zip-todas" title="Un ZIP con los PDF de todas las facturas de las solicitudes que se ven, nombrados N° factura_centro de costo_cliente">Descargar todas las facturas (ZIP)</button></div>`;
     h += `<div class="ct-kpis"><div>Solicitudes<b>${V.length}</b></div><div>Pagos<b>${sumar(V, x => x.n_pagos)}</b></div><div>Total a pagar<b>${$$(tot)}</b></div><div>Ya pagado<b>${$$(pag)}</b></div></div>`;
   }
   const masivo = ctMasivoLista();
@@ -7357,7 +7358,7 @@ function contDibujarPagos(){
         ${[["Transferencia franquiciado", "Transferencias a franquiciados"], ["Pago proveedores", "Pagos a proveedores"]].map(([t, n]) => contTablaPagos(s, lin.filter(l => l.tipo_solicitud === t), n, ed)).join("")}
         <div class="acc-sol">${ed && s.estado !== "Pagada" ? `<button class="btn" data-ctpagada="${s.id}">Marcar solicitud pagada…</button><button class="btn sec" data-ctpagar="${s.id}">Marcar sólo los seleccionados</button><button class="btn sec" data-ctrechsel="${s.id}" style="color:#a1281f">Rechazar los seleccionados…</button>` : ""}
           <button class="btn sec" data-ctspxlsx="${s.id}">Descargar Excel de ${esc(s.codigo)}</button>
-          ${s.n_proveedores ? `<button class="btn sec" data-ctzip="${s.id}">Respaldos PDF (ZIP)</button>` : ""}
+          ${s.n_proveedores ? `<button class="btn sec" data-ctzip="${s.id}">Facturas PDF (ZIP)</button>` : ""}
           ${SESION.retira_pagos && s.estado !== "Pagada" ? `<button class="btn sec" data-ctretirar="${s.id}" style="margin-left:auto">Retirar de Contabilidad…</button>` : ""}</div></div>` : ""}</div>`;
   }
   $("cont-cuerpo").innerHTML = h;
@@ -7586,14 +7587,24 @@ $("vista-cont").addEventListener("click", async e => {
   const csp = t.closest("[data-ctsp]"); if (csp) { const id = +csp.dataset.ctsp; CONT.pagos.abiertas.has(id) ? CONT.pagos.abiertas.delete(id) : CONT.pagos.abiertas.add(id); return contDibujarPagos(); }
   if (t.dataset.ctrecibir) { if (await rpc("cont_recibir_solicitud_pago", { p_id: +t.dataset.ctrecibir }, "✓ Recibo confirmado.")) await contCargarPagos(); return; }
   if (t.dataset.ctspxlsx) return contXlsxPagos([+t.dataset.ctspxlsx]);
-  if (t.dataset.ctzip) {
-    const s = CONT.pagos.lista.find(x => x.id === +t.dataset.ctzip), L = (CONT.pagos.lineas[s.id] || []).filter(l => l.tipo_solicitud === "Pago proveedores");
-    const items = L.flatMap(l => (((CONT.pagos.resp || {})[l.pago_id] || {}).facturas || []).filter(f => f.ruta)
-      .map(f => ({ ruta: f.ruta, nombre_zip: `${l.id_pago}_${f.id_factura}_F${f.n_factura || ""}_${l.razon_social_destinatario || ""}.pdf` })));
-    t.disabled = true;
-    await respZip(items, `${s.codigo} respaldos facturas.zip`, [["Id pago", "Obra", "Proveedor", "N° factura", "Monto total"],
-      ...L.map(l => [l.id_pago, l.obra, l.razon_social_destinatario || "", l.n_factura_compra || "", +l.monto_total])]);
-    t.disabled = false; return;
+  if (t.dataset.ctzip || t.id === "ct-zip-todas") {
+    const S = t.id === "ct-zip-todas" ? contPagosVisibles() : [CONT.pagos.lista.find(x => x.id === +t.dataset.ctzip)];
+    t.disabled = true; const txt = t.textContent; t.textContent = "Preparando…";
+    try {
+      if (t.id === "ct-zip-todas") { await contCargarLineasPagos(); const sinR = S.filter(s => (CONT.pagos.lineas[s.id] || []).some(l => !(CONT.pagos.resp || {})[l.pago_id]));
+        if (sinR.length) { const r = await todo(() => db.from("v_pago_respaldo").select("*").in("solicitud_pago_id", sinR.map(s => s.id))); (r.data || []).forEach(x => CONT.pagos.resp[x.pago_id] = x); } }
+      const L = S.flatMap(s => (CONT.pagos.lineas[s.id] || []).filter(l => l.tipo_solicitud === "Pago proveedores").map(l => ({ ...l, _sol: s.codigo })));
+      // nombre: N° factura _ centro de costo _ cliente (NC antepone "NC")
+      const items = L.flatMap(l => (((CONT.pagos.resp || {})[l.pago_id] || {}).facturas || []).filter(f => f.ruta)
+        .map(f => ({ ruta: f.ruta, nombre_zip: `${f.nc ? "NC" : ""}${f.n_factura || f.id_factura || ""}_${l.centro_costo || "sinCC"}_${l.nombre_cliente || l.obra || ""}.pdf` })));
+      const sinPdf = L.filter(l => !((((CONT.pagos.resp || {})[l.pago_id] || {}).facturas || []).some(f => f.ruta)));
+      await respZip(items, S.length === 1 ? `${S[0].codigo} facturas.zip` : `Facturas solicitudes de pago ${hoyISO()}.zip`,
+        [["Solicitud", "Id pago", "N° factura", "Centro costo", "Cliente", "Obra", "Proveedor", "Monto total", "PDF"],
+         ...L.map(l => [l._sol, l.id_pago, l.n_factura_compra || "", l.centro_costo || "", l.nombre_cliente || "", l.obra || "", l.razon_social_destinatario || "", +l.monto_total,
+           sinPdf.includes(l) ? "SIN PDF" : "ok"])]);
+      if (sinPdf.length) toast(`⚠ ${sinPdf.length} pago(s) sin PDF de factura (quedan marcados en indice.xlsx).`, 9000);
+    } finally { t.disabled = false; t.textContent = txt; }
+    return;
   }
   if (t.dataset.ctpagada) {
     const s = CONT.pagos.lista.find(x => x.id === +t.dataset.ctpagada), L = (CONT.pagos.lineas[s.id] || []).filter(l => l.estado_pago !== "Pagado");
