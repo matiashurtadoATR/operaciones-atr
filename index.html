@@ -3831,8 +3831,8 @@ const MODULOS = {
     titulo: "Franquicias", hoja: "Franquiciados › Franquicias", vista: "v_ing_franquicias", guardar: "guardar_franquicia",
     eliminar: "eliminar_franquicia", orden: "codigo_umb", codigo: "codigo_atr", recargaListas: 1,
     cols: [
-      { k: "codigo_atr", t: "Id ATR Franquicia", req: 1, w: 120, ayuda: "ATR### en reserva → R##### al firmar contrato" },
-      { k: "codigo_umb", t: "Id UMB Franquicia", req: 1, w: 115 },
+      { k: "codigo_atr", t: "Id ATR Franquicia", w: 120, ayuda: "Franquicia nueva: correlativo automático ATR###. Al firmar contrato se cambia a R#####." },
+      { k: "codigo_umb", t: "Id UMB Franquicia", w: 115, ayuda: "Franquicia nueva: viene el siguiente correlativo; puedes cambiarlo (ej. 99 en casos especiales)." },
       { k: "tipo", t: "Tipo Franquicia", tipo: "lista", lista: "tipo_franquicia", w: 110 },
       { k: "franquiciado", t: "Nombre Franquiciado", req: 1, w: 280 },
       { k: "rut_franquiciado", t: "RUT Franquiciado", tipo: "rut", w: 120 },
@@ -10407,7 +10407,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 97;
+const VERSION_PAGINA = 98;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -12329,6 +12329,7 @@ async function abrirFormulario(key){
     fondo.querySelector(".modal").classList.add("f-modal");
     fondo.addEventListener("input", () => formDerivar(fondo, base));
     if (G.mod === "obras" && ed) obraFormInit(fondo, nueva, base);
+    if (G.mod === "franquicias" && ed && nueva) franqIdsInit(fondo);
     if (G.mod === "obras" && ed) obraAvanceInit(fondo, nueva, base);
     fondo.addEventListener("change", e => { if (e.target.id && e.target.id.endsWith("-na")) { const d = fondo.querySelector("#" + e.target.id.slice(0, -3)); if (d) d.disabled = e.target.checked; } formDerivar(fondo, base); });
   }
@@ -14217,6 +14218,17 @@ contContadores = async function(){
     if (!error && $("cont-n-fondos")) $("cont-n-fondos").textContent = data && data.length ? ` · ${$$(sumar(data, x => x.saldo))} por usar` : ""; } catch (_) {}
 };
 
+/* ---------------- v98 · Franquicia nueva: Id ATR correlativo (automático) e Id UMB correlativo (sugerido, editable) ---------------- */
+async function franqIdsInit(fondo){
+  const at = fondo.querySelector("#ff-codigo_atr"), um = fondo.querySelector("#ff-codigo_umb"); if (!at || !um) return;
+  const nota = (el, t) => { let n = el.parentElement.querySelector(".fr-idnota"); if (!n) { n = document.createElement("small"); n.className = "f-ayuda fr-idnota"; el.parentElement.appendChild(n); } n.innerHTML = t; };
+  const { data, error } = await db.rpc("franquicia_siguientes_ids");
+  if (error || !data) { nota(at, /does not exist|schema cache/i.test((error || {}).message || "") ? "Ejecuta 98_franquicia_ids_correlativos.sql en Supabase para que el Id sea automático." : ""); return; }
+  if (!at.value.trim()) { at.value = data.atr; at.readOnly = true; at.dispatchEvent(new Event("input", { bubbles: true })); }
+  nota(at, `Correlativo automático: <b>${esc(data.atr)}</b>. Al firmar contrato se cambia a R#####.`);
+  if (!um.value.trim()) { um.value = data.umb; um.dispatchEvent(new Event("input", { bubbles: true })); }
+  nota(um, `Sugerido: <b>${esc(data.umb)}</b> (último ${esc(String(data.ultimo_umb).padStart(2, "0"))}, sin contar el 99). Puedes cambiarlo si es una excepción.`);
+}
 /* ---------------- v68 · Obra nueva: Id desde la O + franquicia · centro de costo automático ---------------- */
 function obraFormInit(fondo, nueva, base){
   const q = s => fondo.querySelector(s), fr = q("#ff-franquicia"), id = q("#ff-codigo_atr"), cc = q("#ff-codigo_umb");
