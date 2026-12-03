@@ -10381,7 +10381,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 95;
+const VERSION_PAGINA = 96;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14239,27 +14239,30 @@ const sfN = v => Number(v) || 0;
 const sfPct = (a, b) => { if (!b) return "—"; const v = 100 * a / b; return pct(Math.abs(v) < 0.5 ? 0 : v, 0); };
 async function cargarSF(){
   const sel = $("sf-fr"), L = (LISTAS.franquicia || []).slice().sort((a, b) => a.valor.localeCompare(b.valor));
-  if (sel.options.length <= 1) sel.innerHTML = `<option value="">Elige una franquicia…</option>` +
+  if (sel.options.length <= 1) sel.innerHTML = `<option value="">Elige una franquicia…</option><option value="*">★ Todas las franquicias</option>` +
     L.map(o => `<option value="${esc(o.valor)}">${esc(o.valor)}${o.etiqueta ? " - " + esc(o.etiqueta) : ""}</option>`).join("");
   sel.value = SF.fr;
   if (!SF.fr) { $("sf-cuerpo").innerHTML = `<p class="nota-g">Elige una franquicia para ver su situación financiera.</p>`; return; }
   $("sf-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
-  const fr = SF.fr;
+  const fr = SF.fr, T = fr === "*", q = b => T ? b : b.eq("franquicia", fr);
   const [f, o, c, po, pf] = await Promise.all([
-    db.from("v_ing_franquicias").select("*").eq("codigo_atr", fr).maybeSingle(),
-    todo(() => db.from("v_ing_obras").select("*").eq("franquicia", fr).order("codigo_umb")),
-    todo(() => db.from("v_control_pagos").select("*").eq("franquicia", fr)),
-    todo(() => db.from("v_ing_pagos_obra").select("*").eq("franquicia", fr).order("id")),
-    todo(() => db.from("v_ing_pagos_franquicia").select("*").eq("franquicia", fr).order("id"))]);
+    T ? Promise.resolve({ data: { codigo_atr: "Todas", franquiciado: "Todas las franquicias", tipo: `${(LISTAS.franquicia || []).length} franquicias` } })
+      : db.from("v_ing_franquicias").select("*").eq("codigo_atr", fr).maybeSingle(),
+    todo(() => q(db.from("v_ing_obras").select("*")).order("codigo_umb")),
+    todo(() => q(db.from("v_control_pagos").select("*"))),
+    todo(() => q(db.from("v_ing_pagos_obra").select("*")).order("id")),
+    todo(() => q(db.from("v_ing_pagos_franquicia").select("*")).order("id"))]);
   const err = [f, o, c, po, pf].find(r => r.error);
   if (err) { $("sf-cuerpo").innerHTML = `<div class="cf-aviso rojo">No pude leer los datos: ${esc(err.error.message)}</div>`; return; }
   if (fr !== SF.fr) return;
   SF.d = { f: f.data || {}, obras: o.data || [], cp: c.data || [], po: po.data || [], pf: (pf.data || []).filter(x => x.item !== SF_ITEM_INTERNO) };
+  SF.d.cpM = new Map(SF.d.cp.map(x => [x.codigo_atr, x])); SF.d.poM = new Map();
+  SF.d.po.forEach(x => { const a = SF.d.poM.get(x.obra); if (a) a.push(x); else SF.d.poM.set(x.obra, [x]); });
   dibujarSF();
 }
 // ---------- cálculo por obra ----------
 function sfObra(o){
-  const D = SF.d, c = D.cp.find(x => x.codigo_atr === o.codigo_atr) || null, M = D.po.filter(x => x.obra === o.codigo_atr);
+  const D = SF.d, c = D.cpM.get(o.codigo_atr) || null, M = D.poM.get(o.codigo_atr) || [];
   const cnt = M.filter(sfCuenta), suma = re => sumar(cnt.filter(x => re.test(x.item)), x => x.monto);
   const contrato = c ? sfN(c.contrato) : sfN(o.monto_total);
   const r = { o, c, movs: M, contrato,
@@ -14370,7 +14373,7 @@ function dibujarSF(){
   const f = D.f;
   let h = `<div class="sf-hoja">
     <div class="sf-cab"><div><div class="sf-k">Situación financiera de la franquicia</div><h2>${esc(f.codigo_atr || SF.fr)} · ${esc(f.franquiciado || "")}</h2>
-      <div class="sf-sub">${esc(f.tipo || "")}${f.estado ? " · " + esc(f.estado) : ""}${f.fecha_contrato ? " · contrato " + esc(f.fecha_contrato) : ""} · Id UMB ${esc(f.codigo_umb || "")}</div></div>
+      <div class="sf-sub">${esc(f.tipo || "")}${f.estado ? " · " + esc(f.estado) : ""}${f.fecha_contrato ? " · contrato " + esc(f.fecha_contrato) : ""}${f.codigo_umb ? " · Id UMB " + esc(f.codigo_umb) : ""}</div></div>
       <div class="sf-fecha">Al ${fecha(hoy)}<br><b>${{ todo: "Todo", obras: "Solo obras", franquicia: "Solo franquicia" }[SF.alcance]}</b></div></div>`;
   // KPIs
   h += `<div class="sf-kpis">`;
@@ -14388,10 +14391,10 @@ function dibujarSF(){
   if (verOb) D.po.forEach(x => add("Obras", x));
   if (verFr) D.pf.forEach(x => add("Franquicia", x));
   const FI = [...filasItem.values()].sort((a, b) => a.k.localeCompare(b.k));
-  h += sfDet("items", `Resumen por ítem <small>${FI.length} ítem(s)</small>`, `<table class="sf-t"><thead><tr><th>Ítem</th><th class="n">Ingresos</th><th class="n">Egresos</th><th class="n">Neto</th><th class="n">Pendiente (sin conciliar)</th></tr></thead><tbody>
-      ${FI.map(g => `<tr><td>${esc(g.k)}</td><td class="n">${g.ing ? $$(g.ing) : "—"}</td><td class="n neg">${g.egr ? $$(g.egr) : "—"}</td><td class="n"><b>${$$(g.ing + g.egr)}</b></td><td class="n">${g.pend ? $$(g.pend) : "—"}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td>Total</td><td class="n">${$$(sumar(FI, g => g.ing))}</td><td class="n neg">${$$(sumar(FI, g => g.egr))}</td><td class="n">${$$(sumar(FI, g => g.ing + g.egr))}</td><td class="n">${$$(sumar(FI, g => g.pend))}</td></tr></tfoot></table>
-      <p class="sf-nota">Ingresos y egresos: movimientos conciliados o N/A (los que cuentan en los saldos). Pendiente: registrados sin conciliar (cobros por cobrar, pagos en proceso).</p>`, true);
+  h += sfDet("items", `Resumen por ítem <small>${FI.length} ítem(s)</small>`, `<table class="sf-t"><thead><tr><th>Ítem</th><th class="n">Ingresos</th><th class="n">Egresos</th><th class="n">Neto</th><th class="n" title="Neto del ítem sobre el total de contratos de las obras (con IVA)">% del contrato</th><th class="n">Pendiente (sin conciliar)</th></tr></thead><tbody>
+      ${FI.map(g => `<tr><td>${esc(g.k)}</td><td class="n">${g.ing ? $$(g.ing) : "—"}</td><td class="n neg">${g.egr ? $$(g.egr) : "—"}</td><td class="n"><b>${$$(g.ing + g.egr)}</b></td><td class="n"><b>${sfPct(Math.abs(g.ing + g.egr), tot.contrato)}</b></td><td class="n">${g.pend ? $$(g.pend) : "—"}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td class="n">${$$(sumar(FI, g => g.ing))}</td><td class="n neg">${$$(sumar(FI, g => g.egr))}</td><td class="n">${$$(sumar(FI, g => g.ing + g.egr))}</td><td class="n"><small>contratos ${$$(tot.contrato)}</small></td><td class="n">${$$(sumar(FI, g => g.pend))}</td></tr></tfoot></table>
+      <p class="sf-nota">Ingresos y egresos: movimientos conciliados o N/A (los que cuentan en los saldos). Pendiente: registrados sin conciliar (cobros por cobrar, pagos en proceso). <b>% del contrato</b>: neto del ítem sobre el total de contratos de las obras con IVA (sin obras con renuncia).</p>`, true);
   // franquicia
   if (verFr) {
     const items = [...new Set(D.pf.map(x => x.item))].sort();
@@ -14411,9 +14414,9 @@ function dibujarSF(){
       const recon = `<table class="sf-t sf-recon"><tbody>
           ${lin("Contrato (total)", r.contrato)}
           ${lin("Pagado por el cliente", r.cliente, sfPct(r.cliente, r.contrato))}
-          ${lin("− Royalty", -r.royalty)}${r.aquiclub ? lin("− Aquí Club", -r.aquiclub) : ""}${r.proveedores ? lin("− Proveedores / materiales", -r.proveedores) : ""}
-          ${r.comisiones ? lin("− Comisiones (Getnet)", -r.comisiones) : ""}${r.obligaciones ? lin("− Obligaciones franquiciado (traspasos)", -r.obligaciones) : ""}
-          ${Math.abs(r.otros) >= 1 ? lin("− Otros movimientos", -r.otros) : ""}
+          ${lin("− Royalty", -r.royalty, sfPct(r.royalty, r.contrato))}${r.aquiclub ? lin("− Aquí Club", -r.aquiclub, sfPct(r.aquiclub, r.contrato)) : ""}${r.proveedores ? lin("− Proveedores / materiales", -r.proveedores, sfPct(r.proveedores, r.contrato)) : ""}
+          ${r.comisiones ? lin("− Comisiones (Getnet)", -r.comisiones, sfPct(r.comisiones, r.contrato)) : ""}${r.obligaciones ? lin("− Obligaciones franquiciado (traspasos)", -r.obligaciones, sfPct(r.obligaciones, r.contrato)) : ""}
+          ${Math.abs(r.otros) >= 1 ? lin("− Otros movimientos", -r.otros, sfPct(Math.abs(r.otros), r.contrato)) : ""}
           <tr class="sf-tr"><td><b>Transferido al franquiciado</b></td><td class="n"><b>${$$(r.transferido)}</b></td><td class="n sf-p"><b>${sfPct(r.transferido, r.contrato)}</b> del contrato</td></tr>
           ${r.enProceso ? `<tr><td>Transferencias en proceso de pago</td><td class="n">${$$(r.enProceso)}</td><td class="n sf-p">${esc([...new Set(r.proc.map(sfEstProc))].join(" · "))}</td></tr>` : ""}
           ${lin("Saldo en obra hoy", r.saldo)}
@@ -14455,7 +14458,12 @@ function sfXlsx(){
       r.contrato ? r.transferido / r.contrato : "", r.obj20, r.falta20, r.corr.txt, r.saldo, r.razon.titulo, r.razon.items.join(" | ")])]), "Obras");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id pago", "Ítem", "Fecha pago", "Factura", "Vencimiento", "Conciliación", "Monto"],
     ...D.pf.map(x => [x.id_pago, x.item, x.fecha_pago, x.factura_venta, x.vencimiento, x.fecha_conciliacion, sfN(x.monto)])]), "Franquicia");
-  XLSX.writeFile(wb, `Situación financiera ${SF.fr} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
+  { const conO = obras.filter(r => !/renuncia/i.test(r.o.estado || "")), tc = sumar(conO, r => r.contrato), G = new Map();
+    const add = (orig, x) => { if (!sfCuenta(x)) return; const k = orig + " · " + x.item; G.set(k, (G.get(k) || 0) + sfN(x.monto)); };
+    D.po.forEach(x => add("Obras", x)); D.pf.forEach(x => add("Franquicia", x));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Ítem", "Neto (conciliado o N/A)", "% del contrato (c/IVA)"],
+      ...[...G].sort((x, y) => x[0].localeCompare(y[0])).map(([k, v]) => [k, v, tc ? Math.abs(v) / tc : ""]), [], ["Total contratos (c/IVA)", tc]]), "Resumen por ítem"); }
+  XLSX.writeFile(wb, `Situación financiera ${SF.fr === "*" ? "todas las franquicias" : SF.fr} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 }
 $("vista-sf").addEventListener("change", e => { if (e.target.id === "sf-fr") { SF.fr = e.target.value; SF.abiertos = null; cargarSF(); } });
 $("vista-sf").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.sfid) { SF.abiertos = SF.abiertos || {}; SF.abiertos[d.dataset.sfid] = d.open; } }, true);
