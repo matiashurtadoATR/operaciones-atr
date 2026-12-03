@@ -579,10 +579,11 @@
   .sf-cab{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--cafe);padding-bottom:10px;margin-bottom:14px}
   .sf-cab h2{margin:2px 0;color:var(--cafe);font-size:20px}.sf-k{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--naranjo);font-weight:700}
   .sf-sub{font-size:12.5px;color:var(--gris)}.sf-fecha{text-align:right;font-size:12.5px;color:var(--gris)}.sf-fecha b{color:var(--cafe)}
-  .sf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
-  .sf-kpi{border:1px solid var(--linea);border-left:4px solid #c9b8ae;border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
-  .sf-kpi span{font-size:11.5px;color:var(--gris);font-weight:700}.sf-kpi b{font-size:19px;font-variant-numeric:tabular-nums}.sf-kpi small{font-size:11px;color:var(--gris)}
-  .sf-grupo{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin-top:4px}.sf-kpi .sf-pc{font-size:12px;color:var(--texto,#333)}.sf-kpi.sf-clic{cursor:pointer}.sf-kpi.sf-clic:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}.sf-kpi.sf-on{outline:2px solid #f78e63}
+  .sf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+  .sf-kpi{border:1px solid var(--linea);border-left:5px solid #c9b8ae;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.05);break-inside:avoid;page-break-inside:avoid;min-width:0}
+  .sf-kpi span{font-size:13.5px;color:var(--gris);font-weight:700}.sf-kpi>b{font-size:26px;font-variant-numeric:tabular-nums;line-height:1.15}.sf-kpi small{font-size:12.5px;color:var(--gris);line-height:1.35;overflow-wrap:anywhere}
+  .sf-flab{font-size:12.5px;color:var(--gris)}#sf-est .sf-sep{display:inline-block;width:1px;height:20px;background:var(--linea);margin:0 4px;vertical-align:middle}
+  .sf-grupo{grid-column:1/-1;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin-top:4px}.sf-kpi .sf-pc{font-size:15px;color:var(--texto,#333)}.sf-kpi.sf-clic{cursor:pointer}.sf-kpi.sf-clic:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}.sf-kpi.sf-on{outline:2px solid #f78e63}
   .sf-kpi.al{border-left-color:#e0a050}.sf-kpi.rojo{border-left-color:#c0392b}.sf-kpi.rojo b{color:#a1281f}.sf-kpi.verde{border-left-color:#2e8b3e}.sf-kpi.verde b{color:#1e6b2b}
   .sf-det{border:1px solid var(--linea);border-radius:10px;margin:10px 0;break-inside:auto}
   .sf-det>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--cafe);background:#faf5f2;border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
@@ -605,7 +606,7 @@
     #vista-sf .sf-hoja{border:0;padding:0;font-size:10px}
     #vista-sf .sf-det{border-color:#ddd;break-inside:avoid-page}#vista-sf .sf-det.obra,#vista-sf .sf-det.sub{break-inside:avoid}
     #vista-sf .sf-det>summary{background:#f4f4f4!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    #vista-sf .sf-t{font-size:9.5px}#vista-sf .sf-kpi b{font-size:14px}#vista-sf .sf-kpis{grid-template-columns:repeat(4,1fr)}
+    #vista-sf .sf-t{font-size:9.5px}#vista-sf .sf-kpi>b{font-size:17px}#vista-sf .sf-kpi span{font-size:11px}#vista-sf .sf-kpi small{font-size:10px}#vista-sf .sf-kpi{padding:8px 10px;box-shadow:none}#vista-sf .sf-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#vista-sf .sf-kpi u{text-decoration:none}
     #vista-sf .sf-razon,#vista-sf .sf-recon tr td,#vista-sf .sf-kpi{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
   .bv-estado{border-radius:10px;padding:9px 12px;margin:0 0 12px;font-size:13px}.bv-estado.ok{background:#eef7ef;border:1px solid #b9dcb9}.bv-estado.pend{background:#fff4e5;border:1px solid #f1cf9a}
@@ -1849,6 +1850,13 @@
         <a href="#" class="link-chico" id="sf-exp" onclick="return false">Desplegar todo</a>
         <a href="#" class="link-chico" id="sf-obras-exp" onclick="return false">Desplegar obras</a>
         <a href="#" class="link-chico" id="sf-con" onclick="return false">Contraer todo</a>
+      </div>
+      <div class="sf-barra sf-ctrl"><b class="sf-flab">Obras:</b>
+        <div class="chips" id="sf-est"><button class="chip" data-sfest="con">Con contrato</button><button class="chip" data-sfest="sin">Sin contrato</button>
+          <span class="sf-sep"></span><button class="chip" data-sfest="abierta">Abiertas</button><button class="chip" data-sfest="cerrada">Cerradas</button>
+          <span class="sf-sep"></span><button class="chip" data-sfest="p100" title="El cliente pagó el 100% del contrato">Cliente pagó 100%</button></div>
+        <a href="#" class="link-chico" data-sfest="" onclick="return false">Ver todas</a>
+        <small class="nota-g" style="margin:0">Puedes marcar varios: dentro de un mismo grupo suma (con o sin contrato), entre grupos filtra (con contrato y abiertas).</small>
       </div>
       <div id="sf-cuerpo"></div>
      </section>
@@ -8519,7 +8527,12 @@ document.addEventListener("change", e => {
 async function ofAvanzar(L){
   for (const [f, et] of L) { const { error } = await db.rpc("onb_avanzar", { p: { f, etapa: et } });
     if (error) { toast("⚠ " + esc(/does not exist|schema cache|etapa_manual/i.test(error.message) ? "Falta ejecutar 93b_onboarding_avanzar.sql en Supabase." : errorAmigable(error.message)), 9000); return; }
-    OF.hist[f] = { ...(OF.hist[f] || {}), etapa: et, etapa_manual: et, desde: hoyISO() }; }
+    OF.hist[f] = { ...(OF.hist[f] || {}), etapa: et, etapa_manual: et, desde: hoyISO() };
+    const fr = (ONB.filas || []).find(r => r.codigo_atr === f);
+    if (et >= 5 && fr && !fr.fecha_activacion) { const a = await db.rpc("onb_activar", { p: { f, fecha: hoyISO() } });
+      if (a.error) toast("⚠ " + esc(/does not exist|schema cache/i.test(a.error.message) ? "Falta ejecutar 96_onb_activar.sql en Supabase: la fecha de activación no se puso." : errorAmigable(a.error.message)), 9000);
+      else ONB.recargar = true; } }
+  if (ONB.recargar) { ONB.recargar = false; FQ.cargada = false; return cargarOnb(true).then(() => toast(`✓ ${L.length} franquicia(s) actualizada(s).`)); }
   toast(`✓ ${L.length} franquicia(s) actualizada(s).`); onbFlujo();
 }
 document.addEventListener("click", e => {
@@ -8539,6 +8552,8 @@ async function cargarOnb(forzar){
   const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr")); await mpMerge(data || []);
   if (error) { $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Ejecuta 39_onboarding.sql en Supabase (${esc(error.message)}).</td></tr></tbody>`; return; }
   ONB.filas = data || []; OF.hist = null; OF.registrado = false;
+  ONB.filas.forEach(r => { r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;          // incluye "Medios de pago" (paso 9)
+    if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"]; });
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
@@ -8578,9 +8593,9 @@ function dibujarOnb(){
       <td><b>${esc(r.codigo_atr)}</b><br><small>${esc(r.franquiciado)}</small><br><small>${esc(r.tipo || "")}${r.ubicacion ? " · " + esc(r.ubicacion) : ""}</small></td>
       <td>${esc(r.etapa)}${r.excepcion ? `<br><small style="color:#a1281f">opera con pendientes</small>` : ""}</td>
       <td>${fecha(r.fecha_reserva) || "—"}<br><small>${r.fecha_contrato ? "contrato " + fecha(r.fecha_contrato) : "sin contrato"}${r.dias_sin_activar ? ` · <b ${r.dias_sin_activar > 120 ? 'style="color:#a1281f"' : ""}>${r.dias_sin_activar} días</b>` : ""}${r.dias_en_reserva ? ` · ${r.dias_en_reserva} días en reserva` : ""}</small></td>
-      <td>${r.fecha_activacion ? `<span class="onb-ok">${fecha(r.fecha_activacion)}</span>` : `<span class="cf-gris">sin activar</span>`}</td>
-      <td style="min-width:120px"><div class="pasos-bar">${PASOS.map(([, t, ok]) => `<i class="${ok(r) ? "ok" : ""}" title="${esc(t)}"></i>`).join("")}</div><small>${r.pasos_ok}/${PASOS.length}</small></td>
-      <td>${(r.faltantes || []).map(f => `<span class="onb-falta">${esc(f)}</span>`).join("") || `<span class="onb-ok">✓ completo</span>`}</td>
+      <td>${r.fecha_activacion ? `<span class="onb-ok">${fecha(r.fecha_activacion)}</span>` : `<span class="cf-gris">sin activar</span>${r.etapa === "En activación" && puedeEditar() ? `<br><button class="cf-btn" data-onbact="${esc(r.codigo_atr)}" title="Pone la fecha de activación: pasa a Activada">Activar</button>` : ""}`}</td>
+      <td style="min-width:120px"><div class="pasos-bar">${PASOS.map(([, t, ok]) => `<i class="${ok(r) ? "ok" : ""}" title="${esc(t)}${ok(r) ? " ✓" : " · falta"}"></i>`).join("")}</div><small title="${esc(PASOS.filter(([, , ok]) => !ok(r)).map(([, t]) => "Falta: " + t).join("\n") || "Todo listo")}">${r.pasos_ok}/${PASOS.length}</small></td>
+      <td>${(r.faltantes || []).map(f => `<span class="onb-falta">${esc(f)}</span>`).join("") || (r.fecha_activacion ? `<span class="onb-ok">✓ completo</span>` : `<span class="onb-ok">✓ requisitos completos</span><br><small>falta activarla →</small>`)}</td>
       <td>${r.credenciales_en ? `<span class="onb-ok">${fecha(String(r.credenciales_en).slice(0, 10))}</span><br><small>${esc(r.correo_corporativo || "")}</small>`
             : r.fecha_contrato ? `<button class="cf-btn" data-onbcred="${esc(r.codigo_atr)}">Enviar credenciales</button>` : `<span class="cf-gris">—</span>`}</td>
       ${conBv ? `<td>${r.bienvenida_aqc_en ? `<span class="onb-ok">${fecha(String(r.bienvenida_aqc_en).slice(0, 10))}</span><br><small>${r.bienvenida_aqc_n_proveedores} proveedor(es)</small>`
@@ -8588,6 +8603,16 @@ function dibujarOnb(){
       <td>${r.seguros_ok ? `<small>vence ${fecha(r.seguro_vence)}</small>` : `<span class="cf-gris">falta</span>`}</td></tr>`).join("")
      || `<tr><td colspan="${conBv ? 9 : 8}" class="cp-vacio">Sin franquicias con estos filtros.</td></tr>`) + `</tbody>`;
 }
+document.addEventListener("click", async e => { const b = e.target.closest("[data-onbact]"); if (!b) return; e.stopPropagation(); e.preventDefault();
+  const f = b.dataset.onbact, r = (ONB.filas || []).find(x => x.codigo_atr === f) || {};
+  const falta = (r.faltantes || []).length ? `\n\nOjo, aún falta: ${r.faltantes.join(", ")}.` : "";
+  const t = prompt(`Activar ${f} · ${r.franquiciado || ""}\nFecha de activación (dd-mm-aaaa):${falta}`, fecha(hoyISO())); if (t === null) return;
+  const m = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(t.trim()); if (!m) return toast("Fecha no válida (usa dd-mm-aaaa).");
+  const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  b.disabled = true; const { error } = await db.rpc("onb_activar", { p: { f, fecha: iso } });
+  if (error) { b.disabled = false; return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 96_onb_activar.sql en Supabase." : errorAmigable(error.message)), 9000); }
+  toast(`✓ ${f} activada el ${fecha(iso)}.`); FQ.cargada = false; cargarOnb(true);
+}, true);
 $("onb-kpis").onclick = e => { const k = e.target.closest("[data-onbk]"); if (k) { ONB.chip = k.dataset.onbk; dibujarOnb(); } };
 $("onb-chips").onclick = e => { const c = e.target.closest("[data-onbc]"); if (c) { ONB.chip = c.dataset.onbc; dibujarOnb(); } };
 $("onb-faltan").onclick = e => { const f = e.target.closest("[data-onbf]"); if (f) { ONB.falta = f.dataset.onbf; $("onb-falta").value = ONB.falta; ONB.chip = "todas"; dibujarOnb(); } };
@@ -10382,7 +10407,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 95;
+const VERSION_PAGINA = 97;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14232,7 +14257,7 @@ function obraFormInit(fondo, nueva, base){
    Una franquicia: resumen por ítem, cobros y deudas con Atrium, obras (transferido vs contrato y por qué falta),
    y al final los montos no transferidos con su razón. Alcance: Todo · Solo obras · Solo franquicia. Imprimible.
    ===================================================================== */
-const SF = { fr: "", alcance: "todo", d: null, abiertos: null, filtro: "" };
+const SF = { fr: "", alcance: "todo", d: null, abiertos: null, filtro: "", est: new Set() };
 const SF_ITEM_INTERNO = "Uso de fondos Contabilidad (egreso)";
 const sfIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : (/^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : null); };
 const sfCuenta = x => !!x.fecha_conciliacion;                         // conciliado (fecha) o N/A: cuenta en saldos
@@ -14257,6 +14282,9 @@ async function cargarSF(){
   if (err) { $("sf-cuerpo").innerHTML = `<div class="cf-aviso rojo">No pude leer los datos: ${esc(err.error.message)}</div>`; return; }
   if (fr !== SF.fr) return;
   SF.d = { f: f.data || {}, obras: o.data || [], cp: c.data || [], po: po.data || [], pf: (pf.data || []).filter(x => x.item !== SF_ITEM_INTERNO) };
+  { const q2 = b => fr === "*" ? b : b.eq("franquicia", fr);
+    const [eo, cm] = await Promise.all([todo(() => q2(db.from("v_obra_estado").select("obra,estado_calc,siguiente,pendientes,avance_pct"))), db.from("v_obra_cierre_manual").select("*")]);
+    SF.d.eoM = new Map(((eo && eo.data) || []).map(x => [x.obra, x])); SF.d.cmM = new Map(((cm && !cm.error && cm.data) || []).map(x => [x.obra, x])); SF.d.sinCm = !!(cm && cm.error); }
   SF.d.cpM = new Map(SF.d.cp.map(x => [x.codigo_atr, x])); SF.d.poM = new Map();
   SF.d.po.forEach(x => { const a = SF.d.poM.get(x.obra); if (a) a.push(x); else SF.d.poM.set(x.obra, [x]); });
   dibujarSF();
@@ -14353,6 +14381,17 @@ function sfRazon(r){
   return { tipo: "bloq", etapa: "Saldo final", titulo: "Primera transferencia pagada · saldo de liquidación pendiente", items: [...(it.length ? [...it, ...notaComp] : sinDisp()), ...nota] };
 }
 // ---------- dibujo ----------
+const SF_EST = { con: "Con contrato", sin: "Sin contrato", abierta: "Abiertas", cerrada: "Cerradas", p100: "Cliente pagó 100%" };
+const sfCer = r => (r.o.estado || "") === "Cerrada", sfRen = r => /renuncia/i.test(r.o.estado || "");
+const sfP100 = r => r.contrato > 0 && r.cliente >= r.contrato - 1000;
+function sfPasa(r){
+  const E = SF.est; if (!E.size) return true;
+  const g1 = ["con", "sin"].filter(k => E.has(k)), g2 = ["abierta", "cerrada"].filter(k => E.has(k)), con = !!r.o.fecha_contrato;
+  if (g1.length && !g1.some(k => k === "con" ? con : !con)) return false;
+  if (g2.length && !g2.some(k => k === "cerrada" ? sfCer(r) : !sfCer(r) && !sfRen(r))) return false;
+  if (E.has("p100") && !sfP100(r)) return false;
+  return true;
+}
 const SF_FIL = { listo: { t: "Listo para transferir", f: r => r.razon.tipo === "listo" }, proc: { t: "En proceso de pago", f: r => r.enProceso > 0 },
   p20: { t: "Primera transferencia (20%) pendiente", f: r => !/renuncia/i.test(r.o.estado || "") && r.razon.etapa === "Anticipo 20%" && r.corr.monto > 0 } };
 const SF_PILL = { proc: ["transf", "En proceso de pago"], listo: ["ok", "Lista para transferir"], bloq: ["parcial", "Pendiente"], ok: ["ok", "Al día"], na: ["sin", "No aplica"] };
@@ -14363,7 +14402,7 @@ function sfDet(id, titulo, cuerpo, abierto, extra = ""){
 function dibujarSF(){
   const D = SF.d; if (!D) return;
   const verFr = SF.alcance !== "obras", verOb = SF.alcance !== "franquicia", hoy = hoyISO();
-  const obras = D.obras.map(sfObra);
+  const obrasAll = D.obras.map(sfObra), obras = obrasAll.filter(sfPasa);
   const conObras = obras.filter(r => !/renuncia/i.test(r.o.estado || ""));
   // franquicia: cobros y deudas
   const cob = D.pf.filter(x => sfN(x.monto) > 0), egrF = D.pf.filter(x => sfN(x.monto) < 0);
@@ -14377,7 +14416,7 @@ function dibujarSF(){
   let h = `<div class="sf-hoja">
     <div class="sf-cab"><div><div class="sf-k">Situación financiera de la franquicia</div><h2>${esc(f.codigo_atr || SF.fr)} · ${esc(f.franquiciado || "")}</h2>
       <div class="sf-sub">${esc(f.tipo || "")}${f.estado ? " · " + esc(f.estado) : ""}${f.fecha_contrato ? " · contrato " + esc(f.fecha_contrato) : ""}${f.codigo_umb ? " · Id UMB " + esc(f.codigo_umb) : ""}</div></div>
-      <div class="sf-fecha">Al ${fecha(hoy)}<br><b>${{ todo: "Todo", obras: "Solo obras", franquicia: "Solo franquicia" }[SF.alcance]}</b></div></div>`;
+      <div class="sf-fecha">Al ${fecha(hoy)}<br><b>${{ todo: "Todo", obras: "Solo obras", franquicia: "Solo franquicia" }[SF.alcance]}</b>${SF.est.size ? `<br><small>Obras: ${[...SF.est].map(k => SF_EST[k]).join(" · ")} (${obras.length} de ${obrasAll.length})</small>` : ""}</div></div>`;
   // KPIs
   h += `<div class="sf-kpis">`;
   if (verFr) h += `<div class="sf-grupo">Franquicia · cobros de Atrium</div><div class="sf-kpi"><span>Pagado a Atrium (franquicia)</span><b>${$$(sumar(pagado, x => x.monto))}</b><small>${pagado.length} cobro(s)</small></div>
@@ -14398,7 +14437,7 @@ function dibujarSF(){
   // resumen por ítem
   const filasItem = new Map(), add = (orig, x) => { const k = (verFr && verOb ? orig + " · " : "") + x.item; const g = filasItem.get(k) || { k, ing: 0, egr: 0, pend: 0 };
     const m = sfN(x.monto); if (sfCuenta(x)) { if (m >= 0) g.ing += m; else g.egr += m; } else g.pend += m; filasItem.set(k, g); };
-  if (verOb) D.po.forEach(x => add("Obras", x));
+  if (verOb) { const vis = new Set(obras.map(r => r.o.codigo_atr)); D.po.forEach(x => vis.has(x.obra) && add("Obras", x)); }
   if (verFr) D.pf.forEach(x => add("Franquicia", x));
   const FI = [...filasItem.values()].sort((a, b) => a.k.localeCompare(b.k));
   h += sfDet("items", `Resumen por ítem <small>${FI.length} ítem(s)</small>`, `<table class="sf-t"><thead><tr><th>Ítem</th><th class="n">Ingresos</th><th class="n">Egresos</th><th class="n">Neto</th><th class="n" title="Neto del ítem sobre el total de contratos de las obras (con IVA)">% del contrato</th><th class="n">Pendiente (sin conciliar)</th></tr></thead><tbody>
@@ -14417,6 +14456,23 @@ function dibujarSF(){
       || `<p class="nota-g">Sin movimientos de la franquicia.</p>`;
     h += sfDet("fr", `Franquicia · cobros, deudas y obligaciones con Atrium <small>por cobrar ${$$(sumar(porCob, x => x.monto))}${venc.length ? ` · vencido ${$$(sumar(venc, x => x.monto))}` : ""}${egrF.length ? ` · egresos ${$$(sumar(egrF, x => x.monto))}` : ""}</small>`, cuerpoFr, true);
   }
+  // cierre de obras: cliente pagó el 100% y la obra no está cerrada
+  if (verOb) { const ed = puedeEditar(), C = obras.filter(r => sfP100(r) && !sfCer(r) && !sfRen(r)), M = obras.filter(r => D.cmM && D.cmM.has(r.o.codigo_atr));
+    const pend = r => { const e = D.eoM && D.eoM.get(r.o.codigo_atr); const P = (e && e.pendientes) || [];
+      return P.length ? `<ul class="eo-pend">${P.map(x => `<li><b>${esc(x.p)}</b><br><span>→ ${esc(x.a)}</span></li>`).join("")}</ul>`
+        : e ? `<small>Nada pendiente: debería cerrarse sola (usa “Actualizar”).</small>` : `<small>Sin datos del estado de la obra.</small>`; };
+    const av = r => { const e = D.eoM && D.eoM.get(r.o.codigo_atr); return e && e.avance_pct != null ? pct(100 * sfN(e.avance_pct), 0) : "sin acta"; };
+    h += sfDet("cierre", `Cierre de obras · cliente pagó el 100% y la obra sigue abierta <small>${C.length} obra(s)${M.length ? ` · ${M.length} cerrada(s) a mano` : ""}</small>`,
+      `<p class="sf-nota" style="margin-top:0">El estado de la obra es <b>automático</b>: pasa a <b>Cerrada sola</b> cuando tiene avance 100% (acta de fin), el cliente pagó todo el contrato, todos sus pagos están conciliados y facturados, no hay facturas de proveedor por pagar ni OC vigentes, royalty y Aquí Club cobrados y el saldo de la obra queda en $0.
+        Si algo de eso no corresponde (diferencias menores, datos antiguos), puedes <b>marcarla cerrada a mano</b> con un motivo; queda registro y se puede reabrir.${D.sinCm ? ` <b style="color:#a1281f">Para cerrar a mano ejecuta 97_cierre_manual_obras.sql en Supabase.</b>` : ""}</p>
+      ${C.length ? `<table class="sf-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato</th><th class="n">Pagado cliente</th><th class="n">Saldo en obra</th><th>Qué falta para que se cierre sola</th>${ed ? "<th></th>" : ""}</tr></thead><tbody>
+        ${C.map(r => `<tr><td><b>${esc(r.o.codigo_umb || "")}</b> ${esc(r.o.cliente || "")}<br><small>${esc(r.o.codigo_atr)}</small></td><td>${esc(r.o.estado || "")}<br><small>avance ${av(r)}</small></td>
+          <td class="n">${$$(r.contrato)}</td><td class="n">${$$(r.cliente)}<br><small>${sfPct(r.cliente, r.contrato)}</small></td><td class="n ${r.saldo < 0 ? "neg" : ""}">${$$(r.saldo)}</td>
+          <td style="min-width:280px">${pend(r)}</td>${ed ? `<td><button class="cf-btn" data-sfcerrar="${esc(r.o.codigo_atr)}" ${D.sinCm ? "disabled" : ""}>Marcar cerrada</button></td>` : ""}</tr>`).join("")}</tbody></table>`
+        : `<p class="nota-g">✓ No hay obras con el cliente al 100% pendientes de cerrar.</p>`}
+      ${M.length ? `<p class="sf-nota"><b>Cerradas a mano:</b></p><table class="sf-t"><tbody>${M.map(r => { const m = D.cmM.get(r.o.codigo_atr);
+        return `<tr><td><b>${esc(r.o.codigo_umb || "")}</b> ${esc(r.o.cliente || "")} <small>${esc(r.o.codigo_atr)}</small></td><td>${esc(m.motivo || "")}<br><small>${esc(m.cerrada_por || "")} · ${fecha(String(m.cerrada_en || "").slice(0, 10))}</small></td>
+          ${ed ? `<td><a href="#" class="link-chico" data-sfreabrir="${esc(r.o.codigo_atr)}" onclick="return false">Reabrir (vuelve al estado automático)</a></td>` : ""}</tr>`; }).join("")}</tbody></table>` : ""}`, C.length > 0); }
   // obras
   const FL = verOb && SF_FIL[SF.filtro], obrasT = obras, obrasV = FL ? obras.filter(FL.f) : obras;
   if (FL) h += `<div class="cf-aviso">Mostrando sólo <b>${esc(FL.t)}</b>: ${obrasV.length} obra(s) · ${$$(SF.filtro === "listo" ? sumar(obrasV, r => sfN(r.c.monto_sugerido)) : SF.filtro === "proc" ? sumar(obrasV, r => r.enProceso) : sumar(obrasV, r => r.corr.monto))}
@@ -14479,6 +14535,20 @@ function sfXlsx(){
   XLSX.writeFile(wb, `Situación financiera ${SF.fr === "*" ? "todas las franquicias" : SF.fr} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 }
 $("vista-sf").addEventListener("change", e => { if (e.target.id === "sf-fr") { SF.fr = e.target.value; SF.abiertos = null; SF.filtro = ""; cargarSF(); } });
+$("vista-sf").addEventListener("click", async e => {
+  const se = e.target.closest("[data-sfest]");
+  if (se) { const k = se.dataset.sfest; if (!k) SF.est.clear(); else if (SF.est.has(k)) SF.est.delete(k); else SF.est.add(k);
+    document.querySelectorAll("#sf-est [data-sfest]").forEach(b => b.classList.toggle("activo", SF.est.has(b.dataset.sfest))); return dibujarSF(); }
+  const ce = e.target.closest("[data-sfcerrar]"), ra = e.target.closest("[data-sfreabrir]"); if (!ce && !ra) return;
+  const ob = (ce || ra).dataset[ce ? "sfcerrar" : "sfreabrir"], eo = SF.d.eoM && SF.d.eoM.get(ob), P = (eo && eo.pendientes) || [];
+  let motivo = null;
+  if (ce) { motivo = prompt(`Marcar cerrada la obra ${ob}${P.length ? `\n\nPara cerrarse sola aún le falta:\n- ${P.map(x => x.p).join("\n- ")}` : ""}\n\nMotivo del cierre manual:`, P.length ? "" : "Cumple las condiciones; el cierre automático no se aplicó");
+    if (motivo === null) return; if (!motivo.trim()) return toast("Indica el motivo."); }
+  else if (!confirm(`¿Reabrir ${ob}? Vuelve a su estado automático.`)) return;
+  const { data, error } = await db.rpc("obra_cerrar_manual", { p: { obra: ob, motivo, deshacer: !!ra } });
+  if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 97_cierre_manual_obras.sql en Supabase." : errorAmigable(error.message)), 9000);
+  toast(`✓ ${ob}: ${esc((data && data.estado) || "")}`); cargarSF();
+});
 $("vista-sf").addEventListener("click", e => { const k = e.target.closest("[data-sffil]"); if (!k) return;
   SF.filtro = SF.filtro === k.dataset.sffil ? "" : k.dataset.sffil;
   if (SF.filtro) { SF.abiertos = SF.abiertos || {}; SF.abiertos.obras = true; SF.abiertos.nt = true; }
