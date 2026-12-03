@@ -184,7 +184,18 @@
   .chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--tinta)}
   .chip.activo{background:var(--cafe);border-color:var(--cafe);color:#fff}
   .chip b{font-weight:700;margin-left:4px}
-  .tabla-wrap{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:auto;margin-bottom:18px}
+  .tabla-wrap{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:auto;margin-bottom:18px;max-height:78vh;overscroll-behavior-x:contain}
+  .tabla-wrap::-webkit-scrollbar{height:12px;width:12px}.tabla-wrap::-webkit-scrollbar-thumb{background:#d9c3b5;border-radius:8px;border:3px solid #fff}.tabla-wrap::-webkit-scrollbar-track{background:#faf4f1}
+  /* v99 · tablas anchas: encabezados en varias líneas (menos ancho) y al imprimir nunca se cortan */
+  table.cp th{white-space:normal;min-width:56px;vertical-align:bottom}
+  @media print{
+    .tabla-wrap{overflow:visible!important;max-height:none!important;border:0!important;border-radius:0}
+    table.cp{width:100%!important;table-layout:auto}
+    table.cp th,table.cp td{white-space:normal!important;overflow-wrap:anywhere;position:static!important;min-width:0!important}
+    table.cp .n{white-space:nowrap!important;overflow-wrap:normal}
+    table.cp tr{break-inside:avoid}table.cp thead{display:table-header-group}
+    #vista-aqk,#vista-sf,#vista-eo,#vista-rfin,#vista-cfx,#vista-onb{page:apaisado}
+  }
   .tabla-wrap h3{margin:0;padding:12px 16px;font-size:15px;color:var(--cafe);border-bottom:1px solid var(--linea);display:flex;justify-content:space-between;align-items:center;gap:8px}
   .tabla-wrap h3 small{font-weight:400;color:var(--gris);font-size:12px}
   table.cp{width:100%;border-collapse:collapse;font-size:12.5px}
