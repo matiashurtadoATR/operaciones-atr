@@ -420,6 +420,15 @@
   .m-campo{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--gris);margin:10px 0}
   .m-campo input,.m-campo select{padding:8px 10px;border:1px solid var(--linea);border-radius:8px;font:inherit;font-weight:400;color:var(--tinta)}
   .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .rf-top{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 12px}.rf-top label{font-size:11.5px;color:#7a6b63;display:flex;flex-direction:column;gap:3px}
+  .rf-top input,.rf-top select{padding:5px 8px;border:1px solid #d9c3b5;border-radius:8px;font-size:13px}
+  .rf-sel{display:flex;gap:6px;flex-wrap:wrap}.rf-sel span{background:#fbefe7;border:1px solid #ead3c6;border-radius:14px;padding:2px 9px;font-size:12px}.rf-sel b{cursor:pointer;color:#a1281f;margin-left:4px}
+  .rf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+  .rf-k{background:#fff;border:1px solid #ead3c6;border-radius:12px;padding:10px 12px}.rf-k .t{font-size:11.5px;color:#7a6b63}.rf-k .v{font-size:19px;font-weight:700;color:#3d2219}.rf-k .s{font-size:11.5px;color:#7a6b63}
+  .rf-k.in .v{color:#1e6b2b}.rf-k.out .v{color:#a1281f}
+  .rf-barra{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#f0e2da;margin:6px 0 2px}.rf-barra i{display:block;height:100%}
+  .rf-ley{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#5c4d45}.rf-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  table.rf-t td.n,table.rf-t th.n{text-align:right;white-space:nowrap}table.rf-t tr.rf-fr{cursor:pointer}table.rf-t tr.rf-fr:hover td{background:#fbf3ee}table.rf-t small{color:#7a6b63}
   .of-box{background:#fff;border:1px solid #ead3c6;border-radius:14px;padding:14px 16px;margin:12px 0}
   .of-top{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}.of-top label{font-size:11.5px;color:#7a6b63;display:flex;flex-direction:column;gap:3px}
   .of-top input,.of-top select{padding:5px 8px;border:1px solid #d9c3b5;border-radius:8px;font-size:13px}.of-top input[type=number]{width:64px}
@@ -1503,6 +1512,7 @@
       <button data-rep="sf" data-area="operaciones" data-solo-supabase="1">Situación financiera de franquicias<small>Deudas, obras, transferido y por qué falta</small></button>
       <button data-rep="eo" data-area="operaciones" data-solo-supabase="1">Estado de obras<small>Estado automático · qué falta para avanzar</small></button>
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1">Panorama gerencial<small>Red, obras y finanzas</small></button>
+      <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
       <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobros por franquicia · facturados y pendientes</small></button>
       <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero España<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
@@ -1730,6 +1740,15 @@
         <label><input type="checkbox" id="act-renunciadas"> Mostrar renunciadas</label>
       </div>
       <div class="tabla-wrap"><table class="cp" id="act-tabla"></table></div>
+     </section>
+
+     <section id="vista-rfin" class="oculto">
+      <div class="cp-head">
+        <div><h1>Finanzas por franquicia</h1><p>Entradas y salidas de dinero <b>reales</b> (conciliadas o N/A) de cada obra y franquicia: lo que pagan los clientes, lo que sale a proveedores,
+          transferencias al franquiciado, royalty, Aquí Club y comisiones, con el % que representa cada uno sobre el contrato. Clic en una franquicia para ver sus obras.</p></div>
+        <div class="acciones"><button class="btn sec" id="rfin-xlsx">Descargar Excel</button><button class="btn sec" id="rfin-act">Actualizar</button></div>
+      </div>
+      <div id="rfin-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
 
      <section id="vista-ger" class="oculto">
@@ -2690,7 +2709,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2706,6 +2725,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "franq") cargarFranquicias();
   if (rep === "act") cargarActivacion();
   if (rep === "ger") cargarGerencial();
+  if (rep === "rfin") cargarRfin();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -4767,6 +4787,108 @@ $("act-xlsx").onclick = () => {
 /* ---------------- 3. Panorama gerencial ---------------- */
 const GER = { obras: [], mes: [], cargado: false };
 const COL = { prov: "#be5014", fran: "#1f6fa3", atr: "#b8860b", otros: "#8f8580", saldo: "#ddd3cd" };
+
+/* ---------- v95 · Reportes › Finanzas por franquicia ---------- */
+const RFIN = { obras: null, fr: null, sel: [], estado: "", cargando: false };
+const RF_CAT = [["proveedores", "Proveedores", "#b9732f"], ["transferencias", "Transferencias al franquiciado", "#7e350e"], ["royalty", "Royalty", "#2b5d8a"],
+                ["aquiclub", "Aquí Club (cobro)", "#e8890c"], ["comisiones", "Comisiones", "#8c7d75"]];
+async function cargarRfin(forzar){
+  if (RFIN.obras && !forzar) return dibujarRfin();
+  $("rfin-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const [o, f] = await Promise.all([todo(() => db.from("v_rep_fin_obra").select("*").order("franquicia")), todo(() => db.from("v_rep_fin_franquicia").select("*"))]);
+  if (o.error) { $("rfin-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(o.error.message) ? "Falta ejecutar 95_reporte_financiero.sql en Supabase." : esc(o.error.message)}</div>`; return; }
+  RFIN.obras = o.data || []; RFIN.fr = f.data || []; dibujarRfin();
+}
+const rfN = v => Number(v) || 0;
+const rfPct = (a, b) => b ? (100 * a / b).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " %" : "—";
+function rfSuma(L){
+  const s = { n: L.length, contrato: 0, contrato_total: 0, ingresos_cliente: 0, compras_aquiclub: 0, saldo: 0, traspasos_netos: 0, otros_netos: 0 };
+  RF_CAT.forEach(([k]) => s[k] = 0);
+  L.forEach(r => { s.contrato += rfN(r.contrato_neto); s.contrato_total += rfN(r.contrato_total); s.ingresos_cliente += rfN(r.ingresos_cliente); s.compras_aquiclub += rfN(r.compras_aquiclub);
+    s.saldo += rfN(r.saldo); s.traspasos_netos += rfN(r.traspasos_netos); s.otros_netos += rfN(r.otros_netos); RF_CAT.forEach(([k]) => s[k] += rfN(r[k])); });
+  s.salidas = RF_CAT.reduce((t, [k]) => t + s[k], 0);
+  const conC = L.filter(r => rfN(r.contrato_neto) > 0);   // promedio de % por obra (sólo obras con contrato)
+  s.prom = k => conC.length ? conC.reduce((t, r) => t + rfN(r[k]) / rfN(r.contrato_neto), 0) / conC.length : null;
+  return s;
+}
+function dibujarRfin(){
+  const todos = RFIN.obras || [];
+  const frs = [...new Map(todos.map(r => [r.franquicia, r.franquiciado])).entries()].sort();
+  const estados = [...new Set(todos.map(r => r.estado).filter(Boolean))].sort();
+  const L = todos.filter(r => (!RFIN.sel.length || RFIN.sel.includes(r.franquicia)) && (!RFIN.estado || r.estado === RFIN.estado));
+  const S = rfSuma(L), pp = v => v == null ? "—" : (100 * v).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " %";
+  const k = (t, v, sub, cls = "") => `<div class="rf-k ${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const barra = S.salidas ? `<div class="rf-barra">${RF_CAT.map(([c, , col]) => `<i style="width:${100 * S[c] / S.salidas}%;background:${col}" title="${c}"></i>`).join("")}</div>
+    <div class="rf-ley">${RF_CAT.map(([c, t, col]) => `<span><i style="background:${col}"></i>${t}: <b>${$$(S[c])}</b> · ${rfPct(S[c], S.salidas)}</span>`).join("")}</div>` : "";
+  const porFr = new Map(); L.forEach(r => { if (!porFr.has(r.franquicia)) porFr.set(r.franquicia, []); porFr.get(r.franquicia).push(r); });
+  const fq = (RFIN.fr || []).filter(x => !RFIN.sel.length || RFIN.sel.includes(x.franquicia));
+  const fqIn = sumar(fq, x => x.ingresos), fqOut = sumar(fq, x => x.egresos);
+  const uno = RFIN.sel.length === 1;
+  const tablaFr = `<div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Franquicia</th><th class="n">Obras</th><th class="n">Contratos (neto)</th><th class="n">Pagado por clientes</th>
+      ${RF_CAT.map(([, t]) => `<th class="n">${t}</th>`).join("")}<th class="n">Saldo en obras</th><th class="n">Compras Aquí Club</th><th class="n">Prom. Aquí Club / contrato</th><th class="n">Prom. compras AQC / contrato</th></tr></thead><tbody>
+    ${[...porFr.entries()].sort((a, b) => rfSuma(b[1]).contrato - rfSuma(a[1]).contrato).map(([f, R]) => { const s = rfSuma(R);
+      return `<tr class="rf-fr" data-rffr="${esc(f)}"><td><b>${esc(f)}</b><br><small>${esc(R[0].franquiciado || "")}</small></td><td class="n">${s.n}</td><td class="n">${$$(s.contrato)}</td>
+        <td class="n">${$$(s.ingresos_cliente)}<br><small>${rfPct(s.ingresos_cliente, s.contrato_total)} del total c/IVA</small></td>
+        ${RF_CAT.map(([c]) => `<td class="n">${$$(s[c])}<br><small>${rfPct(s[c], s.contrato)}</small></td>`).join("")}
+        <td class="n"><b>${$$(s.saldo)}</b></td><td class="n">${$$(s.compras_aquiclub)}</td><td class="n">${pp(s.prom("aquiclub"))}</td><td class="n">${pp(s.prom("compras_aquiclub"))}</td></tr>`; }).join("")
+      || `<tr><td colspan="13" class="cp-vacio">Sin obras con este filtro.</td></tr>`}</tbody></table></div>`;
+  const tablaOb = uno || RFIN.verObras ? `<h3 style="margin:16px 0 6px">Obras ${uno ? "de " + esc(RFIN.sel[0]) : ""}</h3><div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato (neto)</th><th class="n">Pagado por cliente</th>
+      ${RF_CAT.map(([, t]) => `<th class="n">${t}</th>`).join("")}<th class="n">Traspasos</th><th class="n">Saldo</th><th class="n">Compras Aquí Club</th><th class="n">Aquí Club / contrato</th></tr></thead><tbody>
+    ${L.sort((a, b) => rfN(b.contrato_neto) - rfN(a.contrato_neto)).map(r => `<tr><td>${obraLink(r.obra)}<br><small>${esc(r.cliente || "")}${r.centro_costo ? " · " + esc(r.centro_costo) : ""}</small></td><td><small>${esc(r.estado || "")}</small></td>
+      <td class="n">${$$(r.contrato_neto)}</td><td class="n">${$$(r.ingresos_cliente)}<br><small>${rfPct(rfN(r.ingresos_cliente), rfN(r.contrato_total))}</small></td>
+      ${RF_CAT.map(([c]) => `<td class="n">${$$(r[c])}<br><small>${rfPct(rfN(r[c]), rfN(r.contrato_neto))}</small></td>`).join("")}
+      <td class="n">${$$(r.traspasos_netos)}</td><td class="n"><b>${$$(r.saldo)}</b></td><td class="n">${$$(r.compras_aquiclub)}<br><small>${r.n_oc} OC</small></td>
+      <td class="n">${rfPct(rfN(r.aquiclub), rfN(r.contrato_neto))}<br><small>compras ${rfPct(rfN(r.compras_aquiclub), rfN(r.contrato_neto))}</small></td></tr>`).join("")}</tbody></table></div>` : "";
+  const frItems = [...new Map(fq.map(x => [x.item, 0])).keys()].map(it => { const X = fq.filter(x => x.item === it); return [it, sumar(X, x => x.ingresos), sumar(X, x => x.egresos)]; })
+    .sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
+  $("rfin-cuerpo").innerHTML = `
+    <div class="rf-top">
+      <label>Franquicia<input id="rf-q" list="rf-dl" placeholder="Agregar franquicia…" style="width:260px"></label>
+      <datalist id="rf-dl">${frs.map(([c, n]) => `<option value="${esc(c)}">${esc(n || "")}</option>`).join("")}</datalist>
+      <label>Estado de obra<select id="rf-estado"><option value="">Todos</option>${estados.map(e => `<option ${RFIN.estado === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+      ${!uno ? `<label style="padding-bottom:6px;flex-direction:row;align-items:center"><input type="checkbox" id="rf-verobras" ${RFIN.verObras ? "checked" : ""}> Ver detalle por obra</label>` : ""}
+      ${RFIN.sel.length || RFIN.estado ? `<a href="#" id="rf-limpiar" style="font-size:12px;padding-bottom:6px">Quitar filtros</a>` : ""}
+    </div>
+    ${RFIN.sel.length ? `<div class="rf-sel" style="margin:-4px 0 10px">${RFIN.sel.map(c => `<span>${esc(c)}<b data-rfx="${esc(c)}">✕</b></span>`).join("")}</div>` : ""}
+    <div class="rf-kpis">
+      ${k("Obras", S.n, `${porFr.size} franquicia${porFr.size === 1 ? "" : "s"}`)}
+      ${k("Contratos (neto)", $$(S.contrato), `promedio ${$$(S.n ? S.contrato / S.n : 0)} por obra`)}
+      ${k("Entró: pagos de clientes", $$(S.ingresos_cliente), `${rfPct(S.ingresos_cliente, S.contrato_total)} de los contratos c/IVA`, "in")}
+      ${k("Salió de las obras", $$(S.salidas), `${rfPct(S.salidas, S.ingresos_cliente)} de lo pagado por clientes`, "out")}
+      ${k("Saldo en obras", $$(S.saldo), "conciliado + N/A")}
+      ${k("Aquí Club / contrato", pp(S.prom("aquiclub")), `promedio por obra · total ${rfPct(S.aquiclub, S.contrato)}`)}
+      ${k("Compras Aquí Club / contrato", pp(S.prom("compras_aquiclub")), `promedio por obra · ${$$(S.compras_aquiclub)}`)}
+      ${k("Royalty / contrato", pp(S.prom("royalty")), `promedio por obra · ${$$(S.royalty)}`)}
+      ${k("Pagado por el franquiciado", $$(fqIn), `canon, plataforma, mínimos, arriendos… · salidas ${$$(fqOut)}`, "in")}
+    </div>
+    <div class="cf-caja" style="margin-bottom:12px"><h3>¿En qué se va el dinero de las obras?</h3>${barra || '<p class="nota-g">Sin salidas.</p>'}</div>
+    ${tablaFr}${tablaOb}
+    ${frItems.length ? `<h3 style="margin:16px 0 6px">Movimientos directos de ${uno ? esc(RFIN.sel[0]) : "las franquicias"} (no de obras)</h3><div class="tabla-wrap"><table class="cp rf-t" style="max-width:720px"><thead><tr><th>Ítem</th><th class="n">Entró</th><th class="n">Salió</th></tr></thead><tbody>
+      ${frItems.map(([it, a, b]) => `<tr><td>${esc(it)}</td><td class="n">${a ? $$(a) : ""}</td><td class="n">${b ? $$(b) : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="nota-g">Sólo movimientos reales: conciliados con la cartola o N/A. <b>Aquí Club (cobro)</b> = lo que Atrium cobra a la obra (20% del descuento obtenido). <b>Compras Aquí Club</b> = facturas de proveedores de las OC de la obra (menos notas de crédito).
+      Los promedios de % se calculan obra por obra (sólo obras con monto de contrato).</p>`;
+  RFIN.vista = L;
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "rf-q") { const v = e.target.value.trim().toUpperCase(); if (v && !RFIN.sel.includes(v) && (RFIN.obras || []).some(r => r.franquicia === v)) RFIN.sel.push(v); dibujarRfin(); }
+  if (e.target.id === "rf-estado") { RFIN.estado = e.target.value; dibujarRfin(); }
+  if (e.target.id === "rf-verobras") { RFIN.verObras = e.target.checked; dibujarRfin(); }
+});
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-rfx]"); if (x) { RFIN.sel = RFIN.sel.filter(c => c !== x.dataset.rfx); return dibujarRfin(); }
+  const f = e.target.closest("[data-rffr]"); if (f && !e.target.closest("a")) { RFIN.sel = [f.dataset.rffr]; return dibujarRfin(); }
+  if (e.target.id === "rf-limpiar") { e.preventDefault(); RFIN.sel = []; RFIN.estado = ""; return dibujarRfin(); }
+  if (e.target.id === "rfin-act") return cargarRfin(true);
+  if (e.target.id === "rfin-xlsx" && RFIN.vista) {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Franquicia", "Franquiciado", "Obra", "Centro de costo", "Cliente", "Estado", "Contrato neto", "Contrato total", "Pagado por cliente",
+      "Proveedores", "Transferencias franquiciado", "Royalty", "Aquí Club (cobro)", "Comisiones", "Traspasos", "Otros", "Saldo", "Compras Aquí Club", "N° OC", "Aquí Club / contrato", "Compras AQC / contrato"],
+      ...RFIN.vista.map(r => [r.franquicia, r.franquiciado, r.obra, r.centro_costo, r.cliente, r.estado, +r.contrato_neto || 0, +r.contrato_total || 0, +r.ingresos_cliente, +r.proveedores, +r.transferencias,
+        +r.royalty, +r.aquiclub, +r.comisiones, +r.traspasos_netos, +r.otros_netos, +r.saldo, +r.compras_aquiclub, +r.n_oc,
+        rfN(r.contrato_neto) ? rfN(r.aquiclub) / rfN(r.contrato_neto) : "", rfN(r.contrato_neto) ? rfN(r.compras_aquiclub) / rfN(r.contrato_neto) : ""])]), "Obras");
+    XLSX.writeFile(wb, `Finanzas por franquicia ${hoyISO()}.xlsx`);
+  }
+});
 async function cargarGerencial(forzar){
   if (!(await cargarFranquicias(forzar))) return;
   if (!GER.cargado || forzar) {
@@ -10259,7 +10381,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 93;
+const VERSION_PAGINA = 95;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
