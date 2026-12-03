@@ -14311,7 +14311,7 @@ function obraFormInit(fondo, nueva, base){
    Una franquicia: resumen por ítem, cobros y deudas con Atrium, obras (transferido vs contrato y por qué falta),
    y al final los montos no transferidos con su razón. Alcance: Todo · Solo obras · Solo franquicia. Imprimible.
    ===================================================================== */
-const SF = { fr: "", alcance: "todo", d: null, abiertos: null, filtro: "", est: new Set() };
+const SF = { fr: "*", alcance: "todo", d: null, abiertos: null, filtro: "", est: new Set() };
 const SF_ITEM_INTERNO = "Uso de fondos Contabilidad (egreso)";
 const sfIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : (/^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : null); };
 const sfCuenta = x => !!x.fecha_conciliacion;                         // conciliado (fecha) o N/A: cuenta en saldos
