@@ -14895,15 +14895,16 @@ document.addEventListener("toggle", e => { if (e.target.matches && e.target.matc
 const avFrac = v => { const n = numTxt(String(v ?? "").replace("%", "")); return n === null ? null : (n > 1 ? n / 100 : n); };
 /* v98 · Ingreso de datos › Obras: cierre manual de la obra (cuando el cierre automático no aplica) */
 async function obraCierreInit(fondo, base){
-  const inp = fondo.querySelector("#ff-estado"), cod = base.codigo_atr; if (!inp || !cod) return;
+  const inp = fondo.querySelector("#ff-estado") || fondo.querySelector('[data-fro="estado"]'), cod = base.codigo_atr; if (!inp || !cod) return;
+  const ponEst = v => { const d = inp.querySelector ? inp.querySelector(".f-rov") : null; if (d) d.textContent = v; else if ("value" in inp) inp.value = v; };
   const caja = document.createElement("div"); caja.className = "ob-cierre"; caja.style.cssText = "margin-top:4px;font-size:12.5px";
-  inp.closest(".m-campo, label, div").after(caja);
+  (inp.closest(".m-campo") || inp).after(caja);
   const dibujar = async () => {
     caja.innerHTML = `<small class="f-ayuda">Revisando cierre…</small>`;
     const [eo, cm] = await Promise.all([db.from("v_obra_estado").select("estado_calc,pendientes").eq("obra", cod).maybeSingle(), db.from("v_obra_cierre_manual").select("*").eq("obra", cod).maybeSingle()]);
     if (cm.error) { caja.innerHTML = /does not exist|schema cache/i.test(cm.error.message) ? `<small class="f-ayuda">Para cerrar obras a mano ejecuta 97_cierre_manual_obras.sql en Supabase.</small>` : ""; return; }
     const e = eo.data || {}, P = e.pendientes || [], m = cm.data;
-    if (e.estado_calc) inp.value = e.estado_calc;
+    if (e.estado_calc) ponEst(e.estado_calc);
     if (m) { caja.innerHTML = `<span style="color:#1e6b2b"><b>Cerrada a mano</b></span> · ${esc(m.motivo || "")}<br><small class="f-ayuda">${esc(m.cerrada_por || "")} · ${fecha(String(m.cerrada_en || "").slice(0, 10))} ·
         <a href="#" class="link-chico" data-obcm="reabrir" onclick="return false">Reabrir (vuelve al estado automático)</a></small>`; return; }
     if (["Cerrada", "Renuncia"].includes(e.estado_calc)) { caja.innerHTML = `<small class="f-ayuda">${e.estado_calc === "Cerrada" ? "Cerrada automáticamente: cumple todas las condiciones." : "Renuncia del cliente."}</small>`; return; }
