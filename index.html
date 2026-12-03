@@ -12372,6 +12372,7 @@ async function abrirFormulario(key){
     if (G.mod === "obras" && ed) obraFormInit(fondo, nueva, base);
     if (G.mod === "franquicias" && ed && nueva) franqIdsInit(fondo);
     if (G.mod === "obras" && ed) obraAvanceInit(fondo, nueva, base);
+    if (G.mod === "obras" && ed && !nueva) obraCierreInit(fondo, base);
     fondo.addEventListener("change", e => { if (e.target.id && e.target.id.endsWith("-na")) { const d = fondo.querySelector("#" + e.target.id.slice(0, -3)); if (d) d.disabled = e.target.checked; } formDerivar(fondo, base); });
   }
   return pr;
@@ -14892,6 +14893,36 @@ document.addEventListener("toggle", e => { if (e.target.matches && e.target.matc
 
 /* ---------------- v74c · Obras: fecha del avance y acta, al lado de "Avance obra (%)" (historial obra_avance, 74_liquidacion_progresiva.sql) ---------------- */
 const avFrac = v => { const n = numTxt(String(v ?? "").replace("%", "")); return n === null ? null : (n > 1 ? n / 100 : n); };
+/* v98 · Ingreso de datos › Obras: cierre manual de la obra (cuando el cierre automático no aplica) */
+async function obraCierreInit(fondo, base){
+  const inp = fondo.querySelector("#ff-estado"), cod = base.codigo_atr; if (!inp || !cod) return;
+  const caja = document.createElement("div"); caja.className = "ob-cierre"; caja.style.cssText = "margin-top:4px;font-size:12.5px";
+  inp.closest(".m-campo, label, div").after(caja);
+  const dibujar = async () => {
+    caja.innerHTML = `<small class="f-ayuda">Revisando cierre…</small>`;
+    const [eo, cm] = await Promise.all([db.from("v_obra_estado").select("estado_calc,pendientes").eq("obra", cod).maybeSingle(), db.from("v_obra_cierre_manual").select("*").eq("obra", cod).maybeSingle()]);
+    if (cm.error) { caja.innerHTML = /does not exist|schema cache/i.test(cm.error.message) ? `<small class="f-ayuda">Para cerrar obras a mano ejecuta 97_cierre_manual_obras.sql en Supabase.</small>` : ""; return; }
+    const e = eo.data || {}, P = e.pendientes || [], m = cm.data;
+    if (e.estado_calc) inp.value = e.estado_calc;
+    if (m) { caja.innerHTML = `<span style="color:#1e6b2b"><b>Cerrada a mano</b></span> · ${esc(m.motivo || "")}<br><small class="f-ayuda">${esc(m.cerrada_por || "")} · ${fecha(String(m.cerrada_en || "").slice(0, 10))} ·
+        <a href="#" class="link-chico" data-obcm="reabrir" onclick="return false">Reabrir (vuelve al estado automático)</a></small>`; return; }
+    if (["Cerrada", "Renuncia"].includes(e.estado_calc)) { caja.innerHTML = `<small class="f-ayuda">${e.estado_calc === "Cerrada" ? "Cerrada automáticamente: cumple todas las condiciones." : "Renuncia del cliente."}</small>`; return; }
+    caja.innerHTML = `<button type="button" class="cf-btn" data-obcm="cerrar">Marcar obra cerrada</button>
+      <small class="f-ayuda" style="display:block">${P.length ? `Para cerrarse sola le falta: ${esc(P.map(x => x.p).join(" · "))}.` : "No tiene pendientes: debería cerrarse sola (Reportes › Estado de obras › Recalcular)."} Si no corresponde, ciérrala a mano con un motivo.</small>`;
+  };
+  caja.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-obcm]"); if (!b) return; ev.preventDefault();
+    const reabrir = b.dataset.obcm === "reabrir"; let motivo = null;
+    if (reabrir) { if (!confirm(`¿Reabrir ${cod}? Vuelve a su estado automático.`)) return; }
+    else { motivo = prompt(`Marcar cerrada la obra ${cod}\n\nMotivo del cierre manual:`, ""); if (motivo === null) return; if (!motivo.trim()) return toast("Indica el motivo."); }
+    const { data, error } = await db.rpc("obra_cerrar_manual", { p: { obra: cod, motivo, deshacer: reabrir } });
+    if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 97_cierre_manual_obras.sql en Supabase." : errorAmigable(error.message)), 9000);
+    toast(`✓ ${esc(cod)}: ${esc((data && data.estado) || "")}`);
+    const fila = (G.filas || []).find(r => r.codigo_atr === cod); if (fila && data && data.estado) { fila.estado = data.estado; try { dibujarGrilla(); } catch (_) {} }
+    dibujar();
+  });
+  dibujar();
+}
 async function obraAvanceInit(fondo, nueva, base){
   const inp = fondo.querySelector("#ff-avance"); if (!inp) return;
   const caja = document.createElement("div");
