@@ -4807,8 +4807,8 @@ function rfSuma(L){
   L.forEach(r => { s.contrato += rfN(r.contrato_neto); s.contrato_total += rfN(r.contrato_total); s.ingresos_cliente += rfN(r.ingresos_cliente); s.compras_aquiclub += rfN(r.compras_aquiclub);
     s.saldo += rfN(r.saldo); s.traspasos_netos += rfN(r.traspasos_netos); s.otros_netos += rfN(r.otros_netos); RF_CAT.forEach(([k]) => s[k] += rfN(r[k])); });
   s.salidas = RF_CAT.reduce((t, [k]) => t + s[k], 0);
-  const conC = L.filter(r => rfN(r.contrato_neto) > 0);   // promedio de % por obra (sólo obras con contrato)
-  s.prom = k => conC.length ? conC.reduce((t, r) => t + rfN(r[k]) / rfN(r.contrato_neto), 0) / conC.length : null;
+  const conC = L.filter(r => rfN(r.contrato_total) > 0);   // promedio de % por obra (sólo obras con contrato)
+  s.prom = k => conC.length ? conC.reduce((t, r) => t + rfN(r[k]) / rfN(r.contrato_total), 0) / conC.length : null;
   return s;
 }
 function dibujarRfin(){
@@ -4824,21 +4824,21 @@ function dibujarRfin(){
   const fq = (RFIN.fr || []).filter(x => !RFIN.sel.length || RFIN.sel.includes(x.franquicia));
   const fqIn = sumar(fq, x => x.ingresos), fqOut = sumar(fq, x => x.egresos);
   const uno = RFIN.sel.length === 1;
-  const tablaFr = `<div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Franquicia</th><th class="n">Obras</th><th class="n">Contratos (neto)</th><th class="n">Pagado por clientes</th>
+  const tablaFr = `<div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Franquicia</th><th class="n">Obras</th><th class="n">Contratos (c/IVA)</th><th class="n">Pagado por clientes</th>
       ${RF_CAT.map(([, t]) => `<th class="n">${t}</th>`).join("")}<th class="n">Saldo en obras</th><th class="n">Compras Aquí Club</th><th class="n">Prom. Aquí Club / contrato</th><th class="n">Prom. compras AQC / contrato</th></tr></thead><tbody>
-    ${[...porFr.entries()].sort((a, b) => rfSuma(b[1]).contrato - rfSuma(a[1]).contrato).map(([f, R]) => { const s = rfSuma(R);
-      return `<tr class="rf-fr" data-rffr="${esc(f)}"><td><b>${esc(f)}</b><br><small>${esc(R[0].franquiciado || "")}</small></td><td class="n">${s.n}</td><td class="n">${$$(s.contrato)}</td>
-        <td class="n">${$$(s.ingresos_cliente)}<br><small>${rfPct(s.ingresos_cliente, s.contrato_total)} del total c/IVA</small></td>
-        ${RF_CAT.map(([c]) => `<td class="n">${$$(s[c])}<br><small>${rfPct(s[c], s.contrato)}</small></td>`).join("")}
+    ${[...porFr.entries()].sort((a, b) => rfSuma(b[1]).contrato_total - rfSuma(a[1]).contrato_total).map(([f, R]) => { const s = rfSuma(R);
+      return `<tr class="rf-fr" data-rffr="${esc(f)}"><td><b>${esc(f)}</b><br><small>${esc(R[0].franquiciado || "")}</small></td><td class="n">${s.n}</td><td class="n">${$$(s.contrato_total)}</td>
+        <td class="n">${$$(s.ingresos_cliente)}<br><small>${rfPct(s.ingresos_cliente, s.contrato_total)}</small></td>
+        ${RF_CAT.map(([c]) => `<td class="n">${$$(s[c])}<br><small>${rfPct(s[c], s.contrato_total)}</small></td>`).join("")}
         <td class="n"><b>${$$(s.saldo)}</b></td><td class="n">${$$(s.compras_aquiclub)}</td><td class="n">${pp(s.prom("aquiclub"))}</td><td class="n">${pp(s.prom("compras_aquiclub"))}</td></tr>`; }).join("")
       || `<tr><td colspan="13" class="cp-vacio">Sin obras con este filtro.</td></tr>`}</tbody></table></div>`;
-  const tablaOb = uno || RFIN.verObras ? `<h3 style="margin:16px 0 6px">Obras ${uno ? "de " + esc(RFIN.sel[0]) : ""}</h3><div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato (neto)</th><th class="n">Pagado por cliente</th>
+  const tablaOb = uno || RFIN.verObras ? `<h3 style="margin:16px 0 6px">Obras ${uno ? "de " + esc(RFIN.sel[0]) : ""}</h3><div class="tabla-wrap"><table class="cp rf-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato (c/IVA)</th><th class="n">Pagado por cliente</th>
       ${RF_CAT.map(([, t]) => `<th class="n">${t}</th>`).join("")}<th class="n">Traspasos</th><th class="n">Saldo</th><th class="n">Compras Aquí Club</th><th class="n">Aquí Club / contrato</th></tr></thead><tbody>
-    ${L.sort((a, b) => rfN(b.contrato_neto) - rfN(a.contrato_neto)).map(r => `<tr><td>${obraLink(r.obra)}<br><small>${esc(r.cliente || "")}${r.centro_costo ? " · " + esc(r.centro_costo) : ""}</small></td><td><small>${esc(r.estado || "")}</small></td>
-      <td class="n">${$$(r.contrato_neto)}</td><td class="n">${$$(r.ingresos_cliente)}<br><small>${rfPct(rfN(r.ingresos_cliente), rfN(r.contrato_total))}</small></td>
-      ${RF_CAT.map(([c]) => `<td class="n">${$$(r[c])}<br><small>${rfPct(rfN(r[c]), rfN(r.contrato_neto))}</small></td>`).join("")}
+    ${L.sort((a, b) => rfN(b.contrato_total) - rfN(a.contrato_total)).map(r => `<tr><td>${obraLink(r.obra)}<br><small>${esc(r.cliente || "")}${r.centro_costo ? " · " + esc(r.centro_costo) : ""}</small></td><td><small>${esc(r.estado || "")}</small></td>
+      <td class="n">${$$(r.contrato_total)}</td><td class="n">${$$(r.ingresos_cliente)}<br><small>${rfPct(rfN(r.ingresos_cliente), rfN(r.contrato_total))}</small></td>
+      ${RF_CAT.map(([c]) => `<td class="n">${$$(r[c])}<br><small>${rfPct(rfN(r[c]), rfN(r.contrato_total))}</small></td>`).join("")}
       <td class="n">${$$(r.traspasos_netos)}</td><td class="n"><b>${$$(r.saldo)}</b></td><td class="n">${$$(r.compras_aquiclub)}<br><small>${r.n_oc} OC</small></td>
-      <td class="n">${rfPct(rfN(r.aquiclub), rfN(r.contrato_neto))}<br><small>compras ${rfPct(rfN(r.compras_aquiclub), rfN(r.contrato_neto))}</small></td></tr>`).join("")}</tbody></table></div>` : "";
+      <td class="n">${rfPct(rfN(r.aquiclub), rfN(r.contrato_total))}<br><small>compras ${rfPct(rfN(r.compras_aquiclub), rfN(r.contrato_total))}</small></td></tr>`).join("")}</tbody></table></div>` : "";
   const frItems = [...new Map(fq.map(x => [x.item, 0])).keys()].map(it => { const X = fq.filter(x => x.item === it); return [it, sumar(X, x => x.ingresos), sumar(X, x => x.egresos)]; })
     .sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   $("rfin-cuerpo").innerHTML = `
@@ -4852,11 +4852,11 @@ function dibujarRfin(){
     ${RFIN.sel.length ? `<div class="rf-sel" style="margin:-4px 0 10px">${RFIN.sel.map(c => `<span>${esc(c)}<b data-rfx="${esc(c)}">✕</b></span>`).join("")}</div>` : ""}
     <div class="rf-kpis">
       ${k("Obras", S.n, `${porFr.size} franquicia${porFr.size === 1 ? "" : "s"}`)}
-      ${k("Contratos (neto)", $$(S.contrato), `promedio ${$$(S.n ? S.contrato / S.n : 0)} por obra`)}
-      ${k("Entró: pagos de clientes", $$(S.ingresos_cliente), `${rfPct(S.ingresos_cliente, S.contrato_total)} de los contratos c/IVA`, "in")}
+      ${k("Contratos (c/IVA)", $$(S.contrato_total), `promedio ${$$(S.n ? S.contrato_total / S.n : 0)} por obra · neto ${$$(S.contrato)}`)}
+      ${k("Entró: pagos de clientes", $$(S.ingresos_cliente), `${rfPct(S.ingresos_cliente, S.contrato_total)} de los contratos`, "in")}
       ${k("Salió de las obras", $$(S.salidas), `${rfPct(S.salidas, S.ingresos_cliente)} de lo pagado por clientes`, "out")}
       ${k("Saldo en obras", $$(S.saldo), "conciliado + N/A")}
-      ${k("Aquí Club / contrato", pp(S.prom("aquiclub")), `promedio por obra · total ${rfPct(S.aquiclub, S.contrato)}`)}
+      ${k("Aquí Club / contrato", pp(S.prom("aquiclub")), `promedio por obra · total ${rfPct(S.aquiclub, S.contrato_total)}`)}
       ${k("Compras Aquí Club / contrato", pp(S.prom("compras_aquiclub")), `promedio por obra · ${$$(S.compras_aquiclub)}`)}
       ${k("Royalty / contrato", pp(S.prom("royalty")), `promedio por obra · ${$$(S.royalty)}`)}
       ${k("Pagado por el franquiciado", $$(fqIn), `canon, plataforma, mínimos, arriendos… · salidas ${$$(fqOut)}`, "in")}
@@ -4866,7 +4866,7 @@ function dibujarRfin(){
     ${frItems.length ? `<h3 style="margin:16px 0 6px">Movimientos directos de ${uno ? esc(RFIN.sel[0]) : "las franquicias"} (no de obras)</h3><div class="tabla-wrap"><table class="cp rf-t" style="max-width:720px"><thead><tr><th>Ítem</th><th class="n">Entró</th><th class="n">Salió</th></tr></thead><tbody>
       ${frItems.map(([it, a, b]) => `<tr><td>${esc(it)}</td><td class="n">${a ? $$(a) : ""}</td><td class="n">${b ? $$(b) : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="nota-g">Sólo movimientos reales: conciliados con la cartola o N/A. <b>Aquí Club (cobro)</b> = lo que Atrium cobra a la obra (20% del descuento obtenido). <b>Compras Aquí Club</b> = facturas de proveedores de las OC de la obra (menos notas de crédito).
-      Los promedios de % se calculan obra por obra (sólo obras con monto de contrato).</p>`;
+      Todos los % son sobre el <b>contrato con IVA</b>; los promedios se calculan obra por obra (sólo obras con monto de contrato).</p>`;
   RFIN.vista = L;
 }
 document.addEventListener("change", e => {
@@ -4885,7 +4885,7 @@ document.addEventListener("click", e => {
       "Proveedores", "Transferencias franquiciado", "Royalty", "Aquí Club (cobro)", "Comisiones", "Traspasos", "Otros", "Saldo", "Compras Aquí Club", "N° OC", "Aquí Club / contrato", "Compras AQC / contrato"],
       ...RFIN.vista.map(r => [r.franquicia, r.franquiciado, r.obra, r.centro_costo, r.cliente, r.estado, +r.contrato_neto || 0, +r.contrato_total || 0, +r.ingresos_cliente, +r.proveedores, +r.transferencias,
         +r.royalty, +r.aquiclub, +r.comisiones, +r.traspasos_netos, +r.otros_netos, +r.saldo, +r.compras_aquiclub, +r.n_oc,
-        rfN(r.contrato_neto) ? rfN(r.aquiclub) / rfN(r.contrato_neto) : "", rfN(r.contrato_neto) ? rfN(r.compras_aquiclub) / rfN(r.contrato_neto) : ""])]), "Obras");
+        rfN(r.contrato_total) ? rfN(r.aquiclub) / rfN(r.contrato_total) : "", rfN(r.contrato_total) ? rfN(r.compras_aquiclub) / rfN(r.contrato_total) : ""])]), "Obras");
     XLSX.writeFile(wb, `Finanzas por franquicia ${hoyISO()}.xlsx`);
   }
 });
