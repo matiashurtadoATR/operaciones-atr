@@ -1640,9 +1640,8 @@
 
       <h4 class="sep">Administración</h4>
       <h5 class="req-ses oculto">Herramientas</h5>
-      <a class="menu-link req-ses oculto" data-area="operaciones" href="#" data-respaldo="1" title="Descarga todas las tablas y vistas de la base en un Excel">Respaldo completo (Excel)<small>Todas las tablas de la base</small></a>
       <button data-rep="panel" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto" title="PDF, correos y automatizaciones. Corre en este computador (iniciar_panel.py).">Panel de operaciones<small><span class="tag-p">PANEL</span>Inicio · todas las tareas</small></button>
-      <button data-ptarea="auditoria" data-area="operaciones" data-solo-supabase="1">Auditoría Excel ⇄ Base<small><span class="tag-p">PANEL</span>Informe para gerencia</small></button>
+      <button data-ptarea="oficial" data-area="operaciones" data-solo-supabase="1">Generar copia de los Excel<small><span class="tag-p">PANEL</span>Respaldo en el formato de siempre</small></button>
       <h5 class="solo-admin oculto">Usuarios y ajustes</h5>
       <button data-rep="ing" data-mod="usuarios" class="solo-admin oculto">Usuarios<small>Quién entra y qué puede hacer</small></button>
       <button data-rep="config" class="solo-admin oculto">Configuración<small>Corte Excel → página</small></button>
@@ -2389,9 +2388,9 @@
       <div class="cfg-panel" style="margin-top:14px"><h3>Estructura de la base</h3><div id="cfg-version"></div>
         <p class="nota-sol">Cada cambio (columna nueva, regla nueva) se agrega con un archivo SQL numerado que se ejecuta una vez en el SQL Editor; no borra datos ni reconstruye nada.</p></div>
       <div class="cfg-panel" style="margin-top:14px"><h3>Respaldo</h3>
-        <p>Descarga un Excel con <b>todas las tablas</b> de la base (una hoja por tabla) y las vistas calculadas (saldos, control de pagos, reglas), más una hoja Índice.
-        Hazlo al menos una vez por semana y guárdalo en OneDrive.</p>
-        <button class="btn" data-respaldo="1">Descargar respaldo completo (Excel)</button></div>
+        <p>El respaldo se genera en el <b>Panel de operaciones › Control › Generar copia de los Excel</b>: arma los libros Franquiciados, BBDD-Clientes Obras y Control de facturación AquiClub
+        con los datos de la base, en el mismo formato de siempre. Hazlo al menos una vez por semana.</p>
+        <button class="btn" onclick="abrirPanel({ tarea: 'oficial' })">Abrir en el Panel</button></div>
      </section>
     </main>
   </div>
@@ -10942,7 +10941,7 @@ const AREA_INFO = {
                       ic: '<path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>' },
   "Contabilidad":   { d: "Solicitudes de factura aprobadas, pagos semanales con visto bueno, pagos conciliados y centros de costo.",
                       ic: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/>' },
-  "Administración": { d: "Respaldo, Panel de operaciones, auditoría, usuarios y configuración.",
+  "Administración": { d: "Copia de los Excel (respaldo), Panel de operaciones, usuarios y configuración.",
                       ic: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' },
 };
 const icoArea = g => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(AREA_INFO[g] || {}).ic || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
