@@ -102,8 +102,6 @@
   .cz-tot.neto{background:var(--cafe);border-color:var(--cafe)}.cz-tot.neto .v{color:#fff}.cz-tot.neto .t,.cz-tot.neto .s{color:#f3d9cb}
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
-  td.cpy-td{position:relative}td .cpy{border:0;background:none;color:#b9a69b;cursor:pointer;font-size:12px;padding:0 2px;margin-left:4px;opacity:.45;vertical-align:middle}
-  td.cpy-td:hover .cpy{opacity:1;color:#7e350e}@media print{td .cpy{display:none}}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
   .cz-bancos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}
@@ -13924,7 +13922,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
    · Por conciliar: pagos ya pagados o con comprobante que aún no tienen fecha de cartola (se pone aquí).
    ===================================================================== */
 const PORC = { mod: "OBRA", tab: "conc", filas: [], conc: null, sel: new Set(), q: "", fr: "", etapa: "",
-  per: "anio", desde: "", hasta: "", fBanco: "", fItem: "", fSigno: "", cq: "", verDet: false, cc: [], ccOk: true, ccSel: new Set() };
+  per: "todo", desde: "", hasta: "", fBanco: "", fItem: "", fSigno: "", cq: "", verDet: false, cc: [], ccOk: true, ccSel: new Set() };
 try { const t = localStorage.getItem("conc_tab"); if (t === "conc" || t === "porc" || t === "cont") PORC.tab = t; } catch (e) {}
 const czISO = t => { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 try { const a = localStorage.getItem("conc_area"); if (["OBRA", "FRANQUICIA", "RESUMEN"].includes(a)) PORC.mod = a; } catch (e) {}
@@ -13944,6 +13942,7 @@ async function cargarPorc(mod){
     todo(() => db.from("v_por_conciliar").select("*").eq("origen", PORC.mod).order("fecha_pago").order("id_pago")),
     todo(() => db.from(vista).select(cols).not("fecha_conciliacion", "is", null).order("id")),
     db.rpc("conc_cont_pendientes", { p_origen: PORC.mod })]);
+  if (PORC.mod !== (mod === "FRANQUICIA" ? "FRANQUICIA" : "OBRA")) return;          // se cambió de área mientras cargaba
   PORC.ccOk = !cc.error; PORC.cc = cc.error ? [] : (cc.data || []);
   if (r.error) { $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(r.error.message) ? "Falta ejecutar 65_por_conciliar_excepcionales.sql en Supabase." : esc(r.error.message)}</div>`; return; }
   PORC.filas = r.data || [];
@@ -13967,10 +13966,10 @@ async function cargarConcResumen(forzar){
   const n = L => (L || []).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha_conciliacion) })).filter(x => x.f);
   const sinId = (m.error ? [] : (m.data || [])).filter(x => !x.id_pago).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha) || String(x.fecha || "").slice(0, 10) }));
   CRES.d = { ob: n(o.data), fr: n(f.data), si: sinId, siErr: !!m.error };
-  dibujarConcResumen();
+  if (PORC.mod === "RESUMEN") dibujarConcResumen();
 }
 function dibujarConcResumen(){
-  const D = CRES.d; if (!D) return;
+  const D = CRES.d; if (!D || PORC.mod !== "RESUMEN") return;
   const al = CRES.al || hoyISO(), hasta = L => L.filter(x => !x.f || x.f <= al);
   const ob = hasta(D.ob), fr = hasta(D.fr), si = hasta(D.si);
   const bancos = [...new Set([...ob, ...fr, ...si].map(x => x.b))].sort((a, b) => a === "Banco no indicado" ? 1 : b === "Banco no indicado" ? -1 : a.localeCompare(b));
@@ -13982,7 +13981,7 @@ function dibujarConcResumen(){
   const tablaBanco = (tit, L, tot) => `<div class="cres-caja"><h3 class="cz-h">${tit}</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>${tit}</th><th class="n">Monto en pesos</th></tr></thead><tbody>
       ${bancos.map(b => `<tr><td>Saldo ${esc(b)}</td><td class="n ${porB(L, b) < 0 ? "neg" : ""}">${$$(porB(L, b))}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td>Total</td><td class="n">${$$(tot)}</td></tr></tfoot></table></div></div>`;
-  let h = `<div class="cz-per"><label>Saldos al <input type="date" id="cres-al" value="${esc(al)}" max="${hoyISO()}"></label><span class="nota-g">Por fecha de conciliación (cartola). Usa ⧉ para copiar cualquier valor.</span></div>
+  let h = `<div class="cz-per"><label>Saldos al <input type="date" id="cres-al" value="${esc(al)}" max="${hoyISO()}"></label><span class="nota-g">Por fecha de conciliación (cartola).</span><button class="btn" id="cres-copiar" style="margin-left:auto">Copiar resumen para Excel</button></div>
     <div class="cres-caja"><h3 class="cz-h">Abonado según la plataforma (CN)</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Origen</th><th class="n">Abonado según CN</th><th class="n">Diferencia vs cartola</th></tr></thead><tbody>
       <tr><td>Franquiciados</td><td class="n">${$$(tFr)}</td><td></td></tr>
       <tr><td>Clientes Obras</td><td class="n">${$$(tOb)}</td><td></td></tr>
@@ -14006,23 +14005,17 @@ $("vista-porc").addEventListener("change", e => {
     try { if (v === "") localStorage.removeItem(cresSaldoKey(e.target.dataset.banco)); else if (!isNaN(+v)) localStorage.setItem(cresSaldoKey(e.target.dataset.banco), String(+v)); } catch (er) {}
     dibujarConcResumen(); }
 });
-// botón copiar en cada casilla de las tablas de Conciliación
-function porcCopiables(){
-  document.querySelectorAll("#porc-cuerpo table td").forEach(td => {
-    if (td.dataset.cpyok || td.querySelector("input,select,button,textarea")) return;
-    const t = td.textContent.trim(); if (!t || t === "—") return;
-    td.dataset.cpyok = "1"; td.classList.add("cpy-td");
-    const b = document.createElement("button"); b.type = "button"; b.className = "cpy"; b.title = "Copiar"; b.textContent = "⧉"; b.dataset.cpy = "1"; td.appendChild(b);
+// copiar el Resumen completo para pegarlo en Excel (columnas separadas, montos como número)
+async function cresCopiar(){
+  const num = v => { const t = String(v).replace(/\s+/g, " ").trim(); return /^[-−]?\s*\$\s*[-−]?[\d.]+(,\d+)?$/.test(t) ? (/[-−]/.test(t) ? "-" : "") + t.replace(/[^\d,]/g, "") : t; };
+  const out = [`Conciliación · Resumen al ${fecha(CRES.al || hoyISO())}`, ""];
+  document.querySelectorAll("#porc-cuerpo .cres-caja").forEach(c => {
+    const tb = c.querySelector("table"); if (!tb) return;
+    tb.querySelectorAll("tr").forEach(tr => out.push([...tr.children].map(td => { const i = td.querySelector("input"); return i ? i.value : num(td.textContent); }).join("\t")));
+    out.push("");
   });
+  try { await navigator.clipboard.writeText(out.join("\n")); toast("✓ Resumen copiado: pégalo en una celda de Excel."); } catch (_) { toast("No pude copiar."); }
 }
-new MutationObserver(porcCopiables).observe($("porc-cuerpo"), { childList: true });
-document.addEventListener("click", async e => {
-  const b = e.target.closest("#porc-cuerpo [data-cpy]"); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const td = b.closest("td").cloneNode(true); td.querySelectorAll(".cpy").forEach(x => x.remove());
-  let v = td.textContent.replace(/\s+/g, " ").trim();
-  if (/^[-−]?\s*\$\s*[-−]?[\d.]+(,\d+)?$/.test(v)) v = (/[-−]/.test(v) ? "-" : "") + v.replace(/[^\d,]/g, "");
-  try { await navigator.clipboard.writeText(v); b.textContent = "✓"; setTimeout(() => b.textContent = "⧉", 900); } catch (_) { toast("No pude copiar."); }
-}, true);
 /* ---------- pestañas ---------- */
 function czPeriodo(){
   const h = new Date(), a = h.getFullYear(), m = h.getMonth(), iso = d => d.toISOString().slice(0, 10), p2 = n => String(n).padStart(2, "0");
@@ -14037,6 +14030,7 @@ function czMovs(){                        // movimientos bancarios conciliados d
   return (PORC.conc || []).filter(x => x.fc && x.fc >= d && x.fc <= h);
 }
 function dibujarPorc(){
+  if (PORC.mod === "RESUMEN") return dibujarConcResumen();
   const mv = czMovs(), neto = sumar(mv, x => x.monto), pend = PORC.filas.length;
   $("porc-tabs").innerHTML = `
     <button class="cpx-tab pag ${PORC.tab === "conc" ? "activo" : ""}" data-cztab="conc"><span class="t">Conciliado</span>
@@ -14071,7 +14065,7 @@ function czDibujar(mvAll){
   const tI = sumar(ing, x => x.monto), tE = sumar(egr, x => x.monto);
   const na = (PORC.conc || []).filter(x => !x.fc).length;
   const filtro = PORC.fBanco || PORC.fItem || PORC.fSigno;
-  const pers = [["mes", "Este mes"], ["mesant", "Mes anterior"], ["anio", "Este año"], ["todo", "Todo"], ["rango", "Rango…"]];
+  const pers = [["todo", "Todos los movimientos"], ["mes", "Este mes"], ["mesant", "Mes anterior"], ["anio", "Este año"], ["rango", "Rango…"]];
   let h = `<div class="cz-per"><div class="chips">${pers.map(([k, t]) => `<button class="chip ${PORC.per === k ? "activo" : ""}" data-czper="${k}">${t}</button>`).join("")}</div>
       ${PORC.per === "rango" ? `<label>Desde <input type="date" id="cz-desde" value="${PORC.desde}"></label><label>Hasta <input type="date" id="cz-hasta" value="${PORC.hasta}"></label>` : ""}
       <span class="nota-g">Por fecha de conciliación (cartola)</span></div>
@@ -14208,8 +14202,9 @@ async function porcGuardar(items){
 }
 $("vista-porc").addEventListener("click", async e => {
   const t = e.target, tab = t.closest("[data-cztab]");
+  if (t.id === "cres-copiar") return cresCopiar();
   if (t.id === "porc-act") return PORC.mod === "RESUMEN" ? cargarConcResumen(true) : cargarPorc(PORC.mod);
-  const ar = t.closest("[data-porcarea]"); if (ar) { try { localStorage.setItem("conc_area", ar.dataset.porcarea); } catch (er) {} return cargarPorc(ar.dataset.porcarea); }
+  const ar = t.closest("[data-porcarea]"); if (ar) { PORC.per = "todo"; CRES.al = ""; try { localStorage.setItem("conc_area", ar.dataset.porcarea); } catch (er) {} return cargarPorc(ar.dataset.porcarea); }
   if (tab) { PORC.tab = tab.dataset.cztab; try { localStorage.setItem("conc_tab", PORC.tab); } catch (er) {} return dibujarPorc(); }
   const per = t.closest("[data-czper]"); if (per) { PORC.per = per.dataset.czper; return dibujarPorc(); }
   const sg = t.closest("[data-czsig]"); if (sg) { PORC.fSigno = PORC.fSigno === sg.dataset.czsig ? "" : sg.dataset.czsig; return dibujarPorc(); }
