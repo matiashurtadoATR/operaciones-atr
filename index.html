@@ -101,6 +101,10 @@
   .cz-tot.ing{border-left-color:#2e8b3e}.cz-tot.ing .v{color:#1e6b2b}.cz-tot.egr{border-left-color:#c0392b}.cz-tot.egr .v{color:#a1281f}
   .cz-tot.neto{background:var(--cafe);border-color:var(--cafe)}.cz-tot.neto .v{color:#fff}.cz-tot.neto .t,.cz-tot.neto .s{color:#f3d9cb}
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
+  .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
+  td.cpy-td{position:relative}td .cpy{border:0;background:none;color:#b9a69b;cursor:pointer;font-size:12px;padding:0 2px;margin-left:4px;opacity:.45;vertical-align:middle}
+  td.cpy-td:hover .cpy{opacity:1;color:#7e350e}@media print{td .cpy{display:none}}
+  .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
   .cz-bancos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}
   .cz-banco{text-align:left;font:inherit;color:var(--tinta);background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;cursor:pointer}
@@ -1538,7 +1542,6 @@
       <h4 class="sep" data-area="operaciones">Obras</h4>
       <h5 data-area="operaciones">Pagos</h5>
       <button data-rep="pagos" data-area="operaciones">Control de Pagos<small>Revisar · por pagar · Contabilidad · pagadas</small></button>
-      <button data-rep="porc" data-mod="OBRA" data-area="operaciones" data-solo-supabase="1">Conciliación<small>Conciliado por banco e ítem · por conciliar</small></button>
       <button data-rep="cprech" data-mod="ob" data-area="operaciones" data-solo-supabase="1">Pagos rechazados<small>Contabilidad no los pagó · corregir o anular<span class="n-ctrl" id="cprechob-n"></span></small></button>
       <button data-rep="ing" data-mod="movimientos" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Movimientos por identificar<small>Cartola sin obra asignada</small></button>
       <h5 data-area="operaciones" class="tenue-h">Consulta</h5>
@@ -1555,7 +1558,6 @@
       <h4 class="sep" data-area="operaciones">Franquiciados</h4>
       <h5 data-area="operaciones">Cobros</h5>
       <button data-rep="cob" data-area="operaciones" data-solo-supabase="1">Cobros a franquiciados<small>Por cobrar · comprobantes · qué factura paga</small></button>
-      <button data-rep="porc" data-mod="FRANQUICIA" data-area="operaciones" data-solo-supabase="1">Conciliación<small>Conciliado por banco e ítem · por conciliar</small></button>
       <h5 data-area="operaciones">Tiendas y arriendos</h5>
       <button data-rep="ing" data-mod="arriendos" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Registro de arriendos<small>Facturas de arriendo · con validador</small></button>
       <button data-rep="ing" data-mod="tiendas" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Tiendas y arriendo<small>Condiciones de cada tienda</small></button>
@@ -1583,10 +1585,8 @@
       <h5 data-area="operaciones">Control</h5>
       <button data-rep="cf" data-area="operaciones" data-solo-supabase="1">Facturación mensual<small>Plataforma · cartelería · arriendo: solicitar · emitir · enviar · cobrar</small></button>
 
-      <h4 class="sep" data-area="operaciones">Cuadratura Bancaria</h4>
-      <button data-rep="cuad" data-mod="resumen" data-area="operaciones" data-solo-supabase="1">Cuadratura<small>Excel bancario vs plataforma · subir Excel</small></button>
-      <button data-rep="cuad" data-mod="reporte" data-area="operaciones" data-solo-supabase="1">Conciliaciones<small>Por fecha, banco y origen · totales</small></button>
-      <button data-rep="cuad" data-mod="dif" data-area="operaciones" data-solo-supabase="1">Diferencias y matches<small>Conciliar, vincular, crear pago, asignar banco</small></button>
+      <h4 class="sep" data-area="operaciones">Conciliación</h4>
+      <button data-rep="porc" data-area="operaciones" data-solo-supabase="1">Conciliación<small>Obras · Franquiciados · Resumen de saldos por banco</small></button>
       <button data-rep="conc" data-area="operaciones" data-solo-supabase="1">Movimientos de la cartola<small>Detalle por movimiento · deshacer · no aplica</small></button>
 
       <h4 class="sep" data-area="operaciones">Cobranza franquiciados</h4>
@@ -1854,6 +1854,7 @@
         <div><h1 id="porc-titulo">Conciliación</h1><p id="porc-intro"></p></div>
         <div class="acciones"><button class="btn sec" id="porc-act">Actualizar</button></div>
       </div>
+      <div class="chips porc-area" id="porc-area"></div>
       <div class="cpx-tabs" id="porc-tabs"></div>
       <div id="porc-cuerpo"></div>
      </section>
@@ -10933,7 +10934,7 @@ const AREA_INFO = {
                       ic: '<path d="M4 8h15l-3.5-3.5"/><path d="M20 16H5l3.5 3.5"/>' },
   "Control Facturación": { d: "Mapa general de todas las facturas de ATR (clientes, materiales, royalty y Aquí Club, franquiciados) y qué falta. Facturas que gestiona Operaciones. Obras: royalty y Aquí Club. Franquiciados: plataforma tecnológica, mínimo trimestral, canon de entrada y arriendo. Registro de facturas (visto bueno, Contabilidad y emitidas) y control.",
                       ic: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M9 11h6M9 15h6M9 7h3"/>' },
-  "Cuadratura Bancaria": { d: "Control y cierre de las conciliaciones: sube tu Excel de cuadratura, compáralo con lo conciliado en la plataforma y resuelve las diferencias con un clic.",
+  "Conciliación": { d: "Conciliación de Obras y Franquiciados en un solo lugar: conciliado, por conciliar, fechas de Contabilidad y el resumen de saldos por banco.",
                       ic: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/>' },
   "Cobranza franquiciados": { d: "Portal donde cada franquiciado ve y paga sus deudas. Revisa los pagos que informan, sus deudas y quién tiene acceso.",
                       ic: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>' },
@@ -10987,9 +10988,9 @@ function ponerArea(g){
   document.body.classList.remove("en-inicio");
 }
 const AREA_SUB = { "Obras": "Seguimiento y control", "Franquiciados": "Gestión de la red", "Control Facturación": "Documentos y cobros",
-  "Cuadratura Bancaria": "Conciliación y saldos", "Aquí Club": "Compras y proveedores", "Contabilidad": "Pagos y solicitudes", "Onboarding": "Alta de franquiciados",
+  "Conciliación": "Obras, franquiciados y saldos", "Aquí Club": "Compras y proveedores", "Contabilidad": "Pagos y solicitudes", "Onboarding": "Alta de franquiciados",
   "Cobranza franquiciados": "Seguimiento de pagos", "Reportes": "Informes y paneles", "Administración": "Configuración y soporte", "Excel ↔ Web": "Transición y carga de datos" };
-const AREA_ORDEN = ["Obras", "Franquiciados", "Control Facturación", "Cuadratura Bancaria", "Aquí Club", "Contabilidad", "Onboarding", "Cobranza franquiciados",
+const AREA_ORDEN = ["Obras", "Franquiciados", "Control Facturación", "Conciliación", "Aquí Club", "Contabilidad", "Onboarding", "Cobranza franquiciados",
   "Reportes", "Administración", "Excel ↔ Web"];
 const INI = { q: "" };
 const sinTilde = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -13926,8 +13927,15 @@ const PORC = { mod: "OBRA", tab: "conc", filas: [], conc: null, sel: new Set(), 
   per: "anio", desde: "", hasta: "", fBanco: "", fItem: "", fSigno: "", cq: "", verDet: false, cc: [], ccOk: true, ccSel: new Set() };
 try { const t = localStorage.getItem("conc_tab"); if (t === "conc" || t === "porc" || t === "cont") PORC.tab = t; } catch (e) {}
 const czISO = t => { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+try { const a = localStorage.getItem("conc_area"); if (["OBRA", "FRANQUICIA", "RESUMEN"].includes(a)) PORC.mod = a; } catch (e) {}
+function porcArea(){
+  $("porc-area").innerHTML = [["OBRA", "Obras"], ["FRANQUICIA", "Franquiciados"], ["RESUMEN", "Resumen"]]
+    .map(([k, t]) => `<button class="chip ${PORC.mod === k ? "activo" : ""}" data-porcarea="${k}">${t}</button>`).join("");
+}
 async function cargarPorc(mod){
+  if (mod === "RESUMEN") { PORC.mod = "RESUMEN"; porcArea(); return cargarConcResumen(); }
   PORC.mod = mod === "FRANQUICIA" ? "FRANQUICIA" : "OBRA"; PORC.sel.clear(); PORC.ccSel.clear(); PORC.fBanco = PORC.fItem = PORC.fSigno = "";
+  porcArea();
   $("porc-titulo").textContent = "Conciliación · " + (PORC.mod === "OBRA" ? "Obras" : "Franquiciados");
   $("porc-tabs").innerHTML = ""; $("porc-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
   const vista = PORC.mod === "OBRA" ? "v_ing_pagos_obra" : "v_ing_pagos_franquicia";
@@ -13942,6 +13950,79 @@ async function cargarPorc(mod){
   PORC.conc = c.error ? [] : (c.data || []).map(x => ({ ...x, fc: czISO(x.fecha_conciliacion), banco: x.banco || "Banco no indicado" }));
   dibujarPorc();
 }
+/* ---------- v100 · Resumen de conciliación: abonado según la plataforma (CN) por origen y banco, vs saldo de la cartola ---------- */
+const CRES = { d: null, al: "" };
+const cresSaldoKey = b => "conc_saldo_" + b;
+const cresLeer = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+async function cargarConcResumen(forzar){
+  $("porc-titulo").textContent = "Conciliación · Resumen"; $("porc-tabs").innerHTML = "";
+  $("porc-intro").innerHTML = `Lo <b>abonado según la plataforma</b> (pagos conciliados con fecha de cartola, sin los N/A) por origen y banco, y la diferencia contra el <b>saldo de la cartola</b> que escribas para cada banco.`;
+  if (CRES.d && !forzar) return dibujarConcResumen();
+  $("porc-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
+  const cols = "id,banco,monto,fecha_conciliacion";
+  const [o, f, m] = await Promise.all([todo(() => db.from("v_ing_pagos_obra").select(cols).not("fecha_conciliacion", "is", null)),
+    todo(() => db.from("v_ing_pagos_franquicia").select(cols).not("fecha_conciliacion", "is", null)),
+    todo(() => db.from("v_ing_movimientos").select("*"))]);
+  const err = [o, f].find(r => r.error); if (err) { $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(err.error.message)}</div>`; return; }
+  const n = L => (L || []).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha_conciliacion) })).filter(x => x.f);
+  const sinId = (m.error ? [] : (m.data || [])).filter(x => !x.id_pago).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha) || String(x.fecha || "").slice(0, 10) }));
+  CRES.d = { ob: n(o.data), fr: n(f.data), si: sinId, siErr: !!m.error };
+  dibujarConcResumen();
+}
+function dibujarConcResumen(){
+  const D = CRES.d; if (!D) return;
+  const al = CRES.al || hoyISO(), hasta = L => L.filter(x => !x.f || x.f <= al);
+  const ob = hasta(D.ob), fr = hasta(D.fr), si = hasta(D.si);
+  const bancos = [...new Set([...ob, ...fr, ...si].map(x => x.b))].sort((a, b) => a === "Banco no indicado" ? 1 : b === "Banco no indicado" ? -1 : a.localeCompare(b));
+  const porB = (L, b) => sumar(L.filter(x => x.b === b), x => x.m);
+  const tOb = sumar(ob, x => x.m), tFr = sumar(fr, x => x.m), tSi = sumar(si, x => x.m), tCN = tOb + tFr + tSi;
+  const saldo = b => { const v = cresLeer(cresSaldoKey(b)); return v === "" ? null : Number(v); };
+  const conSaldo = bancos.filter(b => saldo(b) != null), tCart = conSaldo.length ? sumar(conSaldo, b => saldo(b)) : null;
+  const dif = (a, b) => a == null ? `<span class="nota-g">escribe el saldo de la cartola</span>` : `<b class="${Math.abs(a - b) > 1 ? "neg" : "pos"}">${$$(a - b)}</b>`;
+  const tablaBanco = (tit, L, tot) => `<div class="cres-caja"><h3 class="cz-h">${tit}</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>${tit}</th><th class="n">Monto en pesos</th></tr></thead><tbody>
+      ${bancos.map(b => `<tr><td>Saldo ${esc(b)}</td><td class="n ${porB(L, b) < 0 ? "neg" : ""}">${$$(porB(L, b))}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td class="n">${$$(tot)}</td></tr></tfoot></table></div></div>`;
+  let h = `<div class="cz-per"><label>Saldos al <input type="date" id="cres-al" value="${esc(al)}" max="${hoyISO()}"></label><span class="nota-g">Por fecha de conciliación (cartola). Usa ⧉ para copiar cualquier valor.</span></div>
+    <div class="cres-caja"><h3 class="cz-h">Abonado según la plataforma (CN)</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Origen</th><th class="n">Abonado según CN</th><th class="n">Diferencia vs cartola</th></tr></thead><tbody>
+      <tr><td>Franquiciados</td><td class="n">${$$(tFr)}</td><td></td></tr>
+      <tr><td>Clientes Obras</td><td class="n">${$$(tOb)}</td><td></td></tr>
+      <tr><td>Sin identificar <small class="nota-g">(cartola sin obra asignada)</small></td><td class="n">${D.siErr ? "—" : $$(tSi)}</td><td></td></tr></tbody>
+      <tfoot><tr><td>Total</td><td class="n">${$$(tCN)}</td><td class="n">${dif(tCart, tCN)}</td></tr></tfoot></table></div></div>
+    <div class="cres-grid">
+      ${tablaBanco("Clientes Obras", ob, tOb)}
+      ${tablaBanco("Franquicias", fr, tFr)}
+      ${si.length ? tablaBanco("Sin identificar", si, tSi) : ""}
+    </div>
+    <div class="cres-caja"><h3 class="cz-h">Banco</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Banco</th><th class="n">Según CN</th><th class="n">Saldo según cartola</th><th class="n">Diferencia (cartola − CN)</th></tr></thead><tbody>
+      ${bancos.map(b => { const cn = porB(ob, b) + porB(fr, b) + porB(si, b), sv = saldo(b);
+        return `<tr><td>Saldo ${esc(b)}</td><td class="n">${$$(cn)}</td><td class="n"><input class="cres-saldo" data-banco="${esc(b)}" inputmode="decimal" value="${sv == null ? "" : sv}" placeholder="saldo cartola" style="width:140px;text-align:right"></td><td class="n">${dif(sv, cn)}</td></tr>`; }).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td class="n">${$$(tCN)}</td><td class="n">${tCart == null ? "—" : $$(tCart)}</td><td class="n">${dif(tCart, tCN)}</td></tr></tfoot></table></div>
+      <p class="nota-g">El saldo de la cartola lo escribes tú (queda guardado en este computador). La diferencia muestra lo que falta conciliar o identificar.</p></div>`;
+  $("porc-cuerpo").innerHTML = h;
+}
+$("vista-porc").addEventListener("change", e => {
+  if (e.target.id === "cres-al") { CRES.al = e.target.value; return dibujarConcResumen(); }
+  if (e.target.classList.contains("cres-saldo")) { const v = String(e.target.value).replace(/[$\s.]/g, "").replace(",", ".");
+    try { if (v === "") localStorage.removeItem(cresSaldoKey(e.target.dataset.banco)); else if (!isNaN(+v)) localStorage.setItem(cresSaldoKey(e.target.dataset.banco), String(+v)); } catch (er) {}
+    dibujarConcResumen(); }
+});
+// botón copiar en cada casilla de las tablas de Conciliación
+function porcCopiables(){
+  document.querySelectorAll("#porc-cuerpo table td").forEach(td => {
+    if (td.dataset.cpyok || td.querySelector("input,select,button,textarea")) return;
+    const t = td.textContent.trim(); if (!t || t === "—") return;
+    td.dataset.cpyok = "1"; td.classList.add("cpy-td");
+    const b = document.createElement("button"); b.type = "button"; b.className = "cpy"; b.title = "Copiar"; b.textContent = "⧉"; b.dataset.cpy = "1"; td.appendChild(b);
+  });
+}
+new MutationObserver(porcCopiables).observe($("porc-cuerpo"), { childList: true });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#porc-cuerpo [data-cpy]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const td = b.closest("td").cloneNode(true); td.querySelectorAll(".cpy").forEach(x => x.remove());
+  let v = td.textContent.replace(/\s+/g, " ").trim();
+  if (/^[-−]?\s*\$\s*[-−]?[\d.]+(,\d+)?$/.test(v)) v = (/[-−]/.test(v) ? "-" : "") + v.replace(/[^\d,]/g, "");
+  try { await navigator.clipboard.writeText(v); b.textContent = "✓"; setTimeout(() => b.textContent = "⧉", 900); } catch (_) { toast("No pude copiar."); }
+}, true);
 /* ---------- pestañas ---------- */
 function czPeriodo(){
   const h = new Date(), a = h.getFullYear(), m = h.getMonth(), iso = d => d.toISOString().slice(0, 10), p2 = n => String(n).padStart(2, "0");
@@ -14026,7 +14107,7 @@ function czDibujar(mvAll){
         <td><small>${ob ? `${esc(x.obra || "")} · ${esc(x.cliente || "")}` : `${esc(x.franquicia || "")} · ${esc(x.franquiciado || "")}`}</small></td>
         <td><small>${esc(x.item)}</small></td><td><small>${esc(x.banco)}</small></td><td><small>${esc(x.medio || "")}${x.referencia_banco ? " · " + esc(x.referencia_banco) : ""}</small></td>
         <td class="n ${+x.monto < 0 ? "neg" : ""}">${$$(x.monto)}</td></tr>`).join("")}</tbody></table></div></details>
-    <p class="nota-g">Haz clic en Ingresos, Egresos, un banco o un ítem para filtrar. Para cuadrar contra la cartola línea a línea, usa <a href="#" data-ir="cuad">Cuadratura Bancaria</a>.</p>`;
+    <p class="nota-g">Haz clic en Ingresos, Egresos, un banco o un ítem para filtrar.</p>`;
   $("porc-cuerpo").innerHTML = h;
 }
 /* ---------- Fecha de Contabilidad (por confirmar) · 85_conciliacion_contabilidad_confirmar.sql ---------- */
@@ -14115,8 +14196,7 @@ function dibujarPend(){
       <td>${x.fecha_en_cartola ? `<small><b>${fecha(x.fecha_en_cartola)}</b> ${esc(x.banco_en_cartola || "")}<br>${esc(String(x.cartola_descripcion || "").slice(0, 40))}</small>` : '<small class="nota-g">—</small>'}</td>
       ${ed ? `<td style="white-space:nowrap"><input type="date" class="porc-f" data-id="${x.id}" value="${x.fecha_en_cartola || ""}" style="width:135px">
         <button class="btn-acc" data-porcok="${x.id}">Guardar</button></td>` : ""}</tr>`).join("")}</tbody></table></div>
-    <p class="nota-g">Al guardar la fecha, el pago queda conciliado en ${ob ? "Pagos obras (y cuenta en el saldo de la obra)" : "Pagos franquiciados"} y pasa a <b>Conciliado</b>; si es una tarjeta, su comisión Getnet unida se concilia con la misma fecha.
-      Para conciliar contra los movimientos de la cartola uno a uno, usa <a href="#" data-ir="cuad">Cuadratura Bancaria</a> (ahí están también los <b>totales conciliados</b> para copiar al Excel de cuadratura).</p>`;
+    <p class="nota-g">Al guardar la fecha, el pago queda conciliado en ${ob ? "Pagos obras (y cuenta en el saldo de la obra)" : "Pagos franquiciados"} y pasa a <b>Conciliado</b>; si es una tarjeta, su comisión Getnet unida se concilia con la misma fecha.</p>`;
   $("porc-cuerpo").innerHTML = h;
 }
 async function porcGuardar(items){
@@ -14128,7 +14208,8 @@ async function porcGuardar(items){
 }
 $("vista-porc").addEventListener("click", async e => {
   const t = e.target, tab = t.closest("[data-cztab]");
-  if (t.id === "porc-act") return cargarPorc(PORC.mod);
+  if (t.id === "porc-act") return PORC.mod === "RESUMEN" ? cargarConcResumen(true) : cargarPorc(PORC.mod);
+  const ar = t.closest("[data-porcarea]"); if (ar) { try { localStorage.setItem("conc_area", ar.dataset.porcarea); } catch (er) {} return cargarPorc(ar.dataset.porcarea); }
   if (tab) { PORC.tab = tab.dataset.cztab; try { localStorage.setItem("conc_tab", PORC.tab); } catch (er) {} return dibujarPorc(); }
   const per = t.closest("[data-czper]"); if (per) { PORC.per = per.dataset.czper; return dibujarPorc(); }
   const sg = t.closest("[data-czsig]"); if (sg) { PORC.fSigno = PORC.fSigno === sg.dataset.czsig ? "" : sg.dataset.czsig; return dibujarPorc(); }
