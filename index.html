@@ -101,6 +101,7 @@
   .cz-tot.ing{border-left-color:#2e8b3e}.cz-tot.ing .v{color:#1e6b2b}.cz-tot.egr{border-left-color:#c0392b}.cz-tot.egr .v{color:#a1281f}
   .cz-tot.neto{background:var(--cafe);border-color:var(--cafe)}.cz-tot.neto .v{color:#fff}.cz-tot.neto .t,.cz-tot.neto .s{color:#f3d9cb}
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
+  .calt{max-width:980px;width:94vw;border-top:6px solid #e8890c}.calt-cab{font-size:20px;font-weight:800;color:#7e350e;margin-bottom:8px}.calt p{font-size:14px;line-height:1.5}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -2577,8 +2578,10 @@ async function entrarApp(){
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
+      if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
       return; }
     if (puedeArea("contabilidad")) contContadores();
+    if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
     sugfContador(); solContadorVb(); arrfmContador(); cprechContador(); respContador(); cobzContador(); fpdfCargar(); transContador(); twContador(); transAvisos(); cfxContador();
   }
   if (SESION.ok) revisarVersion();
@@ -5997,6 +6000,57 @@ document.addEventListener("click", async e => {
 });
 
 /* ---------------- ventana modal sencilla ---------------- */
+/* v100 · Contabilidad: alerta de solicitudes de pago con fecha de pago vencida (hoy o antes) sin marcar como pagadas.
+   Sale al entrar (sólo usuarios de Contabilidad). No se puede cerrar durante 5 segundos. Se confirma ahí mismo: pagada (con fecha) o aún no. */
+const CALT_KEY = id => "cont_alerta_aun_no_" + id;
+async function contAlertaAtrasadas(){
+  if (document.querySelector(".calt-fondo")) return;
+  const hoy = hoyISO();
+  const { data, error } = await db.from("v_cont_solicitudes_pago").select("*").neq("estado_cont", "Pagada").lte("fecha_pago", hoy).order("fecha_pago");
+  if (error) return;
+  const L = (data || []).filter(s => { try { return localStorage.getItem(CALT_KEY(s.id)) !== hoy; } catch (e) { return true; } });
+  if (!L.length) return;
+  const dias = f => Math.round((new Date(hoy) - new Date(String(f).slice(0, 10))) / 864e5);
+  const fondo = document.createElement("div"); fondo.className = "modal-fondo calt-fondo";
+  fondo.innerHTML = `<div class="modal calt">
+    <div class="calt-cab">⏰ Solicitudes de pago pendientes de confirmación</div>
+    <p>Las siguientes solicitudes de pago tienen su <b>fecha de pago programada para hoy o una fecha anterior</b> y aún no figuran como pagadas en ATRIUM GO.
+      Por favor, <b>confirma si ya fueron pagadas e indica la fecha efectiva de pago</b>. Si aún no se han pagado, márcalas como pendientes.</p>
+    <div class="tabla-wrap" style="max-height:50vh"><table class="cp"><thead><tr><th>Solicitud</th><th>Fecha de pago programada</th><th class="n">Pagos</th><th class="n">Total</th><th>¿Se pagó?</th><th>Fecha en que se pagó</th><th>N° operación (opcional)</th></tr></thead><tbody>
+    ${L.map(s => { const d = dias(s.fecha_pago); return `<tr data-calt="${s.id}"><td><b>${esc(s.codigo)}</b></td>
+      <td>${fecha(s.fecha_pago)}<br><small style="color:${d > 0 ? "#a1281f" : "#7a5b00"}">${d > 0 ? `${d} día${d === 1 ? "" : "s"} de atraso` : "vence hoy"}</small></td>
+      <td class="n">${s.n_pagos ?? ""}</td><td class="n">${$$(s.total)}</td>
+      <td style="white-space:nowrap"><label><input type="radio" name="calt-${s.id}" value="si"> Sí, pagada</label><br><label><input type="radio" name="calt-${s.id}" value="no"> Aún no</label></td>
+      <td><input type="date" class="calt-f" value="${String(s.fecha_pago).slice(0, 10)}" max="${hoy}" disabled></td>
+      <td><input class="calt-ref" placeholder="N° operación" style="width:130px" disabled></td></tr>`; }).join("")}</tbody></table></div>
+    <p class="nota-g" style="margin:6px 0 0">Al marcar <b>Sí, pagada</b>, la solicitud se cierra con esa fecha (igual que “Marcar pagada”). Si marcas <b>Aún no</b>, se volverá a mostrar mañana.</p>
+    <div class="error" id="calt-error"></div>
+    <div class="modal-acc"><button class="btn sec" id="calt-cerrar" disabled>Recordar más tarde (5)</button><button class="btn" id="calt-guardar">Guardar confirmación</button></div></div>`;
+  document.body.appendChild(fondo);
+  let n = 5; const bc = fondo.querySelector("#calt-cerrar");
+  const tic = setInterval(() => { n--; if (n > 0) bc.textContent = `Recordar más tarde (${n})`; else { clearInterval(tic); bc.disabled = false; bc.textContent = "Recordar más tarde"; } }, 1000);
+  fondo.addEventListener("change", e => { const tr = e.target.closest("tr[data-calt]"); if (!tr || e.target.type !== "radio") return;
+    const si = e.target.value === "si"; tr.querySelector(".calt-f").disabled = !si; tr.querySelector(".calt-ref").disabled = !si; });
+  bc.onclick = () => { if (!bc.disabled) { clearInterval(tic); fondo.remove(); } };
+  fondo.querySelector("#calt-guardar").onclick = async ev => {
+    const bt = ev.target, err = fondo.querySelector("#calt-error"); err.textContent = "";
+    const filas = [...fondo.querySelectorAll("tr[data-calt]")].map(tr => ({ id: +tr.dataset.calt, v: (tr.querySelector("input[type=radio]:checked") || {}).value,
+      f: tr.querySelector(".calt-f").value, ref: tr.querySelector(".calt-ref").value.trim() })).filter(x => x.v);
+    if (!filas.length) { err.textContent = "Marca en cada solicitud si se pagó o aún no."; return; }
+    const malas = filas.filter(x => x.v === "si" && (!x.f || x.f > hoy)); if (malas.length) { err.textContent = "Indica la fecha en que se pagó (hoy o antes)."; return; }
+    bt.disabled = true; let ok = 0; const fallas = [];
+    for (const x of filas) {
+      if (x.v === "no") { try { localStorage.setItem(CALT_KEY(x.id), hoy); } catch (e) {} continue; }
+      const { error } = await db.rpc("cont_marcar_solicitud_pagada", { p: { id: x.id, fecha_pago: x.f, referencia_banco: x.ref || null, fecha_conciliacion: null, banco: null } });
+      if (error) fallas.push(`${(L.find(s => s.id === x.id) || {}).codigo}: ${errorAmigable(error.message)}`); else ok++;
+    }
+    bt.disabled = false;
+    if (fallas.length) { err.innerHTML = fallas.map(esc).join("<br>"); return; }
+    clearInterval(tic); fondo.remove();
+    toast(ok ? `✓ ${ok} solicitud(es) marcada(s) como pagada(s).` : "✓ Registrado. Se volverá a recordar mañana.");
+    if (ok && CONT.pagos && CONT.pagos.lista) { CONT.pagos.lineas = {}; contCargarPagos(); } else if (ok) contContadores();
+  };
+}
 function modal(html, botones){
   return new Promise(res => {
     const fondo = document.createElement("div"); fondo.className = "modal-fondo";
