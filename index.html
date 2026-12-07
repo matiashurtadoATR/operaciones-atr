@@ -102,6 +102,7 @@
   .cz-tot.neto{background:var(--cafe);border-color:var(--cafe)}.cz-tot.neto .v{color:#fff}.cz-tot.neto .t,.cz-tot.neto .s{color:#f3d9cb}
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
   .calt{max-width:980px;width:94vw;border-top:6px solid #e8890c}.calt-cab{font-size:20px;font-weight:800;color:#7e350e;margin-bottom:8px}.calt p{font-size:14px;line-height:1.5}
+  .ocom-u{font-size:12.5px;line-height:1.35}.ocom-hist{max-height:45vh;overflow:auto;margin-top:10px;border-top:1px solid var(--linea)}.ocom-it{padding:8px 0;border-bottom:1px solid #f4e9e3;font-size:13px}.ocom-it small{color:var(--gris)}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -1597,6 +1598,7 @@
       <h4 class="sep" data-area="operaciones">Onboarding</h4>
       <h5 data-area="operaciones">Activación</h5>
       <button data-rep="onb" data-area="operaciones" data-solo-supabase="1">Estado de activación<small>Avance, faltantes y accesos por franquicia</small></button>
+      <button data-rep="onbcom" data-area="operaciones" data-solo-supabase="1">Comentarios<small>Comentarios de cada franquicia · el más reciente primero</small></button>
       <button data-rep="rcon" data-area="operaciones" data-solo-supabase="1">Revisión contrato<small>Check list del contrato de cada franquicia</small></button>
       <button data-rep="act" data-area="operaciones" data-solo-supabase="1">Estado franquiciados (ACT-FRA)<small>Activación · canon y seguros → Patricio</small></button>
       <button data-ptarea="onboarding" data-area="operaciones" data-solo-supabase="1">Onboarding de documentos<small><span class="tag-p">PANEL</span>Los 19 documentos del franquiciado</small></button>
@@ -1850,7 +1852,7 @@
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
         <div><h1 id="porc-titulo">Conciliación</h1><p id="porc-intro"></p></div>
-        <div class="acciones"><button class="btn sec" id="porc-act">Actualizar</button></div>
+        <div class="acciones"><button class="btn sec" id="porc-datos" title="Excel plano con todos los pagos de obras y franquiciados (con fecha de conciliación y banco) y la cartola sin identificar">Descargar datos (Excel)</button><button class="btn sec" id="porc-act">Actualizar</button></div>
       </div>
       <div class="chips porc-area" id="porc-area"></div>
       <div class="cpx-tabs" id="porc-tabs"></div>
@@ -2016,6 +2018,14 @@
      </section>
 
 
+     <section id="vista-onbcom" class="oculto">
+      <button class="volver oculto" data-volver="1">← Volver</button>
+      <div class="cp-head"><div><h1>Comentarios</h1><p>Comentarios de cada franquicia (se agregan en Onboarding › Estado de activación, columna Comentarios). Fecha y hora de Chile; el más reciente primero.</p></div>
+        <div class="acciones"><button class="btn sec" id="onbcom-xlsx">Descargar Excel</button><button class="btn sec" id="onbcom-act">Actualizar</button></div></div>
+      <div class="controles"><div class="campo"><label>Franquicia</label><select id="onbcom-fr"><option value="">Todas</option></select></div>
+        <div class="campo obra"><label>Buscar</label><input id="onbcom-q" placeholder="Texto, autor, franquicia…" autocomplete="off"></div></div>
+      <div class="tabla-wrap"><table class="cp" id="onbcom-tabla"></table></div>
+     </section>
      <section id="vista-onb" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
@@ -2743,7 +2753,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2761,6 +2771,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
   if (rep === "aqk") cargarAqk();
+  if (rep === "onbcom") cargarOnbCom();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -8798,12 +8809,58 @@ async function cargarOnb(forzar){
   const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr")); await mpMerge(data || []);
   if (error) { $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Ejecuta 39_onboarding.sql en Supabase (${esc(error.message)}).</td></tr></tbody>`; return; }
   ONB.filas = data || []; OF.hist = null; OF.registrado = false;
+  await onbComCargar();
   ONB.filas.forEach(r => { r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;          // incluye "Medios de pago" (paso 9)
     if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"]; });
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
 }
+/* ---------- v100 · Comentarios por franquicia (100_onb_comentarios.sql) ---------- */
+const OCOM = { lista: null, err: "" };
+async function onbComCargar(){
+  const { data, error } = await todo(() => db.from("v_onb_comentarios").select("*").order("creado_en", { ascending: false }));
+  OCOM.err = error ? error.message : ""; OCOM.lista = error ? [] : (data || []);
+}
+function onbComCelda(fr){
+  if (OCOM.err) return /does not exist|schema cache/i.test(OCOM.err) ? `<small class="cf-gris">Ejecuta 100_onb_comentarios.sql</small>` : "";
+  const L = (OCOM.lista || []).filter(c => c.franquicia === fr), u = L[0];
+  return `${u ? `<div class="ocom-u">${esc(u.texto.length > 90 ? u.texto.slice(0, 90) + "…" : u.texto)}</div><small class="cf-gris">${esc(u.fecha_chile)} · ${esc(String(u.autor || "").split("@")[0])}${L.length > 1 ? ` · ${L.length} comentarios` : ""}</small><br>` : ""}
+    ${puedeEditar() ? `<button class="cf-btn" data-ocom="${esc(fr)}">${u ? "Ver / comentar" : "Comentar"}</button>` : u ? `<a href="#" class="link-chico" data-ocom="${esc(fr)}">ver todos</a>` : ""}`;
+}
+async function onbComModal(fr){
+  const L = (OCOM.lista || []).filter(c => c.franquicia === fr), f = (ONB.filas || []).find(r => r.codigo_atr === fr) || {};
+  return modal(`<h3>Comentarios · ${esc(fr)} ${esc(f.franquiciado || "")}</h3>
+    ${puedeEditar() ? `<label class="m-campo">Nuevo comentario<textarea id="ocom-t" rows="3" placeholder="Escribe el comentario…"></textarea></label><div class="error" id="ocom-err"></div>` : ""}
+    <div class="ocom-hist">${L.map(c => `<div class="ocom-it"><small><b>${esc(c.fecha_chile)}</b> · ${esc(c.autor || "")}</small><div>${esc(c.texto).replace(/\n/g, "<br>")}</div></div>`).join("") || `<p class="nota-g">Sin comentarios todavía.</p>`}</div>`,
+    puedeEditar() ? [{ t: "Cerrar", sec: 1 }, { t: "Guardar comentario", fn: async fo => {
+      const t = fo.querySelector("#ocom-t").value.trim(); if (!t) { fo.querySelector("#ocom-err").textContent = "Escribe el comentario."; return false; }
+      const { data, error } = await db.rpc("onb_comentar", { p: { f: fr, texto: t } });
+      if (error) { fo.querySelector("#ocom-err").textContent = /does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 100_onb_comentarios.sql en Supabase." : errorAmigable(error.message); return false; }
+      OCOM.lista = [data, ...(OCOM.lista || [])]; toast(`✓ Comentario guardado (${esc(data.fecha_chile)}).`); dibujarOnb(); return true; } }] : [{ t: "Cerrar", sec: 1 }]);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ocom]"); if (!b) return; e.preventDefault(); e.stopPropagation(); onbComModal(b.dataset.ocom); }, true);
+async function cargarOnbCom(){
+  $("onbcom-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
+  await onbComCargar();
+  if (OCOM.err) { $("onbcom-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">${/does not exist|schema cache/i.test(OCOM.err) ? "Falta ejecutar 100_onb_comentarios.sql en Supabase." : esc(OCOM.err)}</td></tr></tbody>`; return; }
+  const sel = $("onbcom-fr"), v = sel.value, frs = [...new Map(OCOM.lista.map(c => [c.franquicia, c.franquiciado])).entries()].sort();
+  sel.innerHTML = `<option value="">Todas</option>` + frs.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} · ${esc(n || "")}</option>`).join(""); sel.value = v;
+  dibujarOnbCom();
+}
+const onbComFiltrar = () => { const fr = $("onbcom-fr").value, q = $("onbcom-q").value.trim().toLowerCase();
+  return (OCOM.lista || []).filter(c => (!fr || c.franquicia === fr) && (!q || [c.franquicia, c.franquiciado, c.texto, c.autor, c.fecha_chile].join(" ").toLowerCase().includes(q))); };
+function dibujarOnbCom(){
+  const L = onbComFiltrar();
+  $("onbcom-tabla").innerHTML = `<thead><tr><th>Fecha y hora (Chile)</th><th>Franquicia</th><th>Comentario</th><th>Autor</th></tr></thead><tbody>` +
+    (L.map(c => `<tr><td style="white-space:nowrap">${esc(c.fecha_chile)}</td><td><b>${esc(c.franquicia)}</b><br><small>${esc(c.franquiciado || "")}</small></td>
+      <td style="min-width:320px">${esc(c.texto).replace(/\n/g, "<br>")}</td><td><small>${esc(c.autor || "")}</small></td></tr>`).join("") || `<tr><td colspan="4" class="cp-vacio">Sin comentarios.</td></tr>`) + `</tbody>`;
+}
+$("onbcom-fr").onchange = dibujarOnbCom; $("onbcom-q").oninput = dibujarOnbCom;
+$("onbcom-act").onclick = cargarOnbCom;
+$("onbcom-xlsx").onclick = () => { const L = onbComFiltrar(), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha y hora (Chile)", "Franquicia", "Franquiciado", "Comentario", "Autor"], ...L.map(c => [c.fecha_chile, c.franquicia, c.franquiciado, c.texto, c.autor])]), "Comentarios");
+  XLSX.writeFile(wb, `Comentarios franquicias ${hoyISO()}.xlsx`); };
 function onbFiltrar(){
   const q = ONB.q.trim().toLowerCase();
   return (ONB.filas || []).filter(r => ONB_ETAPAS[ONB.chip].includes(r.etapa) && (!ONB.falta || (r.faltantes || []).includes(ONB.falta))
@@ -8834,7 +8891,7 @@ function dibujarOnb(){
   const ch = [["act", "En activación"], ["ok", "Activadas"], ["resv", "Reservas"], ["todas", "Todas"], ["ren", "Renunciadas"]];
   $("onb-chips").innerHTML = ch.map(([c, t]) => `<button class="chip ${ONB.chip === c ? "activo" : ""}" data-onbc="${c}">${t} · ${T.filter(r => ONB_ETAPAS[c].includes(r.etapa)).length}</button>`).join("");
   const L = onbFiltrar();
-  $("onb-tabla").innerHTML = `<thead><tr><th>Franquicia</th><th>Etapa</th><th>Reserva · contrato</th><th>Activación</th><th>Avance</th><th>Falta</th><th>Credenciales</th>${conBv ? "<th>Bienvenida AquíClub</th>" : ""}<th>Seguros</th></tr></thead><tbody>` +
+  $("onb-tabla").innerHTML = `<thead><tr><th>Franquicia</th><th>Etapa</th><th>Reserva · contrato</th><th>Activación</th><th>Avance</th><th>Falta</th><th>Credenciales</th>${conBv ? "<th>Bienvenida AquíClub</th>" : ""}<th>Seguros</th><th>Comentarios</th></tr></thead><tbody>` +
     (L.map(r => `<tr class="fila" data-franq="${esc(r.codigo_atr)}">
       <td><b>${esc(r.codigo_atr)}</b><br><small>${esc(r.franquiciado)}</small><br><small>${esc(r.tipo || "")}${r.ubicacion ? " · " + esc(r.ubicacion) : ""}</small></td>
       <td>${esc(r.etapa)}${r.excepcion ? `<br><small style="color:#a1281f">opera con pendientes</small>` : ""}</td>
@@ -8846,8 +8903,9 @@ function dibujarOnb(){
             : r.fecha_contrato ? `<button class="cf-btn" data-onbcred="${esc(r.codigo_atr)}">Enviar credenciales</button>` : `<span class="cf-gris">—</span>`}</td>
       ${conBv ? `<td>${r.bienvenida_aqc_en ? `<span class="onb-ok">${fecha(String(r.bienvenida_aqc_en).slice(0, 10))}</span><br><small>${r.bienvenida_aqc_n_proveedores} proveedor(es)</small>`
             : r.fecha_contrato ? `<button class="cf-btn" data-onbbv="${esc(r.codigo_atr)}">Preparar bienvenida</button>` : `<span class="cf-gris">—</span>`}</td>` : ""}
-      <td>${r.seguros_ok ? `<small>vence ${fecha(r.seguro_vence)}</small>` : `<span class="cf-gris">falta</span>`}</td></tr>`).join("")
-     || `<tr><td colspan="${conBv ? 9 : 8}" class="cp-vacio">Sin franquicias con estos filtros.</td></tr>`) + `</tbody>`;
+      <td>${r.seguros_ok ? `<small>vence ${fecha(r.seguro_vence)}</small>` : `<span class="cf-gris">falta</span>`}</td>
+      <td style="min-width:200px">${onbComCelda(r.codigo_atr)}</td></tr>`).join("")
+     || `<tr><td colspan="${conBv ? 10 : 9}" class="cp-vacio">Sin franquicias con estos filtros.</td></tr>`) + `</tbody>`;
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-onbact]"); if (!b) return; e.stopPropagation(); e.preventDefault();
   const f = b.dataset.onbact, r = (ONB.filas || []).find(x => x.codigo_atr === f) || {};
@@ -10653,7 +10711,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 99;
+const VERSION_PAGINA = 100;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14058,6 +14116,20 @@ $("vista-porc").addEventListener("change", e => {
     try { if (v === "") localStorage.removeItem(cresSaldoKey(e.target.dataset.banco)); else if (!isNaN(+v)) localStorage.setItem(cresSaldoKey(e.target.dataset.banco), String(+v)); } catch (er) {}
     dibujarConcResumen(); }
 });
+// (v100) datos planos para trabajar la conciliación: todos los pagos de obras y franquiciados + cartola sin identificar
+async function porcDescargarDatos(bt){
+  bt.disabled = true; const tx = bt.textContent; bt.textContent = "Descargando…";
+  try {
+    const [o, f, m] = await Promise.all([todo(() => db.from("v_ing_pagos_obra").select("*").order("id")), todo(() => db.from("v_ing_pagos_franquicia").select("*").order("id")),
+      todo(() => db.from("v_ing_movimientos").select("*").order("id"))]);
+    const err = [o, f].find(r => r.error); if (err) return toast("⚠ " + esc(err.error.message), 9000);
+    const wb = XLSX.utils.book_new(), hoja = (L, n) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L.length ? L : [{ "(sin datos)": "" }]), n);
+    hoja(o.data || [], "Pagos obras"); hoja(f.data || [], "Pagos franquiciados");
+    if (!m.error) { hoja((m.data || []).filter(x => !x.id_pago), "Cartola sin identificar"); hoja(m.data || [], "Movimientos cartola (todos)"); }
+    XLSX.writeFile(wb, `Datos conciliación ${hoyISO()}.xlsx`);
+    toast(`✓ Descargado: ${(o.data || []).length} pagos de obras y ${(f.data || []).length} de franquiciados.`);
+  } finally { bt.disabled = false; bt.textContent = tx; }
+}
 // copiar el Resumen completo para pegarlo en Excel (columnas separadas, montos como número)
 async function cresCopiar(){
   const num = v => { const t = String(v).replace(/\s+/g, " ").trim(); return /^[-−]?\s*\$\s*[-−]?[\d.]+(,\d+)?$/.test(t) ? (/[-−]/.test(t) ? "-" : "") + t.replace(/[^\d,]/g, "") : t; };
@@ -14256,6 +14328,7 @@ async function porcGuardar(items){
 $("vista-porc").addEventListener("click", async e => {
   const t = e.target, tab = t.closest("[data-cztab]");
   if (t.id === "cres-copiar") return cresCopiar();
+  if (t.id === "porc-datos") return porcDescargarDatos(t);
   if (t.id === "porc-act") return PORC.mod === "RESUMEN" ? cargarConcResumen(true) : cargarPorc(PORC.mod);
   const ar = t.closest("[data-porcarea]"); if (ar) { PORC.per = "todo"; CRES.al = ""; try { localStorage.setItem("conc_area", ar.dataset.porcarea); } catch (er) {} return cargarPorc(ar.dataset.porcarea); }
   if (tab) { PORC.tab = tab.dataset.cztab; try { localStorage.setItem("conc_tab", PORC.tab); } catch (er) {} return dibujarPorc(); }
