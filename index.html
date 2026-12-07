@@ -2396,6 +2396,7 @@
       <div class="ing-barra">
         <span class="f-seg" id="ing-modo-sel" title="Formulario: un registro a la vez, ordenado por secciones · Planilla: varias filas, pegar desde Excel"><button data-modo="form">Formulario</button><button data-modo="planilla">Planilla</button></span>
         <button class="btn" id="ing-nueva">+ Nueva fila</button>
+        <button class="btn sec oculto" id="ing-hab" title="Obra de habilitación de tienda: sin cliente, sin contrato, centro de costo 4-UMB-000">+ Habilitación de tienda</button>
         <input type="search" id="ing-buscar" placeholder="Buscar en esta hoja…">
         <span id="ing-fr-wrap"><select id="ing-fr"><option value="">Todas</option></select></span>
         <label class="ing-vertodo oculto" id="ing-vertodo-wrap" title="Muestra también lo no conciliado (por pagar o por cobrar), que no son pagos todavía"><input type="checkbox" id="ing-vertodo"> ver también lo no conciliado</label>
@@ -4097,6 +4098,7 @@ async function abrirModulo(mod){
   $("ing-vertodo-wrap").classList.toggle("oculto", !G.cfg.soloMov); $("ing-vertodo").checked = false;
   const ro = !puedeEditar();
   ["ing-nueva", "ing-guardar", "ing-descartar"].forEach(id => $(id).classList.toggle("oculto", ro));
+  $("ing-hab").classList.toggle("oculto", ro || mod !== "obras");
   $("ing-modo").innerHTML = enExcel() ? `<div class="aviso-modo lect"><b>Modo EXCEL</b>: estás viendo las filas del Excel (sólo lectura). Para ingresar o modificar, cambia a SUPABASE.</div>`
     : ro ? `<div class="aviso-modo lect">Tu usuario es de <b>sólo lectura</b>. Para ingresar datos pide el rol "editor".</div>`
     : SESION.fuente === "excel" ? `<div class="aviso-modo">
@@ -8432,7 +8434,7 @@ function dibujarEo(){
   $("eo-transf").innerHTML = eoTransf(L);
   $("eo-tabla").innerHTML = `<thead><tr><th>Obra</th><th>Estado</th><th>Resumen</th><th>Qué falta y qué hacer</th></tr></thead><tbody>` +
     (L.map(o => {
-      const P = o.pendientes || [];
+      const P = /-000$/.test(o.codigo_umb || "") ? (o.pendientes || []).filter(x => !/acta|seguro|royalty|aquí club|cliente/i.test(x.p)) : (o.pendientes || []);   // habilitación de tienda
       const falta = ["Cerrada", "Renuncia"].includes(o.estado_calc) ? `<small style="color:var(--gris)">${o.estado_calc === "Cerrada" ? "Cerrada: nada pendiente." : "Renuncia del cliente."}</small>`
         : `<div class="eo-sig">Para pasar a <b>${esc(o.siguiente)}</b>${P.length ? ` falta${P.length === 1 ? "" : "n"} ${P.length}:` : ""}</div>
            <ul class="eo-pend">${P.map(x => `<li><b>${esc(x.p)}</b><br><span>→ ${esc(x.a)}</span></li>`).join("")}</ul>`;
@@ -10868,7 +10870,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 104;
+const VERSION_PAGINA = 105;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14797,6 +14799,29 @@ async function franqIdsInit(fondo){
   if (!um.value.trim()) { um.value = data.umb; um.dispatchEvent(new Event("input", { bubbles: true })); }
   nota(um, `Sugerido: <b>${esc(data.umb)}</b> (último ${esc(String(data.ultimo_umb).padStart(2, "0"))}, sin contar el 99). Puedes cambiarlo si es una excepción.`);
 }
+/* ---------------- v105 · Obra de habilitación de tienda (105_obra_habilitacion_tienda.sql) ---------------- */
+$("ing-hab").onclick = async () => {
+  const frs = (LISTAS.franquicia || []).filter(o => /^R/.test(o.valor));
+  let tiendas = []; try { const t = await db.from("v_ing_tiendas").select("franquicia,tienda,centro_comercial"); tiendas = t.data || []; } catch (_) {}
+  const pr = modal(`<h3>Nueva obra · Habilitación de tienda</h3>
+    <p class="nota-sol">Una por franquicia. No lleva cliente, contrato, canal, monto, seguro ni avances. Centro de costo <b>4-UMB-000</b> (se asigna solo).</p>
+    <div class="m-grid"><label class="m-campo">Franquicia<select id="hab-fr"><option value="">Elige…</option>${frs.map(o => `<option value="${esc(o.valor)}">${esc(o.valor)}${o.etiqueta ? " - " + esc(o.etiqueta) : ""}</option>`).join("")}</select></label>
+    <label class="m-campo">Tienda (nombre corto)<input id="hab-t" placeholder="ej. Chicureo"></label>
+    <label class="m-campo">Fecha inicio (opcional)<input type="date" id="hab-f"></label>
+    <label class="m-campo">Comentario (opcional)<input id="hab-c"></label></div>
+    <small class="f-ayuda" id="hab-prev"></small><div class="error" id="hab-err"></div>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Crear habilitación", fn: async fo => {
+      const fr = fo.querySelector("#hab-fr").value, t = fo.querySelector("#hab-t").value.trim(), er = fo.querySelector("#hab-err");
+      if (!fr) { er.textContent = "Elige la franquicia."; return false; } if (!t) { er.textContent = "Escribe el nombre de la tienda."; return false; }
+      const { data, error } = await db.rpc("guardar_habilitacion", { p: { franquicia: fr, tienda: t, fecha_inicio: fo.querySelector("#hab-f").value || null, comentarios: fo.querySelector("#hab-c").value.trim() || null } });
+      if (error) { er.textContent = /does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 105_obra_habilitacion_tienda.sql en Supabase." : errorAmigable(error.message); return false; }
+      toast(`✓ Creada ${esc(data.codigo)} · centro de costo ${esc(data.centro_costo)}.`); await cargarListas(); await cargarFilas(); return true; } }]);
+  const fo = [...document.querySelectorAll(".modal-fondo")].pop();
+  if (fo) fo.querySelector("#hab-fr").addEventListener("change", e => { const fr = e.target.value, x = tiendas.find(t => t.franquicia === fr), f = (FQ.lista || []).find(z => z.codigo_atr === fr);
+    if (x && !fo.querySelector("#hab-t").value) fo.querySelector("#hab-t").value = x.tienda || x.centro_comercial || "";
+    fo.querySelector("#hab-prev").innerHTML = fr ? `Se creará <b>${esc(fr)}-HAB-…</b> con centro de costo <b>4-${esc(String(f && f.codigo_umb || "UMB").padStart(2, "0"))}-000</b>.` : ""; });
+  await pr;
+};
 /* ---------------- v68 · Obra nueva: Id desde la O + franquicia · centro de costo automático ---------------- */
 function obraFormInit(fondo, nueva, base){
   const q = s => fondo.querySelector(s), fr = q("#ff-franquicia"), id = q("#ff-codigo_atr"), cc = q("#ff-codigo_umb");
@@ -14925,6 +14950,7 @@ function sfFalta(f, c, r){
 }
 function sfRazon(r){
   const o = r.o, c = r.c, est = o.estado || "";
+  if (/-000$/.test(o.codigo_umb || "")) return { tipo: "na", titulo: "Habilitación de tienda", items: ["Obra de habilitación: no tiene cliente ni transferencias al franquiciado."] };
   if (/renuncia/i.test(est)) return { tipo: "na", titulo: "Cliente renunció", items: ["No corresponde transferir al franquiciado por esta obra."] };
   if (!c) {
     if (/reserva/i.test(est) || !o.fecha_contrato) return { tipo: "bloq", etapa: "Anticipo 20%", titulo: "Obra en reserva (sin contrato firmado): primera transferencia pendiente",
