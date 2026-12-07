@@ -102,8 +102,11 @@
   .cz-tot.neto{background:var(--cafe);border-color:var(--cafe)}.cz-tot.neto .v{color:#fff}.cz-tot.neto .t,.cz-tot.neto .s{color:#f3d9cb}
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
   .calt{max-width:980px;width:94vw;border-top:6px solid #e8890c}.calt-cab{font-size:20px;font-weight:800;color:#7e350e;margin-bottom:8px}.calt p{font-size:14px;line-height:1.5}
+  .odoc-op{display:inline-block;padding:3px 9px;border:1px solid var(--linea);border-radius:999px;margin-right:4px;font-size:12px;cursor:pointer}.odoc-op input{display:none}
+  .odoc-op.on.ok{background:#e3f3e6;border-color:#9fd0aa;color:#1e6b2b;font-weight:700}.odoc-op.on.f{background:#fbe6e4;border-color:#efb3ad;color:#a1281f;font-weight:700}
   .ocom-u{font-size:12.5px;line-height:1.35}.ocom-hist{max-height:45vh;overflow:auto;margin-top:10px;border-top:1px solid var(--linea)}.ocom-it{padding:8px 0;border-bottom:1px solid #f4e9e3;font-size:13px}.ocom-it small{color:var(--gris)}
   .btn-editar{margin-left:18px}
+  input.rut-mala{border-color:#c0392b!important;background:#fdecea!important}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -1118,6 +1121,7 @@
   .onb-bar .b i{display:block;height:100%;background:var(--naranjo)}.onb-bar .n{width:34px;text-align:right;font-weight:700}
   .onb-falta{display:inline-block;background:#fbe6e4;color:#a1281f;border-radius:999px;padding:1px 8px;font-size:11px;margin:1px 2px 1px 0;white-space:nowrap}
   .onb-ok{color:#1e6b2b;font-weight:600}
+  .onb-al-dia{display:inline-block;background:#e3f3e6;color:#1e6b2b;border-radius:999px;padding:1px 8px;font-size:11px;margin:1px 2px 1px 0;white-space:nowrap;font-weight:600}
   #vista-onb table.cp td{vertical-align:top}
   .cred-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
   @media (max-width:1000px){.cred-grid{grid-template-columns:1fr}}
@@ -1605,6 +1609,7 @@
       <h4 class="sep" data-area="operaciones">Onboarding</h4>
       <h5 data-area="operaciones">Activación</h5>
       <button data-rep="onb" data-area="operaciones" data-solo-supabase="1">Estado de activación<small>Avance, faltantes y accesos por franquicia</small></button>
+      <button data-rep="onbdoc" data-area="operaciones" data-solo-supabase="1">V°B° Legal · documentos<small>Documentos recibidos y faltantes de cada franquiciado</small></button>
       <button data-rep="onbcom" data-area="operaciones" data-solo-supabase="1">Comentarios<small>Comentarios de cada franquicia · el más reciente primero</small></button>
       <button data-rep="rcon" data-area="operaciones" data-solo-supabase="1">Revisión contrato<small>Check list del contrato de cada franquicia</small></button>
       <button data-rep="act" data-area="operaciones" data-solo-supabase="1">Estado franquiciados (ACT-FRA)<small>Activación · canon y seguros → Patricio</small></button>
@@ -2029,6 +2034,15 @@
      </section>
 
 
+     <section id="vista-onbdoc" class="oculto">
+      <button class="volver oculto" data-volver="1">← Volver</button>
+      <div class="cp-head"><div><h1>V°B° Legal · documentos</h1><p>Documentos que se le piden a cada franquiciado (los del correo de bienvenida; los seguros TRC y RC van aparte).
+        Marca cada uno como <b>Recibido</b>, <b>Falta</b> o <b>No aplica</b>. Las franquicias ya activadas se consideran completas. Lo que falte sale en el correo de pendientes del Panel.</p></div>
+        <div class="acciones"><button class="btn sec" id="onbdoc-act">Actualizar</button></div></div>
+      <div class="chips" id="onbdoc-chips" style="margin-bottom:10px"></div>
+      <div class="controles"><div class="campo obra"><label>Buscar</label><input id="onbdoc-q" placeholder="Franquicia o franquiciado…" autocomplete="off"></div></div>
+      <div id="onbdoc-cuerpo"></div>
+     </section>
      <section id="vista-onbcom" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head"><div><h1>Comentarios</h1><p>Comentarios de cada franquicia (se agregan en Onboarding › Estado de activación, columna Comentarios). Fecha y hora de Chile; el más reciente primero.</p></div>
@@ -2765,7 +2779,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2784,6 +2798,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "rfin") cargarRfin();
   if (rep === "aqk") cargarAqk();
   if (rep === "onbcom") cargarOnbCom();
+  if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -3909,6 +3924,7 @@ const MODULOS = {
       { k: "vb_legal", t: "V°B° legal", tipo: "lista", lista: "si_no", w: 80 },
       { k: "medios_pago", t: "Habilitación medios de pago", tipo: "lista", lista: "si_no", w: 120, ayuda: "POS Getnet y Link de Pago habilitados (el Panel envía al franquiciado los pasos)" },
       { k: "cesion_derechos", t: "Cesión de derechos", tipo: "lista", lista: "cesion_derechos", w: 130, ayuda: "Realizada · No realizada · No necesaria (cuenta como cumplido si es Realizada o No necesaria)" },
+      { k: "contrato_arriendo", t: "Contrato arriendo tienda", tipo: "lista", lista: "contrato_arriendo", w: 130, ayuda: "Sólo franquicias con tienda: Firmado · No firmado (en las digitales no aplica)" },
       { k: "formacion_inicial", t: "Formación inicial", tipo: "lista", lista: "si_no", w: 110 },
       { k: "entrevista_tecnica", t: "Entrevista técnica", tipo: "lista", lista: "si_no", w: 115 },
       { k: "test_crm", t: "Test CRM", tipo: "lista", lista: "si_no", w: 85 },
@@ -4054,6 +4070,7 @@ async function cargarListas(){
   LISTAS.area = [{ valor: "Todas", etiqueta: "Ve y edita todo" }, { valor: "Facturación", etiqueta: "Sólo OC, facturas y proveedores" },
                  { valor: "Operaciones", etiqueta: "Todo menos facturación" }, { valor: "Contabilidad", etiqueta: "Sólo el menú Contabilidad" }];
   LISTAS.cesion_derechos = [{ valor: "Realizada" }, { valor: "No realizada" }, { valor: "No necesaria" }];
+  LISTAS.contrato_arriendo = [{ valor: "Firmado" }, { valor: "No firmado" }];
   let html = "";
   for (const [k, arr] of Object.entries(LISTAS))
     html += `<datalist id="dl-${k}">${arr.map(o => `<option value="${esc(o.valor)}">${esc(o.etiqueta || "")}</option>`).join("")}</datalist>`;
@@ -4482,14 +4499,18 @@ async function mpMerge(L){
     if (error) ({ data } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en"));
     const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; r.bienvenida_en = x.bienvenida_en; } });
     const c = await db.from("v_franquicia_medios_pago").select("codigo_atr,cesion_derechos");          // 101_cesion_derechos.sql
-    if (!c.error) { const mc = new Map((c.data || []).map(x => [x.codigo_atr, x.cesion_derechos])); L.forEach(r => { if (mc.has(r.codigo_atr)) r.cesion_derechos = mc.get(r.codigo_atr); }); } } catch (_) {}
+    if (!c.error) { const mc = new Map((c.data || []).map(x => [x.codigo_atr, x.cesion_derechos])); L.forEach(r => { if (mc.has(r.codigo_atr)) r.cesion_derechos = mc.get(r.codigo_atr); }); }
+    const a = await db.from("v_franquicia_medios_pago").select("codigo_atr,contrato_arriendo");      // 102_contrato_arriendo_tienda.sql
+    if (!a.error) { const ma = new Map((a.data || []).map(x => [x.codigo_atr, x.contrato_arriendo])); L.forEach(r => { if (ma.has(r.codigo_atr)) r.contrato_arriendo = ma.get(r.codigo_atr); }); } } catch (_) {}
 }
+const esTiendaFr = r => /tienda/i.test(r.tipo || r.tipo_fr || r.tipo_franquicia || "");
 const PASOS = [
   ["fecha_contrato", "Contrato firmado", r => !!r.fecha_contrato],
-  ["canon_ok", "Canon de entrada 100% pagado", r => r.canon_ok === true],
+  ["canon_ok", "Canon de entrada 100% pagado (o al día con su plan de pago)", r => r.canon_ok === true || r.canon_plan === true],
   ["vb_legal", "V°B° legal", r => r.vb_legal === true],
   ["medios_pago", "Habilitación de medios de pago", r => r.medios_pago === true],
   ["cesion_derechos", "Cesión de derechos", r => r.cesion_derechos === "Realizada" || r.cesion_derechos === "No necesaria"],
+  ["contrato_arriendo", "Contrato arriendo tienda (sólo con tienda)", r => !esTiendaFr(r) || r.contrato_arriendo === "Firmado"],
   ["formacion_inicial", "Formación inicial realizada", r => r.formacion_inicial === true],
   ["entrevista_tecnica", "Entrevista técnica realizada", r => r.entrevista_tecnica === true],
   ["test_crm", "Test CRM realizado", r => r.test_crm === true],
@@ -8842,18 +8863,94 @@ async function cargarOnb(forzar){
   if (error) { $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Ejecuta 39_onboarding.sql en Supabase (${esc(error.message)}).</td></tr></tbody>`; return; }
   ONB.filas = data || []; OF.hist = null; OF.registrado = false;
   await onbComCargar();
-  ONB.filas.forEach(r => { r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;          // incluye "Medios de pago" (paso 9)
+  await onbCanonPlan(ONB.filas); await onbDocsMerge(ONB.filas);
+  ONB.filas.forEach(r => {
+    if (r.canon_plan) r.faltantes = (r.faltantes || []).filter(f => !/canon/i.test(f));
+    else if (r.canon_vencido > 0) r.faltantes = [...(r.faltantes || []).filter(f => !/canon/i.test(f)), `Canon: cuota(s) vencida(s) ${$$(r.canon_vencido)}`];
+    if (r.docs_pend > 0) r.faltantes = [...(r.faltantes || []), `Documentación legal (${r.docs_pend} pendiente${r.docs_pend === 1 ? "" : "s"})`];
+    r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;
     if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"];
-    if (!["Realizada", "No necesaria"].includes(r.cesion_derechos)) r.faltantes = [...(r.faltantes || []), r.cesion_derechos === "No realizada" ? "Cesión de derechos (no realizada)" : "Cesión de derechos (sin registrar)"]; });
+    if (!["Realizada", "No necesaria"].includes(r.cesion_derechos)) r.faltantes = [...(r.faltantes || []), r.cesion_derechos === "No realizada" ? "Cesión de derechos (no realizada)" : "Cesión de derechos (sin registrar)"];
+    if (esTiendaFr(r) && r.contrato_arriendo !== "Firmado") r.faltantes = [...(r.faltantes || []), r.contrato_arriendo === "No firmado" ? "Contrato arriendo tienda (no firmado)" : "Contrato arriendo tienda (sin registrar)"]; });
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
 }
+/* ---------- v104 · V°B° Legal: documentos del franquiciado (104_onb_vb_legal_documentos.sql) ---------- */
+const ONB_DOCS = {
+  JURIDICA: ["Ficha con datos personales (incluye resumen de experiencia técnica)", "Copia del rol único tributario entregado por el SII", "Cédula de identidad de representantes legales (ambos lados)",
+    "Certificado de antecedentes de representantes legales", "Escritura pública de constitución de la sociedad y sus modificaciones", "Inscripción en el Registro de Comercio (no mayor a 30 días)",
+    "Escritura de poderes de representación, con certificado de vigencia", "Publicación de la constitución y sus modificaciones", "Certificado de composición societaria", "Carpeta tributaria vigente",
+    "Balances de los últimos dos períodos", "Certificado de deuda de la CMF", "Informe comercial de la sociedad y representantes legales", "Declaraciones y pagos de impuestos ante el SII",
+    "Certificado de afiliación a mutual (IST, ISL, ACHS, MUSEG), si corresponde"],
+  NATURAL: ["Ficha con datos personales (incluye resumen de experiencia técnica)", "Cédula de identidad (ambos lados)", "Certificado de antecedentes", "Certificado de estado civil",
+    "Comprobante de domicilio vigente (menos de 3 meses)", "Carpeta tributaria vigente", "Certificado de deuda de la CMF", "Informe comercial", "Declaraciones de renta de los últimos 3 años"] };
+const ODOC = { lista: null, et: new Map(), chip: "onb", sel: {} };
+const odocActiva = r => !!r.fecha_activacion || ["Activada", "Operando"].includes(ODOC.et.get(r.codigo_atr));
+const odocPend = r => odocActiva(r) ? 0 : ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((r.docs || {})[d])).length;
+async function onbDocsMerge(L){
+  try { const { data, error } = await todo(() => db.from("v_onb_documentos").select("codigo_atr,tipo_persona,docs,fecha_activacion"));
+    if (error) return; const m = new Map((data || []).map(x => [x.codigo_atr, x]));
+    L.forEach(r => { const x = m.get(r.codigo_atr); if (!x || r.fecha_activacion || ["Activada", "Operando", "Renunciada"].includes(r.etapa)) return;
+      r.docs_pend = ONB_DOCS[x.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((x.docs || {})[d])).length; }); } catch (_) {}
+}
+// canon de entrada en cuotas: "al día con el plan de pago" si tiene cobros de canon y ninguna cuota vencida sin pagar
+async function onbCanonPlan(L){
+  try { const { data, error } = await todo(() => db.from("v_ing_pagos_franquicia").select("franquicia,item,monto,vencimiento,fecha_conciliacion").ilike("item", "%canon%"));
+    if (error) return; const hoy = hoyISO(), g = new Map();
+    (data || []).filter(x => Number(x.monto) > 0).forEach(x => { const a = g.get(x.franquicia) || []; a.push(x); g.set(x.franquicia, a); });
+    L.forEach(r => { const C = g.get(r.codigo_atr) || []; if (!C.length || r.canon_ok === true) return;
+      const venc = C.filter(x => !x.fecha_conciliacion && sfIso(x.vencimiento) && sfIso(x.vencimiento) < hoy);
+      r.canon_vencido = sumar(venc, x => x.monto); r.canon_plan = !venc.length; }); } catch (_) {}
+}
+async function cargarOnbDoc(forzar){
+  $("onbdoc-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
+  const [d, e] = await Promise.all([todo(() => db.from("v_onb_documentos").select("*").order("codigo_atr")), todo(() => db.from("v_onb_estado").select("codigo_atr,etapa"))]);
+  if (d.error) { $("onbdoc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(d.error.message) ? "Falta ejecutar 104_onb_vb_legal_documentos.sql en Supabase." : esc(d.error.message)}</div>`; return; }
+  ODOC.et = new Map((e.data || []).map(x => [x.codigo_atr, x.etapa])); ODOC.lista = (d.data || []).filter(r => ODOC.et.get(r.codigo_atr) !== "Renunciada"); ODOC.sel = {};
+  dibujarOnbDoc();
+}
+function dibujarOnbDoc(){
+  const T = ODOC.lista || [], q = $("onbdoc-q").value.trim().toLowerCase();
+  const ch = [["onb", "En onboarding", r => !odocActiva(r)], ["pend", "Con documentos pendientes", r => odocPend(r) > 0], ["todas", "Todas", () => true]];
+  $("onbdoc-chips").innerHTML = ch.map(([k, t, f]) => `<button class="chip ${ODOC.chip === k ? "activo" : ""}" data-odchip="${k}">${t} · ${T.filter(f).length}</button>`).join("");
+  const fil = ch.find(c => c[0] === ODOC.chip)[2];
+  const L = T.filter(r => fil(r) && (!q || [r.codigo_atr, r.franquiciado].join(" ").toLowerCase().includes(q)));
+  const ed = puedeEditar();
+  $("onbdoc-cuerpo").innerHTML = L.map(r => {
+    const tipo = r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL", D = ONB_DOCS[tipo], act = odocActiva(r), pend = odocPend(r), sel = ODOC.sel[r.codigo_atr] || {};
+    const est = d => sel[d] || (r.docs || {})[d] || (act ? "Recibido" : "Falta");
+    return `<details class="sf-det odoc" ${L.length === 1 ? "open" : ""}><summary><b>${esc(r.codigo_atr)}</b> ${esc(r.franquiciado || "")} <small>· ${tipo === "JURIDICA" ? "Persona jurídica" : "Persona natural"} · ${esc(ODOC.et.get(r.codigo_atr) || "")}</small>
+        <span class="${act || !pend ? "onb-al-dia" : "onb-falta"}" style="margin-left:8px">${act ? "Activa · se considera completa" : pend ? `${pend} de ${D.length} pendientes` : "✓ Documentación completa"}</span></summary>
+      <div class="sf-body"><table class="cp"><thead><tr><th>Documento</th><th>Estado</th></tr></thead><tbody>
+        ${D.map(d => `<tr><td>${esc(d)}</td><td style="white-space:nowrap">${["Recibido", "Falta", "No aplica"].map(v => `<label class="odoc-op ${est(d) === v ? "on " + (v === "Falta" ? "f" : "ok") : ""}"><input type="radio" name="od-${esc(r.codigo_atr)}-${D.indexOf(d)}" data-odf="${esc(r.codigo_atr)}" data-odd="${esc(d)}" value="${v}" ${est(d) === v ? "checked" : ""} ${ed ? "" : "disabled"}> ${v}</label>`).join("")}</td></tr>`).join("")}
+      </tbody></table>
+      ${ed ? `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sec" data-odtodo="${esc(r.codigo_atr)}">Marcar todo recibido</button><button class="btn" data-odguardar="${esc(r.codigo_atr)}">Guardar</button></div>` : ""}
+      ${r.actualizado_en ? `<p class="nota-g" style="margin:4px 0 0">Última actualización ${fecha(String(r.actualizado_en).slice(0, 10))}</p>` : ""}</div></details>`;
+  }).join("") || `<p class="nota-g">Sin franquicias con este filtro.</p>`;
+}
+$("vista-onbdoc").addEventListener("change", e => { const i = e.target; if (!i.dataset.odf) return;
+  (ODOC.sel[i.dataset.odf] = ODOC.sel[i.dataset.odf] || {})[i.dataset.odd] = i.value;
+  i.closest("td").querySelectorAll("label").forEach(l => { const on = l.querySelector("input").checked; l.className = "odoc-op" + (on ? " on " + (l.querySelector("input").value === "Falta" ? "f" : "ok") : ""); }); });
+$("vista-onbdoc").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "onbdoc-act") return cargarOnbDoc(true);
+  const c = t.closest("[data-odchip]"); if (c) { ODOC.chip = c.dataset.odchip; return dibujarOnbDoc(); }
+  if (t.dataset.odtodo) { const r = ODOC.lista.find(x => x.codigo_atr === t.dataset.odtodo); const D = ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"];
+    ODOC.sel[r.codigo_atr] = Object.fromEntries(D.map(d => [d, "Recibido"])); dibujarOnbDoc(); const det = [...document.querySelectorAll("#onbdoc-cuerpo details")].find(x => x.querySelector(`[data-odguardar="${CSS.escape(r.codigo_atr)}"]`)); if (det) det.open = true; return; }
+  if (t.dataset.odguardar) { const f = t.dataset.odguardar, r = ODOC.lista.find(x => x.codigo_atr === f), D = ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"];
+    const items = D.map(d => ({ doc: d, estado: (ODOC.sel[f] || {})[d] || (r.docs || {})[d] || "Falta" }));
+    t.disabled = true; const { error } = await db.rpc("onb_docs_guardar", { p: { f, items } }); t.disabled = false;
+    if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 104_onb_vb_legal_documentos.sql en Supabase." : errorAmigable(error.message)), 9000);
+    r.docs = Object.fromEntries(items.map(x => [x.doc, x.estado])); r.actualizado_en = new Date().toISOString(); delete ODOC.sel[f]; ONB.filas = null;
+    toast(`✓ Documentos de ${esc(f)} guardados.`); dibujarOnbDoc(); }
+});
+$("onbdoc-q").oninput = () => dibujarOnbDoc();
 /* ---------- v100 · Descargas planas por área (respaldo y consulta): un Excel con una hoja por tabla, todas las columnas ---------- */
 const PLANO = {
   obras: { n: "Obras y pagos", h: [["Obras (clientes)", "v_ing_obras", "codigo_atr"], ["Pagos obras", "v_ing_pagos_obra", "id"], ["Estado de obras", "v_obra_estado", "obra"]] },
   franq: { n: "Franquiciados y pagos", h: [["Franquicias", "v_ing_franquicias", "codigo_atr"], ["Pagos franquiciados", "v_ing_pagos_franquicia", "id"], ["Medios de pago", "v_franquicia_medios_pago", "codigo_atr"]] },
-  onb: { n: "Onboarding", h: [["Estado de activación", "v_onb_estado", "codigo_atr"], ["Comentarios", "v_onb_comentarios", "creado_en", true], ["Etapas (actual)", "onb_etapa", null],
+  onb: { n: "Onboarding", h: [["Estado de activación", "v_onb_estado", "codigo_atr"], ["Comentarios", "v_onb_comentarios", "creado_en", true], ["Documentos V°B° Legal", "v_onb_documentos", "codigo_atr"], ["Etapas (actual)", "onb_etapa", null],
     ["Etapas (historial)", "onb_etapa_hist", null], ["Credenciales enviadas", "v_onb_credenciales", "enviado_en", true], ["Medios de pago", "v_franquicia_medios_pago", "codigo_atr"]] },
 };
 async function descargarPlano(k, bt){
@@ -8955,7 +9052,7 @@ function dibujarOnb(){
       <td>${fecha(r.fecha_reserva) || "—"}<br><small>${r.fecha_contrato ? "contrato " + fecha(r.fecha_contrato) : "sin contrato"}${r.dias_sin_activar ? ` · <b ${r.dias_sin_activar > 120 ? 'style="color:#a1281f"' : ""}>${r.dias_sin_activar} días</b>` : ""}${r.dias_en_reserva ? ` · ${r.dias_en_reserva} días en reserva` : ""}</small></td>
       <td>${r.fecha_activacion ? `<span class="onb-ok">${fecha(r.fecha_activacion)}</span>` : `<span class="cf-gris">sin activar</span>${r.etapa === "En activación" && puedeEditar() ? `<br><button class="cf-btn" data-onbact="${esc(r.codigo_atr)}" title="Pone la fecha de activación: pasa a Activada">Activar</button>` : ""}`}</td>
       <td style="min-width:120px"><div class="pasos-bar">${PASOS.map(([, t, ok]) => `<i class="${ok(r) ? "ok" : ""}" title="${esc(t)}${ok(r) ? " ✓" : " · falta"}"></i>`).join("")}</div><small title="${esc(PASOS.filter(([, , ok]) => !ok(r)).map(([, t]) => "Falta: " + t).join("\n") || "Todo listo")}">${r.pasos_ok}/${PASOS.length}</small></td>
-      <td>${(r.faltantes || []).map(f => `<span class="onb-falta">${esc(f)}</span>`).join("") || (r.fecha_activacion ? `<span class="onb-ok">✓ completo</span>` : `<span class="onb-ok">✓ requisitos completos</span><br><small>falta activarla →</small>`)}</td>
+      <td>${r.canon_plan ? `<span class="onb-al-dia" title="Canon en cuotas: ninguna cuota vencida sin pagar">✓ Canon al día con plan de pago</span>` : ""}${(r.faltantes || []).map(f => `<span class="onb-falta">${esc(f)}</span>`).join("") || (r.fecha_activacion ? `<span class="onb-ok">✓ completo</span>` : `<span class="onb-ok">✓ requisitos completos</span><br><small>falta activarla →</small>`)}</td>
       <td>${r.credenciales_en ? `<span class="onb-ok">${fecha(String(r.credenciales_en).slice(0, 10))}</span><br><small>${esc(r.correo_corporativo || "")}</small>`
             : r.fecha_contrato ? `<button class="cf-btn" data-onbcred="${esc(r.codigo_atr)}">Enviar credenciales</button>` : `<span class="cf-gris">—</span>`}</td>
       ${conBv ? `<td>${r.bienvenida_aqc_en ? `<span class="onb-ok">${fecha(String(r.bienvenida_aqc_en).slice(0, 10))}</span><br><small>${r.bienvenida_aqc_n_proveedores} proveedor(es)</small>`
@@ -10768,7 +10865,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 101;
+const VERSION_PAGINA = 104;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -12659,6 +12756,12 @@ async function abrirFormulario(key){
     }
     const faltan = cols.filter(c => c.req && !c.ro && !String(datos[c.k] || "").trim()).map(c => c.t);
     if (faltan.length) return err("Falta: " + faltan.join(", "));
+    for (const c of cols.filter(c => !c.ro && (c.tipo === "rut" || /^rut/.test(c.k)))) {      // (v103) dice cuál RUT está malo antes de enviar
+      const v = String(datos[c.k] || "").trim(), sr = rutNorm(v); if (!v || /^no aplica$/i.test(v) || sr.length < 7) continue;
+      const esp = rutDv(sr.slice(0, -1));
+      if (esp !== sr.slice(-1)) { const i = fondo.querySelector("#ff-" + c.k); if (i) { i.classList.add("rut-mala"); i.focus(); i.addEventListener("input", () => i.classList.remove("rut-mala"), { once: true }); }
+        return err(`${c.t}: el RUT ${rutFmt(v)} tiene el dígito verificador incorrecto (con ${sr.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} debería terminar en ${esp}). Corrígelo con el dato del documento.`); }
+    }
     if (G.mod === "facturas" && /cr[ée]dito/i.test(datos.tipo_documento || "")) {
       const rel = String(datos.documento_relacionado || "").trim();
       if (!rel) return err("Nota de crédito: elige en Documento Relacionado la factura que rebaja (así se calcula el neto a pagar).");
@@ -12686,6 +12789,10 @@ async function abrirFormulario(key){
       const cod = data.codigo || datos.codigo_atr || base.codigo_atr, r3 = await db.rpc("franquicia_cesion_derechos", { p: { franquicia: cod, valor: datos.cesion_derechos || "" } });
       if (r3.error) toast("⚠ Cesión de derechos: " + esc(/does not exist|schema cache/i.test(r3.error.message) ? "falta ejecutar 101_cesion_derechos.sql" : errorAmigable(r3.error.message)), 9000);
       else { const fr = G.filas.find(r => r.codigo_atr === cod); if (fr) fr.cesion_derechos = datos.cesion_derechos || null; dibujarGrilla(); FQ.cargada = false; ONB.filas = null; } }
+    if (G.mod === "franquicias" && "contrato_arriendo" in datos && (datos.contrato_arriendo || "") !== (base.contrato_arriendo || "")) {
+      const cod = data.codigo || datos.codigo_atr || base.codigo_atr, r4 = await db.rpc("franquicia_contrato_arriendo", { p: { franquicia: cod, valor: datos.contrato_arriendo || "" } });
+      if (r4.error) toast("⚠ Contrato arriendo tienda: " + esc(/does not exist|schema cache/i.test(r4.error.message) ? "falta ejecutar 102_contrato_arriendo_tienda.sql" : errorAmigable(r4.error.message)), 9000);
+      else { const fr = G.filas.find(r => r.codigo_atr === cod); if (fr) fr.contrato_arriendo = datos.contrato_arriendo || null; dibujarGrilla(); FQ.cargada = false; ONB.filas = null; } }
     toast(`✓ ${esc(data.codigo || "Guardado")}${nueva ? " creado" : " actualizado"}.` + ((data.avisos || []).length ? `<ul>${data.avisos.slice(0, 6).map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""), (data.avisos || []).length ? 9000 : 5000);
     return true; } });
   const pr = modal(`<div class="f-form">${html}</div>`, botones);
