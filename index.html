@@ -2054,7 +2054,7 @@
      <section id="vista-onb" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
-        <div><h1>Estado de activación</h1><p>Onboarding de cada franquicia: pasos de activación (contrato, canon 100%, V°B° legal, formación, entrevista técnica, Test CRM, garantía de obra, seguros TRC y RC),
+        <div><h1>Estado de activación</h1><p>Onboarding de cada franquicia: pasos de activación (contrato, canon 100%, V°B° legal, formación, entrevista técnica, Test CRM y Metodología de Ventas, garantía de obra, seguros TRC y RC),
           lo que falta, días sin activar y si ya se enviaron las credenciales de acceso. Clic en una fila para ver su Resumen Franquiciado.</p></div>
         <div class="acciones"><button class="btn sec" id="onb-xlsx">Descargar Excel</button><button class="btn sec" id="onb-pdf">Imprimir / PDF</button><button class="btn sec" id="onb-actualizar">Actualizar</button></div>
       </div>
@@ -3928,7 +3928,7 @@ const MODULOS = {
       { k: "contrato_arriendo", t: "Contrato arriendo tienda", tipo: "lista", lista: "contrato_arriendo", w: 130, ayuda: "Sólo franquicias con tienda: Firmado · No firmado (en las digitales no aplica)" },
       { k: "formacion_inicial", t: "Formación inicial", tipo: "lista", lista: "si_no", w: 110 },
       { k: "entrevista_tecnica", t: "Entrevista técnica", tipo: "lista", lista: "si_no", w: 115 },
-      { k: "test_crm", t: "Test CRM", tipo: "lista", lista: "si_no", w: 85 },
+      { k: "test_crm", t: "Test CRM y Metodología de Ventas", tipo: "lista", lista: "si_no", w: 85 },
       { k: "trc_desde", t: "Fecha activación TRC", tipo: "fecha", w: 130 },
       { k: "trc_hasta", t: "Fecha vencimiento TRC", tipo: "fecha", w: 135 },
       { k: "rc_desde", t: "Fecha activación RC", tipo: "fecha", w: 125 },
@@ -4515,7 +4515,7 @@ const PASOS = [
   ["contrato_arriendo", "Contrato arriendo tienda (sólo con tienda)", r => !esTiendaFr(r) || r.contrato_arriendo === "Firmado"],
   ["formacion_inicial", "Formación inicial realizada", r => r.formacion_inicial === true],
   ["entrevista_tecnica", "Entrevista técnica realizada", r => r.entrevista_tecnica === true],
-  ["test_crm", "Test CRM realizado", r => r.test_crm === true],
+  ["test_crm", "Test CRM y Metodología de Ventas realizado", r => r.test_crm === true],
   ["garantia_obra", "Garantía de obra pagada", r => r.garantia_obra === true],
   ["seguros_ok", "Seguros TRC y RC pagados", r => r.seguros_ok === true],
 ];
@@ -4841,7 +4841,7 @@ function dibujarActivacion(){
   if (ACT.tab === "pasos") {
     const filas = L.filter(f => ACT.renunciadas || f.etapa !== "Renunciada").sort((a, b) => a.codigo_atr.localeCompare(b.codigo_atr));
     h = `<thead><tr><th>Id ATR franquicia</th><th>Nombre franquiciado</th><th>Tipo · ubicación</th><th>Estado</th><th>Fecha contrato</th><th>Pago canon 100%</th><th class="c">V°B° legal</th>
-         <th class="c">Formación inicial</th><th class="c">Entrevista técnica</th><th class="c">Test CRM</th><th class="c">Garantía obra</th><th>Pago TRC y RC</th><th>Fecha activación</th><th>Avance</th></tr></thead><tbody>` +
+         <th class="c">Formación inicial</th><th class="c">Entrevista técnica</th><th class="c">Test CRM y Metodología de Ventas</th><th class="c">Garantía obra</th><th>Pago TRC y RC</th><th>Fecha activación</th><th>Avance</th></tr></thead><tbody>` +
       filas.map(f => `<tr class="fila" data-franq="${esc(f.codigo_atr)}">
         <td><b>${esc(f.codigo_atr)}</b></td><td>${esc(f.franquiciado)}</td><td><b class="tipo-fr">${esc(f.tipo_fr)}</b><br><small>${esc(f.ubicacion)}</small></td><td>${estadoPill(f)}</td>
         <td>${f.fecha_contrato ? fecha(f.fecha_contrato) : `<span class="gris">Sin contrato</span>`}</td>
@@ -4874,7 +4874,7 @@ $("act-pdf").onclick = () => { const t = document.title; document.title = `Activ
 $("act-xlsx").onclick = () => {
   const wb = XLSX.utils.book_new(), b = v => v === true ? "si" : v === false ? "no" : "";
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id ATR Franquicia", "Nombre Franquiciado", "Etapa", "Fecha Contrato", "Pago canon 100%", "V°B° legal",
-    "Formación inicial", "Entrevista técnica", "Test CRM", "Garantía obra", "Pago TRC y RC", "Fecha activación", `Pasos (de ${PASOS.length})`],
+    "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Garantía obra", "Pago TRC y RC", "Fecha activación", `Pasos (de ${PASOS.length})`],
     ...FQ.lista.map(f => [f.codigo_atr, f.franquiciado, f.etapa, fecha(f.fecha_contrato) || "Sin contrato", f.canon_ok ? "OK" : "No", b(f.vb_legal),
       b(f.formacion_inicial), b(f.entrevista_tecnica), b(f.test_crm), f.garantia_obra ? "sí" : "no", f.seguros_ok ? "Pagado" : "Falta", fecha(f.fecha_activacion) || "Sin activar", f.pasos_ok])]), "ACT-FRA");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id ATR Franquicia", "Nombre Franquiciado", "RUT Franquiciado", "Ciudad", "Comuna", "Fecha Contrato",
@@ -8751,9 +8751,9 @@ const OF_ET = [
   { n: 2, t: "Documentación", tareas: [["C", "2.1 Subir documentación", r => r.vb_legal === true], ["C", "2.2 Solicitar seguros", r => r.seguros_ok === true, 1],
                                 ["A", "2.3 V°B° legal", r => r.vb_legal === true], ["A", "2.4 Citar a formación inicial", r => r.formacion_inicial === true]] },
   { n: 3, t: "Formación y medios de pago", tareas: [["C", "3.1 Realizar formación inicial", r => r.formacion_inicial === true], ["C", "3.2 Pago garantía de obra", r => r.garantia_obra === true, 1],
-                                ["A", "3.3 Correo para habilitar medios de pago", r => !!r.medios_pago_correo_en], ["A", "3.4 Agendar test CRM", r => r.test_crm === true],
+                                ["A", "3.3 Correo para habilitar medios de pago", r => !!r.medios_pago_correo_en], ["A", "3.4 Agendar test CRM y Metodología de Ventas", r => r.test_crm === true],
                                 ["A", "3.5 Agendar test técnico de obra", r => r.entrevista_tecnica === true]] },
-  { n: 4, t: "Activación", tareas: [["C", "4.1 Firmar contrato Getnet", r => r.medios_pago === true], ["C", "Realizar test CRM", r => r.test_crm === true],
+  { n: 4, t: "Activación", tareas: [["C", "4.1 Firmar contrato Getnet", r => r.medios_pago === true], ["C", "Realizar test CRM y Metodología de Ventas", r => r.test_crm === true],
                                 ["C", "Realizar test técnico de obra", r => r.entrevista_tecnica === true], ["A", "4.2 Activar en CRM", r => ["Activada", "Operando"].includes(r.etapa)]] } ];
 // etapa real: avanza cuando se cumple lo que bloquea (canon, seguros y garantía no bloquean)
 function ofEtapa(r){
@@ -8867,6 +8867,7 @@ async function cargarOnb(forzar){
   await onbComCargar();
   await onbCanonPlan(ONB.filas); await onbDocsMerge(ONB.filas);
   ONB.filas.forEach(r => {
+    r.faltantes = (r.faltantes || []).map(f => /^test crm$/i.test(f) ? "Test CRM y Metodología de Ventas" : f);
     if (r.canon_plan) r.faltantes = (r.faltantes || []).filter(f => !/canon/i.test(f));
     else if (r.canon_vencido > 0) r.faltantes = [...(r.faltantes || []).filter(f => !/canon/i.test(f)), `Canon: cuota(s) vencida(s) ${$$(r.canon_vencido)}`];
     if (r.docs_pend > 0) r.faltantes = [...(r.faltantes || []), `Documentación legal (${r.docs_pend} pendiente${r.docs_pend === 1 ? "" : "s"})`];
@@ -9087,7 +9088,7 @@ $("onb-xlsx").onclick = () => {
   const L = onbFiltrar(); if (!L.length) return toast("No hay filas para exportar.");
   const b = v => v === true ? "sí" : v === false ? "no" : "";
   const ws = XLSX.utils.aoa_to_sheet([["Id franquicia", "Franquiciado", "Tipo", "Etapa", "Fecha reserva", "Fecha contrato", "Fecha activación", "Días sin activar", "Pasos", "Contrato",
-    "Canon 100%", "V°B° legal", "Formación inicial", "Entrevista técnica", "Test CRM", "Garantía obra", "Seguros TRC y RC", "Falta", "Credenciales enviadas", "Correo corporativo", "Bienvenida AquíClub enviada", "Proveedores presentados"],
+    "Canon 100%", "V°B° legal", "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Garantía obra", "Seguros TRC y RC", "Falta", "Credenciales enviadas", "Correo corporativo", "Bienvenida AquíClub enviada", "Proveedores presentados"],
     ...L.map(r => [r.codigo_atr, r.franquiciado, r.tipo, r.etapa, fecha(r.fecha_reserva), fecha(r.fecha_contrato), fecha(r.fecha_activacion), r.dias_sin_activar ?? "", `${r.pasos_ok}/${PASOS.length}`,
       r.fecha_contrato ? "sí" : "no", b(r.canon_ok), b(r.vb_legal), b(r.formacion_inicial), b(r.entrevista_tecnica), b(r.test_crm), b(r.garantia_obra), b(r.seguros_ok),
       (r.faltantes || []).join(", "), r.credenciales_en ? fecha(String(r.credenciales_en).slice(0, 10)) : "", r.correo_corporativo || "",
