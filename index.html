@@ -1555,6 +1555,9 @@
       <button data-rep="ing" data-mod="pagos_obra" data-area="operaciones" class="req-ses oculto">Pagos obras<small>Hoja Pagos · Clientes Obras</small></button>
       <button data-rep="ing" data-mod="obras" data-area="operaciones" class="req-ses oculto">Obras<small>Hoja Negocios</small></button>
 
+      <h5 data-area="operaciones">Descargas</h5>
+      <button data-plano="obras" data-area="operaciones" data-solo-supabase="1">Descargar datos (Excel)<small>Obras (clientes) y todos sus pagos · Excel plano</small></button>
+
       <h4 class="sep" data-area="operaciones">Franquiciados</h4>
       <h5 data-area="operaciones">Cobros</h5>
       <button data-rep="cob" data-area="operaciones" data-solo-supabase="1">Cobros a franquiciados<small>Por cobrar · comprobantes · qué factura paga</small></button>
@@ -1564,6 +1567,9 @@
       <h5 data-area="operaciones" class="req-ses oculto">Ingreso de datos</h5>
       <button data-rep="ing" data-mod="pagos_franquicia" data-area="operaciones" class="req-ses oculto">Pagos franquiciados<small>Hoja Pagos · Franquiciados</small></button>
       <button data-rep="ing" data-mod="franquicias" data-area="operaciones" class="req-ses oculto">Franquicias<small>Hoja Franquicias</small></button>
+
+      <h5 data-area="operaciones">Descargas</h5>
+      <button data-plano="franq" data-area="operaciones" data-solo-supabase="1">Descargar datos (Excel)<small>Franquicias y todos sus pagos y cobros · Excel plano</small></button>
 
       <h4 class="sep" data-area="operaciones">Excel ↔ Web</h4>
       <h5 data-area="operaciones">Transición Excel ↔ Web</h5>
@@ -1607,6 +1613,8 @@
       <h5 data-area="operaciones">AquíClub</h5>
       <button data-rep="bienv" data-area="operaciones" data-solo-supabase="1">Bienvenida AquíClub<small>Convenios, cómo comprar y seguimiento por franquicia</small></button>
       <button data-ptarea="bienvenida" data-area="operaciones" data-solo-supabase="1">Enviar bienvenida AquíClub<small><span class="tag-p">PANEL</span>Proveedores (CCO) + franquiciado</small></button>
+      <h5 data-area="operaciones">Descargas</h5>
+      <button data-plano="onb" data-area="operaciones" data-solo-supabase="1">Descargar datos (Excel)<small>Onboarding completo con comentarios · Excel plano</small></button>
 
       <h4 class="sep">Aquí Club</h4>
       <h5 data-area="operaciones">Facturas y pagos</h5>
@@ -8816,6 +8824,30 @@ async function cargarOnb(forzar){
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
 }
+/* ---------- v100 · Descargas planas por área (respaldo y consulta): un Excel con una hoja por tabla, todas las columnas ---------- */
+const PLANO = {
+  obras: { n: "Obras y pagos", h: [["Obras (clientes)", "v_ing_obras", "codigo_atr"], ["Pagos obras", "v_ing_pagos_obra", "id"], ["Estado de obras", "v_obra_estado", "obra"]] },
+  franq: { n: "Franquiciados y pagos", h: [["Franquicias", "v_ing_franquicias", "codigo_atr"], ["Pagos franquiciados", "v_ing_pagos_franquicia", "id"], ["Medios de pago", "v_franquicia_medios_pago", "codigo_atr"]] },
+  onb: { n: "Onboarding", h: [["Estado de activación", "v_onb_estado", "codigo_atr"], ["Comentarios", "v_onb_comentarios", "creado_en", true], ["Etapas (actual)", "onb_etapa", null],
+    ["Etapas (historial)", "onb_etapa_hist", null], ["Credenciales enviadas", "v_onb_credenciales", "enviado_en", true], ["Medios de pago", "v_franquicia_medios_pago", "codigo_atr"]] },
+};
+async function descargarPlano(k, bt){
+  const P = PLANO[k]; if (!P) return;
+  if (bt) bt.disabled = true; toast(`Descargando ${P.n}…`, 4000);
+  try {
+    const R = await Promise.all(P.h.map(([, v, o, desc]) => todo(() => { let q = db.from(v).select("*"); return o ? q.order(o, { ascending: !desc }) : q; })));
+    const wb = XLSX.utils.book_new(), faltan = [];
+    const plano = x => { const o = {}; Object.entries(x).forEach(([c, v]) => o[c] = v && typeof v === "object" ? JSON.stringify(v) : v); return o; };
+    R.forEach((r, i) => { const [nom] = P.h[i];
+      if (r.error) { faltan.push(nom); return; }
+      const L = (r.data || []).map(plano);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L.length ? L : [{ "(sin datos)": "" }]), nom.slice(0, 31)); });
+    if (!wb.SheetNames.length) return toast("⚠ No pude leer los datos.", 8000);
+    XLSX.writeFile(wb, `${P.n} ${hoyISO()}.xlsx`);
+    toast(`✓ Descargado ${P.n}${faltan.length ? ` (sin: ${esc(faltan.join(", "))})` : ""}.`, 6000);
+  } finally { if (bt) bt.disabled = false; }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-plano]"); if (!b) return; e.preventDefault(); e.stopPropagation(); descargarPlano(b.dataset.plano, b); }, true);
 /* ---------- v100 · Comentarios por franquicia (100_onb_comentarios.sql) ---------- */
 const OCOM = { lista: null, err: "" };
 async function onbComCargar(){
