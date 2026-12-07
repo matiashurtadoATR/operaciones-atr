@@ -3904,6 +3904,7 @@ const MODULOS = {
       { k: "fecha_activacion", t: "Fecha activación", tipo: "fecha", w: 110 },
       { k: "vb_legal", t: "V°B° legal", tipo: "lista", lista: "si_no", w: 80 },
       { k: "medios_pago", t: "Habilitación medios de pago", tipo: "lista", lista: "si_no", w: 120, ayuda: "POS Getnet y Link de Pago habilitados (el Panel envía al franquiciado los pasos)" },
+      { k: "cesion_derechos", t: "Cesión de derechos", tipo: "lista", lista: "cesion_derechos", w: 130, ayuda: "Realizada · No realizada · No necesaria (cuenta como cumplido si es Realizada o No necesaria)" },
       { k: "formacion_inicial", t: "Formación inicial", tipo: "lista", lista: "si_no", w: 110 },
       { k: "entrevista_tecnica", t: "Entrevista técnica", tipo: "lista", lista: "si_no", w: 115 },
       { k: "test_crm", t: "Test CRM", tipo: "lista", lista: "si_no", w: 85 },
@@ -4048,6 +4049,7 @@ async function cargarListas(){
   Object.values(LISTAS).forEach(a => a.sort((x, y) => String(x.valor).localeCompare(String(y.valor), "es")));
   LISTAS.area = [{ valor: "Todas", etiqueta: "Ve y edita todo" }, { valor: "Facturación", etiqueta: "Sólo OC, facturas y proveedores" },
                  { valor: "Operaciones", etiqueta: "Todo menos facturación" }, { valor: "Contabilidad", etiqueta: "Sólo el menú Contabilidad" }];
+  LISTAS.cesion_derechos = [{ valor: "Realizada" }, { valor: "No realizada" }, { valor: "No necesaria" }];
   let html = "";
   for (const [k, arr] of Object.entries(LISTAS))
     html += `<datalist id="dl-${k}">${arr.map(o => `<option value="${esc(o.valor)}">${esc(o.etiqueta || "")}</option>`).join("")}</datalist>`;
@@ -4474,13 +4476,16 @@ const millones = v => { const n = Number(v) || 0; return Math.abs(n) >= 1e6 ? "$
 async function mpMerge(L){
   try { if (!L || !L.length) return; let { data, error } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en,bienvenida_en");
     if (error) ({ data } = await db.from("v_franquicia_medios_pago").select("codigo_atr,medios_pago,medios_pago_correo_en"));
-    const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; r.bienvenida_en = x.bienvenida_en; } }); } catch (_) {}
+    const m = new Map((data || []).map(x => [x.codigo_atr, x])); L.forEach(r => { const x = m.get(r.codigo_atr); if (x) { r.medios_pago = x.medios_pago; r.medios_pago_correo_en = x.medios_pago_correo_en; r.bienvenida_en = x.bienvenida_en; } });
+    const c = await db.from("v_franquicia_medios_pago").select("codigo_atr,cesion_derechos");          // 101_cesion_derechos.sql
+    if (!c.error) { const mc = new Map((c.data || []).map(x => [x.codigo_atr, x.cesion_derechos])); L.forEach(r => { if (mc.has(r.codigo_atr)) r.cesion_derechos = mc.get(r.codigo_atr); }); } } catch (_) {}
 }
 const PASOS = [
   ["fecha_contrato", "Contrato firmado", r => !!r.fecha_contrato],
   ["canon_ok", "Canon de entrada 100% pagado", r => r.canon_ok === true],
   ["vb_legal", "V°B° legal", r => r.vb_legal === true],
   ["medios_pago", "Habilitación de medios de pago", r => r.medios_pago === true],
+  ["cesion_derechos", "Cesión de derechos", r => r.cesion_derechos === "Realizada" || r.cesion_derechos === "No necesaria"],
   ["formacion_inicial", "Formación inicial realizada", r => r.formacion_inicial === true],
   ["entrevista_tecnica", "Entrevista técnica realizada", r => r.entrevista_tecnica === true],
   ["test_crm", "Test CRM realizado", r => r.test_crm === true],
@@ -8819,7 +8824,8 @@ async function cargarOnb(forzar){
   ONB.filas = data || []; OF.hist = null; OF.registrado = false;
   await onbComCargar();
   ONB.filas.forEach(r => { r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;          // incluye "Medios de pago" (paso 9)
-    if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"]; });
+    if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"];
+    if (!["Realizada", "No necesaria"].includes(r.cesion_derechos)) r.faltantes = [...(r.faltantes || []), r.cesion_derechos === "No realizada" ? "Cesión de derechos (no realizada)" : "Cesión de derechos (sin registrar)"]; });
   const req = [...new Set(ONB.filas.flatMap(r => r.faltantes || []))];
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
@@ -10743,7 +10749,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 100;
+const VERSION_PAGINA = 101;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -12657,6 +12663,10 @@ async function abrirFormulario(key){
       const cod = data.codigo || datos.codigo_atr || base.codigo_atr, r2 = await db.rpc("franquicia_medios_pago", { p: { franquicia: cod, valor: datos.medios_pago } });
       if (r2.error) toast("⚠ Medios de pago: " + esc(/does not exist|schema cache/i.test(r2.error.message) ? "falta ejecutar 92_medios_de_pago.sql" : errorAmigable(r2.error.message)), 9000);
       else { const fr = G.filas.find(r => r.codigo_atr === cod); if (fr) fr.medios_pago = /^s/i.test(datos.medios_pago); dibujarGrilla(); FQ.cargada = false; } }
+    if (G.mod === "franquicias" && "cesion_derechos" in datos && (datos.cesion_derechos || "") !== (base.cesion_derechos || "")) {
+      const cod = data.codigo || datos.codigo_atr || base.codigo_atr, r3 = await db.rpc("franquicia_cesion_derechos", { p: { franquicia: cod, valor: datos.cesion_derechos || "" } });
+      if (r3.error) toast("⚠ Cesión de derechos: " + esc(/does not exist|schema cache/i.test(r3.error.message) ? "falta ejecutar 101_cesion_derechos.sql" : errorAmigable(r3.error.message)), 9000);
+      else { const fr = G.filas.find(r => r.codigo_atr === cod); if (fr) fr.cesion_derechos = datos.cesion_derechos || null; dibujarGrilla(); FQ.cargada = false; ONB.filas = null; } }
     toast(`✓ ${esc(data.codigo || "Guardado")}${nueva ? " creado" : " actualizado"}.` + ((data.avisos || []).length ? `<ul>${data.avisos.slice(0, 6).map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""), (data.avisos || []).length ? 9000 : 5000);
     return true; } });
   const pr = modal(`<div class="f-form">${html}</div>`, botones);
