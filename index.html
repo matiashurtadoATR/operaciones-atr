@@ -103,6 +103,7 @@
   .cz-tot.sel,.cz-banco.sel{box-shadow:0 0 0 2px rgba(190,80,20,.35);background:#fff7f1}
   .calt{max-width:980px;width:94vw;border-top:6px solid #e8890c}.calt-cab{font-size:20px;font-weight:800;color:#7e350e;margin-bottom:8px}.calt p{font-size:14px;line-height:1.5}
   .ocom-u{font-size:12.5px;line-height:1.35}.ocom-hist{max-height:45vh;overflow:auto;margin-top:10px;border-top:1px solid var(--linea)}.ocom-it{padding:8px 0;border-bottom:1px solid #f4e9e3;font-size:13px}.ocom-it small{color:var(--gris)}
+  .btn-editar{margin-left:18px}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -1675,6 +1676,7 @@
         <div class="acciones">
           <button class="btn" id="btn-pdf" disabled>Descargar PDF</button>
           <button class="btn sec" id="btn-xlsx" disabled>Descargar Excel</button>
+          <button class="btn sec btn-editar" id="btn-editar" disabled title="Abre el formulario de la obra (Ingreso de datos › Obras) sin salir de aquí">✎ Editar datos</button>
         </div>
       </div>
       <div id="vacio" class="vacio">Elige una obra para ver su Resumen Negocio.</div>
@@ -1739,6 +1741,7 @@
           <div class="seg-modo" id="fq-modo"><button data-fq-modo="resumen" class="activo">Resumen</button><button data-fq-modo="detalle">Detalle</button></div>
           <button class="btn" id="fq-pdf" disabled>Descargar PDF</button>
           <button class="btn sec" id="fq-xlsx" disabled>Descargar Excel</button>
+          <button class="btn sec btn-editar" id="fq-editar" disabled title="Abre el formulario de la franquicia (Ingreso de datos › Franquicias) sin salir de aquí">✎ Editar datos</button>
         </div>
       </div>
       <div id="fq-vacio" class="vacio">Elige una franquicia para ver su Resumen Franquiciado.</div>
@@ -2758,6 +2761,7 @@ function dibujar({ enc, res, oc, mov }){
   $("vacio").classList.add("oculto");
   $("hoja").classList.remove("oculto");
   $("btn-pdf").disabled = $("btn-xlsx").disabled = false;
+  window._obraEditar = enc.codigo_atr; window._obraCliente = enc.cliente; $("btn-editar").disabled = !puedeEditar() || !enc.codigo_atr; $("btn-editar").classList.toggle("oculto", !puedeEditar());
 }
 
 /* ================= navegación entre reportes ================= */
@@ -4668,6 +4672,7 @@ function dibujarFranquicia(A){
   $("fq-vacio").classList.add("oculto");
   $("fq-hoja").classList.remove("oculto");
   $("fq-pdf").disabled = $("fq-xlsx").disabled = false;
+  $("fq-editar").disabled = !puedeEditar(); $("fq-editar").classList.toggle("oculto", !puedeEditar());
 }
 
 /* ---- cálculos de la ficha: un cobro informado (cheque o comprobante) cuenta como PAGADO, por conciliar ---- */
@@ -4743,6 +4748,20 @@ function fqCanon(f, F){
 }
 
 $("fq-sel").onchange = () => abrirFranquicia($("fq-sel").value);
+/* v101 · "Editar datos" desde la ficha (Resumen Franquiciado / Resumen Negocio): abre el formulario de Ingreso de datos sin cambiar de pantalla */
+async function editarDesdeFicha(mod, cod, alCerrar){
+  if (!puedeEditar()) return toast("Tu usuario es de sólo lectura.");
+  if (!cod) return toast("Elige primero una " + (mod === "obras" ? "obra" : "franquicia") + ".");
+  toast("Abriendo el formulario…", 2000);
+  if (!(await abrirModulo(mod))) return;
+  const r = (G.filas || []).find(x => x.codigo_atr === cod);
+  if (!r) return toast(`No encontré ${esc(cod)} en Ingreso de datos.`);
+  const res = await abrirFormulario(claveFila(r));
+  if (res !== null && res !== undefined && alCerrar) alCerrar();
+}
+$("fq-editar").onclick = () => { const cod = $("fq-sel").value || (FQ.actual && FQ.actual.f && FQ.actual.f.codigo_atr);
+  editarDesdeFicha("franquicias", cod, () => { FQ.cargada = false; if (typeof ONB !== "undefined") ONB.filas = null; abrirFranquicia(cod); }); };
+$("btn-editar").onclick = () => editarDesdeFicha("obras", window._obraEditar, () => elegirObra({ codigo_atr: window._obraEditar, cliente: window._obraCliente || "" }));
 $("fq-pdf").onclick = () => {
   const t = document.title; document.title = `${FQ.modo === "detalle" ? "Detalle" : "Resumen"} Franquiciado - ${FQ.actual.f.codigo_atr} - ${FQ.actual.f.franquiciado}`;
   window.print(); setTimeout(() => document.title = t, 500);
