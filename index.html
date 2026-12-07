@@ -5375,7 +5375,9 @@ function detalleSol(s){
       <td class="n">${$$(l.iva)}</td><td class="n"><b>${$$(l.total)}</b></td>
       <td>${esc(l.id_pago || "")}${editable ? `<br><input type="date" data-campo="vencimiento" value="${esc(String(l.vencimiento || "").slice(0, 10))}" title="Vencimiento">` : l.vencimiento ? `<br><small>vence ${fecha(l.vencimiento)}</small>` : ""}</td>
       <td>${SOL.ambito === "vb" ? rfFolioLinea(l) : folios ? `<input class="folio" data-linea="${l.id}" value="${esc(l.folio || "")}" placeholder="Folio" size="7">` : esc(l.folio || "")}</td>
-      <td>${editable ? `<button class="x" data-quitar="${l.id}" title="Quitar de la solicitud">✕</button>` : ""}</td></tr>`; }).join("");
+      <td style="white-space:nowrap">${editable ? `<button class="x" data-quitar="${l.id}" title="Quitar de la solicitud">✕</button>${l.franquicia ? ` <button class="x" data-actrec="${l.id}" title="Actualizar razón social y RUT con los datos actuales de la franquicia (y el nombre en la glosa)">↻</button>` : ""}` : ""}
+        ${puedeEditar() && !enExcel() && ["Borrador", "Rechazada", "En revisión", "Aprobada"].includes(s.estado) && !l.folio && lin.length > 1
+          ? `<button class="btn-acc" data-separar="${l.id}" title="Saca esta línea a una solicitud nueva en Borrador para corregirla aparte. El resto de la solicitud sigue su curso." style="margin-top:3px">Separar</button>` : ""}</td></tr>`; }).join("");
   return `<div class="det-sol">${pasos}${acciones}${cab}
     <table class="calc lineas"><thead><tr><th>Franquicia / obra</th><th>Glosa</th><th class="n">UF · días</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>Cargo</th><th>Folio</th><th></th></tr></thead>
     <tbody>${filas}</tbody><tfoot><tr class="tot"><td colspan="3">TOTAL</td><td class="n">${$$(s.neto)}</td><td class="n">${$$(s.iva)}</td><td class="n">${$$(s.total)}</td><td colspan="3"></td></tr></tfoot></table>
@@ -5426,6 +5428,15 @@ $("sol-tabla").addEventListener("click", async e => {
   const rpc = async (fn, args, ok) => { const { error } = await db.rpc(fn, args); if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; }
     if (ok) toast(ok); await cargarSolicitudes(); return true; };
   if (t.dataset.guardarSol) return guardarEdicionSol(+t.dataset.guardarSol);
+  if (t.dataset.separar) { const m = prompt("Separar esta línea en una solicitud nueva (Borrador) para corregirla aparte.\nEl resto de la solicitud sigue su curso.\n\nMotivo (opcional):", "corregir razón social");
+    if (m === null) return;
+    const { data, error } = await db.rpc("sol_separar_linea", { p: { linea: +t.dataset.separar, motivo: m.trim() || null } });
+    if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 106_solicitud_separar_linea.sql en Supabase." : errorAmigable(error.message)), 9000);
+    toast(`✓ Línea separada en <b>${esc(data.codigo)}</b> (Borrador). En ${esc(data.origen)} quedan ${data.quedan} línea(s).`, 8000); return cargarSolicitudes(); }
+  if (t.dataset.actrec) { const { data, error } = await db.rpc("sol_actualizar_receptor", { p: { linea: +t.dataset.actrec } });
+    if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 106_solicitud_separar_linea.sql en Supabase." : errorAmigable(error.message)), 9000);
+    toast(`✓ Receptor actualizado: ${esc(data.receptor)} (${esc(data.rut || "")}).`); const sid = (Object.entries(SOL.lineas).find(([, L]) => L.some(l => l.id === +t.dataset.actrec)) || [])[0];
+    if (sid) await cargarDetalleSol(+sid); return cargarSolicitudes(); }
   if (t.dataset.recalcSol) return recalcularSol(+t.dataset.recalcSol);
   if (t.dataset.confirmarSol) { if (!(await guardarEdicionSol(+t.dataset.confirmarSol, true))) return;
     if (!confirm("¿Confirmar la solicitud? Quedará lista para enviarla al visto bueno de Patricio (desde el Panel de operaciones).")) return;
@@ -10949,7 +10960,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 105;
+const VERSION_PAGINA = 106;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
