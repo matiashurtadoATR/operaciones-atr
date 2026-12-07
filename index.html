@@ -14381,6 +14381,14 @@ function czDibujar(mvAll){
       <div class="cz-tot neto"><span class="t">Neto conciliado</span><span class="v">${$$(tI + tE)}</span><span class="s">${mv.length} movimientos bancarios${na ? ` · ${na} N/A no suman` : ""}</span></div>
     </div>`;
   if (!mv.length) { $("porc-cuerpo").innerHTML = h + `<p class="nota-g">No hay movimientos conciliados en este período.</p>`; return; }
+  // (v105) movimientos conciliados sin banco: asignarles el banco (uno, varios o todos)
+  const sinB = mv.filter(x => x.banco === "Banco no indicado"), edB = puedeEditar() && !enExcel();
+  PORC.bSel = PORC.bSel || new Set();
+  if (sinB.length && edB) h += `<div class="solicitar-barra" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
+      <div><b>${sinB.length} movimiento(s) sin banco</b><br><small>${$$(sumar(sinB, x => x.monto))} · marca en el detalle o asígnalo a todos</small></div>
+      <select id="cz-banco-sel"><option value="">Elige el banco…</option>${opcionesBanco() || "<option>SANTANDER</option><option>SECURITY</option>"}</select>
+      <button class="btn" id="cz-banco-marcados" ${PORC.bSel.size ? "" : "disabled"}>Asignar a los marcados (${PORC.bSel.size})</button>
+      <button class="btn sec" id="cz-banco-todos">Asignar a todos los sin banco (${sinB.length})</button></div>`;
   const bancos = czAgrupar(mv, "banco"), maxB = Math.max(...bancos.map(b => Math.max(b.ing, -b.egr)), 1);
   h += `<h3 class="cz-h">Por banco</h3><div class="cz-bancos">${bancos.map(b => `
       <button class="cz-banco ${PORC.fBanco === b.k ? "sel" : ""}" data-czbanco="${esc(b.k)}">
@@ -14397,11 +14405,11 @@ function czDibujar(mvAll){
   const q = PORC.cq.toLowerCase(), ob = PORC.mod === "OBRA";
   const det = mv.filter(x => !q || [x.id_pago, x.obra, x.cliente, x.franquicia, x.franquiciado, x.item, x.referencia_banco, x.observaciones].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (b.fc || "").localeCompare(a.fc || "") || b.id - a.id);
-  h += `<details class="cz-det" ${PORC.verDet ? "open" : ""}><summary>Detalle de movimientos (${mv.length})</summary>
+  h += `<details class="cz-det" ${PORC.verDet || (PORC.fBanco === "Banco no indicado") ? "open" : ""}><summary>Detalle de movimientos (${mv.length})</summary>
       <div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="cz-q" placeholder="Buscar Id, ${ob ? "obra, cliente" : "franquicia"}, ítem, referencia…" value="${esc(PORC.cq)}" style="flex:1;max-width:360px">
         <span class="nota-g">${det.length}${det.length > 500 ? " (se muestran 500)" : ""}</span></div>
-      <div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha cartola</th><th>Id pago</th><th>${ob ? "Obra · cliente" : "Franquicia"}</th><th>Ítem</th><th>Banco</th><th>Medio</th><th class="n">Monto</th></tr></thead><tbody>
-      ${det.slice(0, 500).map(x => `<tr><td>${fecha(x.fc)}</td><td><b>${esc(x.id_pago)}</b></td>
+      <div class="tabla-wrap"><table class="cp"><thead><tr>${sinB.length && edB ? `<th><input type="checkbox" id="cz-bsel-todos" title="Marcar todos los sin banco"></th>` : ""}<th>Fecha cartola</th><th>Id pago</th><th>${ob ? "Obra · cliente" : "Franquicia"}</th><th>Ítem</th><th>Banco</th><th>Medio</th><th class="n">Monto</th></tr></thead><tbody>
+      ${det.slice(0, 500).map(x => `<tr>${sinB.length && edB ? `<td>${x.banco === "Banco no indicado" ? `<input type="checkbox" data-czb="${x.id}" ${PORC.bSel.has(x.id) ? "checked" : ""}>` : ""}</td>` : ""}<td>${fecha(x.fc)}</td><td><b>${esc(x.id_pago)}</b></td>
         <td><small>${ob ? `${esc(x.obra || "")} · ${esc(x.cliente || "")}` : `${esc(x.franquicia || "")} · ${esc(x.franquiciado || "")}`}</small></td>
         <td><small>${esc(x.item)}</small></td><td><small>${esc(x.banco)}</small></td><td><small>${esc(x.medio || "")}${x.referencia_banco ? " · " + esc(x.referencia_banco) : ""}</small></td>
         <td class="n ${+x.monto < 0 ? "neg" : ""}">${$$(x.monto)}</td></tr>`).join("")}</tbody></table></div></details>
@@ -14516,6 +14524,18 @@ $("vista-porc").addEventListener("click", async e => {
   const bn = t.closest("[data-czbanco]"); if (bn) { PORC.fBanco = PORC.fBanco === bn.dataset.czbanco ? "" : bn.dataset.czbanco; return dibujarPorc(); }
   const it = t.closest("[data-czitem]"); if (it) { PORC.fItem = PORC.fItem === it.dataset.czitem ? "" : it.dataset.czitem; return dibujarPorc(); }
   if (t.id === "cz-limpiar") { e.preventDefault(); PORC.fBanco = PORC.fItem = PORC.fSigno = ""; return dibujarPorc(); }
+  if (t.dataset && t.dataset.czb) { const id = +t.dataset.czb; t.checked ? PORC.bSel.add(id) : PORC.bSel.delete(id); const b = $("cz-banco-marcados"); if (b) { b.disabled = !PORC.bSel.size; b.textContent = `Asignar a los marcados (${PORC.bSel.size})`; } return; }
+  if (t.id === "cz-bsel-todos") { document.querySelectorAll("[data-czb]").forEach(c => { c.checked = t.checked; t.checked ? PORC.bSel.add(+c.dataset.czb) : PORC.bSel.delete(+c.dataset.czb); });
+    const b = $("cz-banco-marcados"); if (b) { b.disabled = !PORC.bSel.size; b.textContent = `Asignar a los marcados (${PORC.bSel.size})`; } return; }
+  if (t.id === "cz-banco-marcados" || t.id === "cz-banco-todos") {
+    const banco = $("cz-banco-sel").value; if (!banco) return toast("Elige el banco.");
+    const ids = t.id === "cz-banco-todos" ? czMovs().filter(x => x.banco === "Banco no indicado" && (!PORC.fItem || x.item === PORC.fItem) && (!PORC.fSigno || (PORC.fSigno === "ing" ? +x.monto >= 0 : +x.monto < 0))).map(x => x.id) : [...PORC.bSel];
+    if (!ids.length) return toast("Marca los movimientos.");
+    if (!confirm(`¿Poner ${banco} como banco a ${ids.length} movimiento(s)?`)) return;
+    t.disabled = true; const { data, error } = await db.rpc("asignar_banco_pagos", { p: { ids, banco } }); t.disabled = false;
+    if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 86_sin_banco_y_cobranza_canon.sql en Supabase." : errorAmigable(error.message)), 9000);
+    toast(`✓ ${data.n} movimiento(s) con banco ${esc(banco)}.`); PORC.bSel.clear(); invalidarPagos(); return cargarPorc(PORC.mod);
+  }
   if (t.dataset.porcet !== undefined && t.classList.contains("chip")) { PORC.etapa = t.dataset.porcet; return dibujarPorc(); }
   if (t.dataset.ccok) return ccRevisar([+t.dataset.ccok], "confirmar");
   if (t.dataset.cccambiar) { const f = document.querySelector(`.cc-f[data-id="${t.dataset.cccambiar}"]`).value;
