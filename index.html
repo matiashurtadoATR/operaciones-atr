@@ -1615,7 +1615,7 @@
       <button data-rep="act" data-area="operaciones" data-solo-supabase="1">Estado franquiciados (ACT-FRA)<small>Activación · canon y seguros → Patricio</small></button>
       <button data-ptarea="onboarding" data-area="operaciones" data-solo-supabase="1">Onboarding de documentos<small><span class="tag-p">PANEL</span>Los 19 documentos del franquiciado</small></button>
       <h5 data-area="operaciones">Accesos</h5>
-      <button data-rep="cred" data-area="operaciones" data-solo-supabase="1">Credenciales<small>Correo corporativo · AQUI University · AQUI PRO</small></button>
+      <button data-rep="cred" data-area="operaciones" data-solo-supabase="1">Credenciales<small>Correo corporativo · AQUI University · AQUÍ ONE</small></button>
       <h5 data-area="operaciones">AquíClub</h5>
       <button data-rep="bienv" data-area="operaciones" data-solo-supabase="1">Bienvenida AquíClub<small>Convenios, cómo comprar y seguimiento por franquicia</small></button>
       <button data-ptarea="bienvenida" data-area="operaciones" data-solo-supabase="1">Enviar bienvenida AquíClub<small><span class="tag-p">PANEL</span>Proveedores (CCO) + franquiciado</small></button>
@@ -2086,7 +2086,7 @@
      <section id="vista-cred" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
-        <div><h1>Credenciales de acceso</h1><p>Arma el correo con los accesos al correo corporativo, AQUI University y AQUI PRO. Se envía a un correo <b>personal</b> del franquiciado
+        <div><h1>Credenciales de acceso</h1><p>Arma el correo con los accesos al correo corporativo, AQUI University y AQUÍ ONE. Se envía a un correo <b>personal</b> del franquiciado
           (el corporativo todavía no está activo). <b>Las contraseñas no se guardan</b>: sólo queda registro de a quién y cuándo se enviaron.</p></div>
       </div>
       <div class="cred-grid">
@@ -2098,7 +2098,7 @@
             Después de enviarlo, presiona “Marcar como enviado”.</p></div>
       </div>
       <div class="cf-caja" style="margin-top:16px"><h3>Credenciales enviadas</h3><div id="cred-hist"></div></div>
-      <details class="cf-caja"><summary style="cursor:pointer;font-weight:700;color:var(--cafe)">Datos fijos del correo (enlaces y acceso de prueba a AQUI PRO)</summary><div id="cred-cfg"></div></details>
+      <details class="cf-caja"><summary style="cursor:pointer;font-weight:700;color:var(--cafe)">Datos fijos del correo (enlaces y acceso de prueba a AQUÍ ONE)</summary><div id="cred-cfg"></div></details>
      </section>
 
      <section id="vista-bienv" class="oculto">
@@ -8737,7 +8737,7 @@ $("bv-archivo").onchange = async e => {
    v40 · ONBOARDING: estado de activación y faltantes · credenciales de acceso
    ===================================================================== */
 const ONB = { filas: null, chip: "act", q: "", falta: "" };
-const ONB_ETAPAS = { act: ["En activación"], resv: ["Reserva"], ok: ["Activada", "Operando"], todas: ["Reserva", "En activación", "Activada", "Operando"], ren: ["Renunciada"] };
+const ONB_ETAPAS = { act: ["En activación"], resv: ["Reserva"], ok: ["Activada", "Operando"], todas: ["Reserva", "En activación", "Activada", "Operando", "Renunciada"], ren: ["Renunciada"] };
 
 /* ---------- v93 · Recorrido de activación en 4 etapas (Inicio · Documentación · Formación y medios de pago · Activación) ---------- */
 const OF = { sel: [], etapa: "", hist: null };
@@ -8885,6 +8885,9 @@ const ONB_DOCS = {
     "Certificado de afiliación a mutual (IST, ISL, ACHS, MUSEG), si corresponde"],
   NATURAL: ["Ficha con datos personales (incluye resumen de experiencia técnica)", "Cédula de identidad (ambos lados)", "Certificado de antecedentes", "Certificado de estado civil",
     "Comprobante de domicilio vigente (menos de 3 meses)", "Carpeta tributaria vigente", "Certificado de deuda de la CMF", "Informe comercial", "Declaraciones de renta de los últimos 3 años"] };
+// (v104b) siempre empresa: se pide todo (lista de persona jurídica + lo de persona natural que no se repite)
+ONB_DOCS.JURIDICA.push("Certificado de estado civil (representantes legales)", "Comprobante de domicilio vigente (menos de 3 meses)", "Declaraciones de renta de los últimos 3 años (representantes legales)");
+ONB_DOCS.NATURAL = ONB_DOCS.JURIDICA;
 const ODOC = { lista: null, et: new Map(), chip: "onb", sel: {} };
 const odocActiva = r => !!r.fecha_activacion || ["Activada", "Operando"].includes(ODOC.et.get(r.codigo_atr));
 const odocPend = r => odocActiva(r) ? 0 : ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((r.docs || {})[d])).length;
@@ -8920,7 +8923,7 @@ function dibujarOnbDoc(){
   $("onbdoc-cuerpo").innerHTML = L.map(r => {
     const tipo = r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL", D = ONB_DOCS[tipo], act = odocActiva(r), pend = odocPend(r), sel = ODOC.sel[r.codigo_atr] || {};
     const est = d => sel[d] || (r.docs || {})[d] || (act ? "Recibido" : "Falta");
-    return `<details class="sf-det odoc" ${L.length === 1 ? "open" : ""}><summary><b>${esc(r.codigo_atr)}</b> ${esc(r.franquiciado || "")} <small>· ${tipo === "JURIDICA" ? "Persona jurídica" : "Persona natural"} · ${esc(ODOC.et.get(r.codigo_atr) || "")}</small>
+    return `<details class="sf-det odoc" ${L.length === 1 ? "open" : ""}><summary><b>${esc(r.codigo_atr)}</b> ${esc(r.franquiciado || "")} <small>· ${esc(ODOC.et.get(r.codigo_atr) || "")}</small>
         <span class="${act || !pend ? "onb-al-dia" : "onb-falta"}" style="margin-left:8px">${act ? "Activa · se considera completa" : pend ? `${pend} de ${D.length} pendientes` : "✓ Documentación completa"}</span></summary>
       <div class="sf-body"><table class="cp"><thead><tr><th>Documento</th><th>Estado</th></tr></thead><tbody>
         ${D.map(d => `<tr><td>${esc(d)}</td><td style="white-space:nowrap">${["Recibido", "Falta", "No aplica"].map(v => `<label class="odoc-op ${est(d) === v ? "on " + (v === "Falta" ? "f" : "ok") : ""}"><input type="radio" name="od-${esc(r.codigo_atr)}-${D.indexOf(d)}" data-odf="${esc(r.codigo_atr)}" data-odd="${esc(d)}" value="${v}" ${est(d) === v ? "checked" : ""} ${ed ? "" : "disabled"}> ${v}</label>`).join("")}</td></tr>`).join("")}
@@ -9135,7 +9138,7 @@ function credTexto(){
   const d = CRED.d, c = CRED.cfg, sep = "_".repeat(60);
   return `Hola ${d.nombre.trim()}, espero que te encuentres muy bien.
 
-Te envío a continuación las credenciales y enlaces de acceso correspondientes al correo corporativo, la plataforma de formación y CRM AQUI PRO.
+Te envío a continuación las credenciales y enlaces de acceso correspondientes al correo corporativo, la plataforma de formación y CRM AQUÍ ONE.
 
 CORREO CORPORATIVO
 Email: ${credCorp()}
@@ -9150,11 +9153,11 @@ Cómo ingresar:
 2. Ingresa con tu correo y contraseña.
 3. Una vez dentro, verás los cursos asignados a tu perfil.
 ${sep}
-AQUI PRO (ambiente de prueba)
+AQUÍ ONE (ambiente de prueba)
 Usuario: ${d.proU}
 Clave: ${d.proC}
 Enlace de acceso: ${c.onb_pro_url || ""}
-Para usar la versión móvil, descarga la app AQUI PRO desde:
+Para usar la versión móvil, descarga la app AQUÍ ONE desde:
   • Android: Google Play
   • iOS: App Store
 
@@ -9171,13 +9174,13 @@ function credHTML(){
   const link = u => `<a href="${h(u)}" style="color:#be5014">${h(u)}</a>`;
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#2a1a12;line-height:1.5;max-width:640px">
     <p>Hola ${h(d.nombre.trim())}, espero que te encuentres muy bien.</p>
-    <p>Te envío a continuación las credenciales y enlaces de acceso correspondientes al <b>correo corporativo</b>, la <b>plataforma de formación</b> y <b>CRM AQUI PRO</b>.</p>
+    <p>Te envío a continuación las credenciales y enlaces de acceso correspondientes al <b>correo corporativo</b>, la <b>plataforma de formación</b> y <b>CRM AQUÍ ONE</b>.</p>
     ${caja("Correo corporativo", [["Email", h(credCorp())], ["Contraseña", h(d.clave)]])}
     ${caja("AQUI University", [["Usuario", h(credUni())], ["Contraseña", h(d.uniClave)], ["Enlace de acceso directo", link(c.onb_university_url)]],
       `<div style="margin-top:6px;font-size:13.5px"><b>Cómo ingresar:</b><ol style="margin:4px 0 0;padding-left:20px"><li>Haz clic en el enlace anterior.</li>
        <li>Ingresa con tu correo y contraseña.</li><li>Una vez dentro, verás los cursos asignados a tu perfil.</li></ol></div>`)}
-    ${caja("AQUI PRO <span style='font-weight:400;font-size:12px'>(ambiente de prueba)</span>", [["Usuario", h(d.proU)], ["Clave", h(d.proC)], ["Enlace de acceso", link(c.onb_pro_url)]],
-      `<div style="margin-top:6px;font-size:13.5px"><b>Para usar la versión móvil</b>, descarga la app AQUI PRO desde:<ul style="margin:4px 0 0;padding-left:20px"><li>Android: Google Play</li><li>iOS: App Store</li></ul></div>`)}
+    ${caja("AQUÍ ONE <span style='font-weight:400;font-size:12px'>(ambiente de prueba)</span>", [["Usuario", h(d.proU)], ["Clave", h(d.proC)], ["Enlace de acceso", link(c.onb_pro_url)]],
+      `<div style="margin-top:6px;font-size:13.5px"><b>Para usar la versión móvil</b>, descarga la app AQUÍ ONE desde:<ul style="margin:4px 0 0;padding-left:20px"><li>Android: Google Play</li><li>iOS: App Store</li></ul></div>`)}
     <p>Ante cualquier duda, quedo atento(a).</p>
     <p>Saludos cordiales,<br>${h(d.firma).replace(/\n/g, "<br>")}</p></div>`;
 }
@@ -9193,7 +9196,7 @@ function dibujarCred(){
     <h4>AQUI University</h4>
     <label class="m-campo">Usuario (por defecto, el correo corporativo)<input id="cr-uni" value="${v(credUni())}" autocomplete="off"></label>
     <label class="m-campo">Contraseña (no se guarda)<input id="cr-unic" value="${v(d.uniClave)}" autocomplete="off"></label>
-    <h4>AQUI PRO (ambiente de prueba)</h4>
+    <h4>AQUÍ ONE (ambiente de prueba)</h4>
     <div class="m-grid"><label class="m-campo">Usuario<input id="cr-prou" value="${v(d.proU)}"></label><label class="m-campo">Clave<input id="cr-proc" value="${v(d.proC)}"></label></div>
     <h4>Envío</h4>
     <label class="m-campo">Correo personal al que se envía (distinto del corporativo)<input id="cr-para" value="${v(d.para)}" placeholder="nombre@gmail.com" autocomplete="off"></label>
@@ -9210,10 +9213,10 @@ function dibujarCred(){
   $("cred-cfg").innerHTML = `<div class="m-grid">
     <label class="m-campo">Dominio del correo corporativo<input data-onbcfg="onb_dominio" value="${v(c.onb_dominio)}" ${dis}></label>
     <label class="m-campo">Enlace AQUI University<input data-onbcfg="onb_university_url" value="${v(c.onb_university_url)}" ${dis}></label>
-    <label class="m-campo">Enlace AQUI PRO<input data-onbcfg="onb_pro_url" value="${v(c.onb_pro_url)}" ${dis}></label>
-    <label class="m-campo">AQUI PRO (prueba) · usuario<input data-onbcfg="onb_pro_usuario" value="${v(c.onb_pro_usuario)}" ${dis}></label>
-    <label class="m-campo">AQUI PRO (prueba) · clave<input data-onbcfg="onb_pro_clave" value="${v(c.onb_pro_clave)}" ${dis}></label></div>
-    ${ed ? `<button class="btn" id="cred-cfg-guardar">Guardar</button>` : ""}<p class="nota-g">El acceso de prueba a AQUI PRO es el mismo para todos, por eso se guarda aquí. Las contraseñas del correo corporativo no se guardan nunca.</p>`;
+    <label class="m-campo">Enlace AQUÍ ONE<input data-onbcfg="onb_pro_url" value="${v(c.onb_pro_url)}" ${dis}></label>
+    <label class="m-campo">AQUÍ ONE (prueba) · usuario<input data-onbcfg="onb_pro_usuario" value="${v(c.onb_pro_usuario)}" ${dis}></label>
+    <label class="m-campo">AQUÍ ONE (prueba) · clave<input data-onbcfg="onb_pro_clave" value="${v(c.onb_pro_clave)}" ${dis}></label></div>
+    ${ed ? `<button class="btn" id="cred-cfg-guardar">Guardar</button>` : ""}<p class="nota-g">El acceso de prueba a AQUÍ ONE es el mismo para todos, por eso se guarda aquí. Las contraseñas del correo corporativo no se guardan nunca.</p>`;
 }
 function credPrevia(){
   const err = credErrores();
@@ -10365,19 +10368,19 @@ function rspVentanaPDF(titulo, cuerpo, css){
 function rspHojaFranquiciado(g){
   const M = g.filas.filter(x => x.tipo === "monto"), E = g.filas.filter(x => x.tipo === "estado");
   const sumAP = M.reduce((a, x) => a + Number(x.monto_ap), 0), sumN = M.reduce((a, x) => a + x.monto_nuestro, 0);
-  return `<div class="cab"><img src="${LOGO_PNG}" alt="Aquí Tu Remodelación"><div class="t"><h1>Revisión de obras en AQUÍ PRO</h1>
+  return `<div class="cab"><img src="${LOGO_PNG}" alt="Aquí Tu Remodelación"><div class="t"><h1>Revisión de obras en AQUÍ ONE</h1>
       <small>${esc(g.franquiciado)} · ${esc(g.franquicia)} · ${new Date().toLocaleDateString("es-CL")}</small></div></div>
     <p>Estimado(a) franquiciado(a):</p>
-    <p>Al revisar las obras registradas en <b>AQUÍ PRO</b> detectamos diferencias con la información del contrato que mantiene Aquí Tu Remodelación.
-      Le pedimos revisar cada obra y <b>corregirla en AQUÍ PRO</b>, o bien enviarnos el respaldo (contrato o anexo) si el dato correcto es el que está en AQUÍ PRO.</p>
+    <p>Al revisar las obras registradas en <b>AQUÍ ONE</b> detectamos diferencias con la información del contrato que mantiene Aquí Tu Remodelación.
+      Le pedimos revisar cada obra y <b>corregirla en AQUÍ ONE</b>, o bien enviarnos el respaldo (contrato o anexo) si el dato correcto es el que está en AQUÍ ONE.</p>
     ${M.length ? `<h2>Monto neto del contrato (${M.length} obra${M.length > 1 ? "s" : ""})</h2>
-    <table><thead><tr><th>Obra</th><th>Cliente</th><th>Servicio</th><th class="n">Monto neto en AQUÍ PRO</th><th class="n">Monto neto según contrato</th><th class="n">Diferencia</th></tr></thead>
+    <table><thead><tr><th>Obra</th><th>Cliente</th><th>Servicio</th><th class="n">Monto neto en AQUÍ ONE</th><th class="n">Monto neto según contrato</th><th class="n">Diferencia</th></tr></thead>
       <tbody>${M.map(x => `<tr><td>${esc(x.uuid)}</td><td>${esc(x.cliente)}</td><td>${esc(x.servicio)}</td><td class="n">${rspCLP(x.monto_ap)}</td>
         <td class="n">${rspCLP(x.monto_nuestro)}</td><td class="n dif">${rspCLP(x.dif)}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td colspan="3">Total</td><td class="n">${rspCLP(sumAP)}</td><td class="n">${rspCLP(sumN)}</td><td class="n dif">${rspCLP(sumAP - sumN)}</td></tr></tfoot></table>
-    <p><small>Diferencia = monto en AQUÍ PRO − monto neto (sin IVA) del contrato firmado con el cliente.</small></p>` : ""}
+    <p><small>Diferencia = monto en AQUÍ ONE − monto neto (sin IVA) del contrato firmado con el cliente.</small></p>` : ""}
     ${E.length ? `<h2>Estado de la obra (${E.length})</h2>
-    <table><thead><tr><th>Obra</th><th>Cliente</th><th>Estado en AQUÍ PRO</th><th>Estado según nuestros registros</th></tr></thead>
+    <table><thead><tr><th>Obra</th><th>Cliente</th><th>Estado en AQUÍ ONE</th><th>Estado según nuestros registros</th></tr></thead>
       <tbody>${E.map(x => `<tr><td>${esc(x.uuid)}</td><td>${esc(x.cliente)}</td><td>${esc(x.estado_ap)}</td><td>${esc(x.estado_nuestro)}</td></tr>`).join("")}</tbody></table>` : ""}
     <p class="pie">Ante cualquier duda, responda a este correo. Equipo de Operaciones · Aquí Tu Remodelación · Inversiones Atrium Chile SpA</p>`;
 }
@@ -10385,7 +10388,7 @@ function rspPdfFranquiciado(){
   if (!RSP.csv) return toast("Primero sube el CSV.");
   const G = rspDifsFranquiciado();
   if (!G.length) return toast(RSP.fr ? `${RSP.fr} no tiene diferencias de monto ni de estado para enviar.` : "No hay diferencias de monto ni de estado para los franquiciados.");
-  rspVentanaPDF(`Revisión de obras AQUÍ PRO - ${G.length === 1 ? G[0].franquiciado : "franquiciados"} - ${hoyISO()}`,
+  rspVentanaPDF(`Revisión de obras AQUÍ ONE - ${G.length === 1 ? G[0].franquiciado : "franquiciados"} - ${hoyISO()}`,
                 G.map((g, i) => `<section class="${i ? "salto" : ""}">${rspHojaFranquiciado(g)}</section>`).join(""), RSP_PDF_CSS);
 }
 function rspPdfInterno(){
