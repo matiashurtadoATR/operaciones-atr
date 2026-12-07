@@ -452,14 +452,14 @@
   .of-top{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}.of-top label{font-size:11.5px;color:#7a6b63;display:flex;flex-direction:column;gap:3px}
   .of-top input,.of-top select{padding:5px 8px;border:1px solid #d9c3b5;border-radius:8px;font-size:13px}.of-top input[type=number]{width:64px}
   .of-sel{display:flex;gap:6px;flex-wrap:wrap}.of-sel span{background:#fbefe7;border:1px solid #ead3c6;border-radius:14px;padding:2px 9px;font-size:12px}.of-sel b{cursor:pointer;color:#a1281f;margin-left:4px}
-  .of-flecha{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:4px 0 6px}
+  .of-flecha{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:4px 0 6px}
   .of-et{position:relative;padding:12px 26px 12px 30px;color:#fff;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%,18px 50%);min-height:74px;cursor:pointer}
   .of-et:first-child{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);padding-left:16px;border-radius:10px 0 0 10px}
-  .of-et.e1{background:#c98a62}.of-et.e2{background:#be6a35}.of-et.e3{background:#a14d1c}.of-et.e4{background:#7e350e}.of-et.dim{opacity:.35}.of-et.act{outline:3px solid #2b2522;outline-offset:-3px}
+  .of-et.e0{background:#b9a69b}.of-et.e1{background:#c98a62}.of-et.e2{background:#be6a35}.of-et.e3{background:#a14d1c}.of-et.e4{background:#7e350e}.of-et.dim{opacity:.35}.of-et.act{outline:3px solid #2b2522;outline-offset:-3px}
   .of-et small{display:block;font-size:11px;opacity:.9;letter-spacing:.04em}.of-et b{font-size:14.5px}.of-n{display:inline-block;margin-top:4px;background:rgba(255,255,255,.22);border-radius:12px;padding:1px 10px;font-size:13px;font-weight:700}
   .of-tip{display:none;position:absolute;left:12px;top:100%;z-index:50;background:#2b2522;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;min-width:220px;max-height:260px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.25)}
   .of-et:hover .of-tip{display:block}.of-tip div{white-space:nowrap}
-  .of-tareas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px}
+  .of-tareas{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;font-size:12px}
   .of-col h6{margin:6px 0 3px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#7a6b63}.of-col h6.cl{color:#be5014}.of-col h6.at{color:#2b5d8a}
   .of-col li{margin:2px 0;list-style:none}.of-col ul{margin:0;padding:0}.of-ok{color:#1e6b2b}.of-no{color:#a1281f}.of-nb{color:#7a6b63;font-size:10.5px}
   .of-lista{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}.of-lista th{text-align:left;background:#f6ece6;padding:5px 8px;font-size:11.5px}.of-lista td{border-bottom:1px solid #f0e2da;padding:5px 8px;vertical-align:top}
@@ -8745,7 +8745,10 @@ const ONB_ETAPAS = { act: ["En activación"], resv: ["Reserva"], ok: ["Activada"
 const OF = { sel: [], etapa: "", hist: null };
 const OF_LS = k => { try { return localStorage.getItem("of_" + k); } catch (_) { return null; } };
 const OF_SET = (k, v) => { try { localStorage.setItem("of_" + k, v); } catch (_) {} };
+const esReservaATR = r => /^ATR/i.test(r.codigo_atr || "");      // Id provisorio = reserva: pre-onboarding (sin onboarding)
 const OF_ET = [
+  { n: 0, t: "Pre-onboarding (reserva)", tareas: [["C", "0.1 Pagar la reserva", r => !!r.fecha_reserva], ["C", "0.2 Firmar el contrato", r => !!r.fecha_contrato],
+                                ["A", "0.3 Asignar Id definitivo (R…)", r => !esReservaATR(r)]] },
   { n: 1, t: "Inicio", tareas: [["C", "1.1 Firmar contrato", r => !!r.fecha_contrato], ["C", "1.2 Pago canon", r => r.canon_ok === true, 1],
                                 ["A", "1.3 Enviar correo de bienvenida", r => !!(r.bienvenida_en || r.credenciales_en || r.bienvenida_aqc_en) || ["Activada", "Operando"].includes(r.etapa)]] },
   { n: 2, t: "Documentación", tareas: [["C", "2.1 Subir documentación", r => r.vb_legal === true], ["C", "2.2 Solicitar seguros", r => r.seguros_ok === true, 1],
@@ -8756,8 +8759,10 @@ const OF_ET = [
   { n: 4, t: "Activación", tareas: [["C", "4.1 Firmar contrato Getnet", r => r.medios_pago === true], ["C", "Realizar test CRM y Metodología de Ventas", r => r.test_crm === true],
                                 ["C", "Realizar test técnico de obra", r => r.entrevista_tecnica === true], ["A", "4.2 Activar en CRM", r => ["Activada", "Operando"].includes(r.etapa)]] } ];
 // etapa real: avanza cuando se cumple lo que bloquea (canon, seguros y garantía no bloquean)
+const ofE = n => OF_ET.find(e => e.n === n);
 function ofEtapa(r){
   if (["Activada", "Operando"].includes(r.etapa)) return 5;
+  if (esReservaATR(r)) return 0;
   if (!r.fecha_contrato || !(r.bienvenida_en || r.credenciales_en || r.bienvenida_aqc_en)) return 1;
   if (r.vb_legal !== true) return 2;
   if (r.formacion_inicial !== true || !r.medios_pago_correo_en) return 3;
@@ -8783,17 +8788,17 @@ async function onbFlujo(){
   const box = $("onb-flujo"); if (!box) return;
   const T = (ONB.filas || []).filter(r => r.etapa !== "Renunciada");
   await ofHistCargar();
-  T.forEach(r => r._et = Math.min(5, Math.max(ofEtapa(r), +((OF.hist[r.codigo_atr] || {}).etapa_manual || 0))));   // "Listo · avanzar" manda si va más adelante
-  await ofHist(T);
+  T.forEach(r => r._et = esReservaATR(r) ? 0 : Math.min(5, Math.max(ofEtapa(r), +((OF.hist[r.codigo_atr] || {}).etapa_manual || 0))));   // "Listo · avanzar" manda si va más adelante
+  await ofHist(T.filter(r => r._et > 0));
   const lc = +(OF_LS("lc") || 120), le = +(OF_LS("le") || 30);
   T.forEach(r => { r._dc = ofDias(r.fecha_contrato); const h = OF.hist[r.codigo_atr]; r._de = h ? ofDias(h.desde) : null;
-    r._al = r._et < 5 && ((r._dc != null && r._dc > lc) || (r._de != null && r._de > le)); });
-  const enFlujo = T.filter(r => r._et < 5), act = T.filter(r => r._et === 5);
+    r._al = r._et > 0 && r._et < 5 && ((r._dc != null && r._dc > lc) || (r._de != null && r._de > le)); });
+  const enFlujo = T.filter(r => r._et > 0 && r._et < 5), act = T.filter(r => r._et === 5), pre = T.filter(r => r._et === 0);
   let V = enFlujo;
   if (OF.sel.length) V = T.filter(r => OF.sel.includes(r.codigo_atr));
   if (OF.etapa) V = V.filter(r => String(r._et) === OF.etapa);
   const nom = r => `${r.codigo_atr} · ${r.franquiciado || ""}`;
-  const pend = r => { const e = OF_ET[Math.min(r._et, 4) - 1], prev = OF_ET.slice(0, Math.min(r._et, 4) - 1).flatMap(x => x.tareas).filter(t => t[3] && !t[2](r));
+  const pend = r => { const e = ofE(Math.min(r._et, 4)), prev = OF_ET.filter(x => x.n > 0 && x.n < Math.min(r._et, 4)).flatMap(x => x.tareas).filter(t => t[3] && !t[2](r));
     return [...prev, ...e.tareas.filter(t => !t[2](r))]; };
   const ed = puedeEditar() && !OF.sinTabla;
   const tareasHTML = (e, r) => ["C", "A"].map(q => `<h6 class="${q === "C" ? "cl" : "at"}">${q === "C" ? "Cliente" : "Atrium"}</h6><ul>${e.tareas.filter(t => t[0] === q).map(t => {
@@ -8806,11 +8811,11 @@ async function onbFlujo(){
       ${L.length ? `<div class="of-tip"><b>Etapa ${e.n} — ${L.length}</b>${L.map(r => `<div>• ${esc(nom(r))}${r._de != null ? ` · ${r._de} d` : ""}${r._al ? " ⚠" : ""}</div>`).join("")}</div>` : ""}</div>`; }).join("");
   const filas = (OF.sel.length || OF.etapa) ? `<table class="of-lista"><thead><tr><th>Franquiciado</th><th>Etapa</th><th>Días desde contrato</th><th>Días en la etapa</th><th>Qué falta para avanzar</th>${ed ? '<th><input type="checkbox" id="of-todos" title="Marcar todos"></th>' : ""}</tr></thead><tbody>${
     V.map(r => `<tr><td><b>${esc(r.codigo_atr)}</b><br><small>${esc(r.franquiciado || "")}</small></td>
-      <td><span class="of-mini">${[1, 2, 3, 4].map(n => `<i class="${n < r._et ? "h" : n === r._et ? "c" : ""}"></i>`).join("")}</span><br><small>${r._et === 5 ? "Activado" : `Etapa ${r._et} · ${esc(OF_ET[r._et - 1].t)}`}</small></td>
+      <td><span class="of-mini">${[0, 1, 2, 3, 4].map(n => `<i class="${n < r._et ? "h" : n === r._et ? "c" : ""}"></i>`).join("")}</span><br><small>${r._et === 5 ? "Activado" : `Etapa ${r._et} · ${esc(ofE(r._et).t)}`}</small></td>
       <td>${r._dc ?? "—"}${r._dc != null && r._dc > lc && r._et < 5 ? '<span class="of-al">atraso</span>' : ""}</td>
       <td>${r._de ?? "—"}${r._de != null && r._de > le && r._et < 5 ? '<span class="of-al">atraso</span>' : ""}</td>
       <td>${r._et === 5 ? '<span class="of-ok">Activado</span>' : pend(r).map(t => `<div><b style="color:${t[0] === "C" ? "#be5014" : "#2b5d8a"}">${t[0] === "C" ? "Cliente" : "Atrium"}</b> · ${esc(t[1])}${t[3] ? ' <span class="of-nb">(no bloquea)</span>' : ""}</div>`).join("") || "—"}</td>
-      ${ed ? `<td style="white-space:nowrap">${r._et < 5 ? `<input type="checkbox" class="of-ck" data-f="${esc(r.codigo_atr)}" data-et="${r._et}"> <button class="btn-acc" data-ofav="${esc(r.codigo_atr)}" data-et="${r._et}">${r._et === 4 ? "Listo · activado" : `Listo · avanzar a ${r._et + 1}`}</button>` : ""}
+      ${ed ? `<td style="white-space:nowrap">${r._et > 0 && r._et < 5 ? `<input type="checkbox" class="of-ck" data-f="${esc(r.codigo_atr)}" data-et="${r._et}"> <button class="btn-acc" data-ofav="${esc(r.codigo_atr)}" data-et="${r._et}">${r._et === 4 ? "Listo · activado" : `Listo · avanzar a ${r._et + 1}`}</button>` : ""}
         ${(OF.hist[r.codigo_atr] || {}).etapa_manual && r._et > 1 ? `<br><a href="#" class="link-chico" data-ofback="${esc(r.codigo_atr)}" data-et="${r._et}">deshacer (volver a ${r._et - 1})</a>` : ""}</td>` : ""}</tr>`).join("")
       || `<tr><td colspan="6" class="cp-vacio">Sin franquiciados con este filtro.</td></tr>`}</tbody></table>` : "";
   const alertas = enFlujo.filter(r => r._al);
@@ -8826,7 +8831,7 @@ async function onbFlujo(){
     ${OF.sel.length ? `<div class="of-sel" style="margin:-4px 0 10px">${OF.sel.map(c => `<span>${esc(c)}<b data-ofx="${esc(c)}">✕</b></span>`).join("")}</div>` : ""}
     <div class="of-flecha">${flecha}</div>
     <div class="of-tareas">${OF_ET.map(e => `<div class="of-col">${tareasHTML(e, uno)}</div>`).join("")}</div>
-    <div class="of-kp"><span>En proceso: <b>${enFlujo.length}</b></span><span>Activados: <b>${act.length}</b></span>
+    <div class="of-kp"><span>Pre-onboarding (reservas ATR): <b>${pre.length}</b></span><span>En proceso: <b>${enFlujo.length}</b></span><span>Activados: <b>${act.length}</b></span>
       <span>Con alerta de atraso: <b style="color:#a1281f">${alertas.length}</b>${alertas.length ? ` <a href="#" id="of-veral">ver</a>` : ""}</span>
       ${OF.sinTabla ? '<span class="of-nb">Para "días en la etapa" ejecuta 93_onboarding_etapas.sql.</span>' : ""}</div>
     ${filas}${filas && ed ? `<div style="margin-top:8px;text-align:right"><button class="btn" id="of-avmarcados">Listo · avanzar los marcados</button></div>` : ""}</div>`;
@@ -8897,7 +8902,7 @@ const odocPend = r => odocActiva(r) ? 0 : ONB_DOCS[r.tipo_persona === "JURIDICA"
 async function onbDocsMerge(L){
   try { const { data, error } = await todo(() => db.from("v_onb_documentos").select("codigo_atr,tipo_persona,docs,fecha_activacion"));
     if (error) return; const m = new Map((data || []).map(x => [x.codigo_atr, x]));
-    L.forEach(r => { const x = m.get(r.codigo_atr); if (!x || r.fecha_activacion || ["Activada", "Operando", "Renunciada"].includes(r.etapa)) return;
+    L.forEach(r => { const x = m.get(r.codigo_atr); if (!x || esReservaATR(r) || r.fecha_activacion || ["Activada", "Operando", "Renunciada"].includes(r.etapa)) return;
       r.docs_pend = ONB_DOCS[x.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((x.docs || {})[d])).length; }); } catch (_) {}
 }
 // canon de entrada en cuotas: "al día con el plan de pago" si tiene cobros de canon y ninguna cuota vencida sin pagar
@@ -8913,7 +8918,7 @@ async function cargarOnbDoc(forzar){
   $("onbdoc-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
   const [d, e] = await Promise.all([todo(() => db.from("v_onb_documentos").select("*").order("codigo_atr")), todo(() => db.from("v_onb_estado").select("codigo_atr,etapa"))]);
   if (d.error) { $("onbdoc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(d.error.message) ? "Falta ejecutar 104_onb_vb_legal_documentos.sql en Supabase." : esc(d.error.message)}</div>`; return; }
-  ODOC.et = new Map((e.data || []).map(x => [x.codigo_atr, x.etapa])); ODOC.lista = (d.data || []).filter(r => ODOC.et.get(r.codigo_atr) !== "Renunciada"); ODOC.sel = {};
+  ODOC.et = new Map((e.data || []).map(x => [x.codigo_atr, x.etapa])); ODOC.lista = (d.data || []).filter(r => ODOC.et.get(r.codigo_atr) !== "Renunciada" && !esReservaATR(r)); ODOC.sel = {};
   dibujarOnbDoc();
 }
 function dibujarOnbDoc(){
