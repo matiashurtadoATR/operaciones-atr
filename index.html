@@ -2812,7 +2812,7 @@ function dibujar({ enc, res, oc, mov }){
       <thead><tr><th style="text-align:left">Ítem pago</th><th>Fecha</th><th>Monto en pesos</th><th>Fecha conciliación</th><th>Medio de pago</th><th>N° factura venta</th><th>N° factura compra</th><th>Fecha factura compra</th><th style="text-align:left">Proveedor</th></tr></thead>
       <tbody>${mov.map(m => `<tr>
         <td>${esc(m.item_pago)}</td><td class="f">${fecha(m.fecha_pago)}</td><td class="n">${pesos(m.monto)}</td>
-        <td class="f">${m.no_bancario ? "N/A" : fecha(m.fecha_conciliacion)}</td><td class="f">${esc(m.medio_pago || "")}</td>
+        <td class="f">${m.no_bancario ? (m.por_transferir ? "Por conciliar" : "N/A") : fecha(m.fecha_conciliacion)}</td><td class="f">${esc(m.medio_pago || "")}</td>
         <td class="c">${m.n_factura_venta ? (/^Pago cliente/.test(m.item_pago || "") ? esc(m.n_factura_venta) : fpdfTxt(m.n_factura_venta)) : "0"}</td><td class="c">${esc(m.n_factura_compra || "")}</td>
         <td class="f">${fecha(m.fecha_factura_compra)}</td><td>${esc(m.proveedor || "")}</td></tr>`).join("")
         || `<tr><td colspan="9" class="c">Sin movimientos</td></tr>`}</tbody>
@@ -3768,7 +3768,7 @@ $("btn-xlsx").onclick = () => {
       ["Ya cobrado", "", "", "", "", "", A.cobrado], ["Pendiente por cobrar", "", "", "", "", "", A.pendiente]]);
   }
   hoja("Movimientos", [["Ítem","Fecha","Monto","Fecha conciliación","Medio de pago","N° factura venta","N° factura compra","Fecha factura compra","Proveedor"],
-    ...mov.map(m => [m.item_pago, fecha(m.fecha_pago), +m.monto, m.no_bancario ? "N/A" : fecha(m.fecha_conciliacion), m.medio_pago,
+    ...mov.map(m => [m.item_pago, fecha(m.fecha_pago), +m.monto, m.no_bancario ? (m.por_transferir ? "Por conciliar" : "N/A") : fecha(m.fecha_conciliacion), m.medio_pago,
                      m.n_factura_venta, m.n_factura_compra, fecha(m.fecha_factura_compra), m.proveedor])]);
   XLSX.writeFile(wb, `Resumen Negocio - ${enc.codigo_atr} - ${enc.cliente || ""}.xlsx`);
 };
@@ -4717,7 +4717,7 @@ function dibujarFranquicia(A){
       <thead><tr><th>Id</th><th style="text-align:left">Concepto</th><th>Monto</th><th>Vencimiento</th><th>Fecha pago</th><th>Forma de pago</th><th>Estado</th><th>Conciliación</th><th>Factura</th><th style="text-align:left">Observaciones</th></tr></thead>
       <tbody>${L.map(c => `<tr><td class="c">${esc(c.id_pago || "")}</td><td>${esc(c.concepto)}</td><td class="n">${num(c.monto)}</td><td class="f">${fecha(c.vencimiento)}</td>
         <td class="f">${c.estado_cobro !== "Por cobrar" ? fecha(c.fecha_pago) : ""}</td><td class="c">${c.estado_cobro !== "Por cobrar" ? esc(c.medio || "") : ""}</td>
-        <td class="c ${c.estado_cobro === "Por cobrar" ? "deuda-cel" : ""}">${est(c)}</td><td class="f">${c.no_bancario ? "N/A" : fecha(c.fecha_conciliacion)}</td>
+        <td class="c ${c.estado_cobro === "Por cobrar" ? "deuda-cel" : ""}">${est(c)}</td><td class="f">${c.no_bancario ? (c.por_transferir ? "Por conciliar" : "N/A") : fecha(c.fecha_conciliacion)}</td>
         <td class="c">${c.folio ? fpdfTxt(c.folio) : esc(c.facturacion_estado === "Facturado" ? "Facturado" : "")}</td><td>${esc(c.observaciones || "")}</td></tr>`).join("")
         || `<tr><td colspan="10" class="c">Sin cobros</td></tr>`}</tbody>
       <tfoot><tr><td colspan="2">TOTAL</td><td class="n">${num(L.reduce((s, c) => s + Number(c.monto || 0), 0))}</td><td colspan="7"></td></tr></tfoot></table></div>`;
@@ -4849,7 +4849,7 @@ $("fq-xlsx").onclick = () => {
     ...F.filas.map(r => [r.concepto, r.pagado, r.porConciliar, r.deuda, r.deudaFact, r.deudaVenc]), ["TOTAL", F.pagado, F.porConciliar, F.deuda, F.deudaFact, F.deudaVenc]]);
   hoja("Cobros y pagos", [["Id", "Concepto", "Monto", "Vencimiento", "Fecha pago", "Forma de pago", "Estado", "Fecha conciliación", "Folio factura", "Observaciones"],
     ...(A.cobros || []).map(c => [c.id_pago, c.concepto, +c.monto, fecha(c.vencimiento), c.estado_cobro !== "Por cobrar" ? fecha(c.fecha_pago) : "", c.estado_cobro !== "Por cobrar" ? c.medio || "" : "",
-      c.estado_cobro === "Informado" && fqCheque(c) ? "Cheque por cobrar" : c.estado_cobro, c.no_bancario ? "N/A" : fecha(c.fecha_conciliacion), c.folio || "", c.observaciones || ""])]);
+      c.estado_cobro === "Informado" && fqCheque(c) ? "Cheque por cobrar" : c.estado_cobro, c.no_bancario ? (c.por_transferir ? "Por conciliar" : "N/A") : fecha(c.fecha_conciliacion), c.folio || "", c.observaciones || ""])]);
   hoja("Otros movimientos", [["Id pago", "Ítem", "Fecha pago", "Monto", "Fecha conciliación", "Observaciones"],
     ...movs.filter(m => Number(m.monto) < 0).map(m => [m.id_pago, m.item, m.fecha_pago, +m.monto, m.fecha_conciliacion, m.observaciones])]);
   if (obras.length) hoja("Obras", [["Id ATR obra", "Id UMB", "Cliente", "Estado", "Contrato", "Cobrado conciliado", "Saldo en obra"],
@@ -5855,13 +5855,13 @@ const XL_VISTAS = {
 
   v_ing_pagos_obra: () => XLD.P.filter(p => p.origen === "OBRA").map(p => ({ id: p.id, id_pago: p.id_pago, obra: p.obra, id_umb: XLD.OB[p.obra]?.codigo_umb,
     cliente: XLD.OB[p.obra]?.cliente, franquicia: p.franquicia, fecha_pago: fecha(p.fecha_pago), item: p.item, monto: p.monto, medio: p.medio,
-    fecha_conciliacion: p.no_bancario ? "N/A" : fecha(p.fecha_conciliacion), banco: p.banco, id_factura: p.id_factura,
+    fecha_conciliacion: p.no_bancario ? (p.por_transferir ? "Por conciliar" : "N/A") : fecha(p.fecha_conciliacion), banco: p.banco, id_factura: p.id_factura,
     factura_venta: ({ "No aplica": "0", "Pendiente": "pendiente", "Solicitada": "solicitada" })[p.facturacion_estado] ?? String(p.factura_venta_txt).replace(/\.0$/, ""), referencia_banco: p.referencia_banco,
     observaciones: p.observaciones, fuente: "EXCEL", estado_pago: p.estado_pago, solicitud_pago: null })),
 
   v_ing_pagos_franquicia: () => XLD.P.filter(p => p.origen === "FRANQUICIA").map(p => ({ id: p.id, id_pago: p.id_pago, franquicia: p.franquicia,
     id_umb: null, franquiciado: nombreFr(p.franquicia), fecha_pago: fecha(p.fecha_pago), item: p.item, monto: p.monto, medio: p.medio,
-    fecha_conciliacion: p.no_bancario ? "N/A" : fecha(p.fecha_conciliacion), banco: p.banco, factura_compra: p.factura_compra,
+    fecha_conciliacion: p.no_bancario ? (p.por_transferir ? "Por conciliar" : "N/A") : fecha(p.fecha_conciliacion), banco: p.banco, factura_compra: p.factura_compra,
     factura_venta: p.factura_venta_txt == null ? "" : String(p.factura_venta_txt).replace(/\.0$/, ""), vencimiento: fecha(p.vencimiento),
     referencia_banco: p.referencia_banco, observaciones: p.observaciones, fuente: "EXCEL", estado_pago: p.estado_pago, solicitud_pago: null })),
 
@@ -6761,7 +6761,7 @@ function detalleSolp(s){
       <td><small>${esc(l.banco_destinatario || "")} ${esc(l.tipo_cuenta_destinatario || "")}<br>${esc(l.cuenta_destinatario || "sin datos bancarios")}</small></td>
       <td><small>${esc(l.id_factura || "")}${l.n_factura_compra ? " · N° " + esc(l.n_factura_compra) : ""}</small></td>
       <td class="n"><b>${$$(l.monto)}</b></td>
-      <td>${l.estado_pago === "Pagado" ? `<span class="pill ok">Pagado</span><br><small>${l.fecha_conciliacion ? "conc. " + fecha(l.fecha_conciliacion) : l.no_bancario ? "N/A" : "sin conciliar"}</small>` : '<span class="pill parcial">Por pagar</span>'}</td>
+      <td>${l.estado_pago === "Pagado" ? `<span class="pill ok">Pagado</span><br><small>${l.fecha_conciliacion ? "conc. " + fecha(l.fecha_conciliacion) : l.no_bancario ? (l.por_transferir ? "Por conciliar" : "N/A") : "sin conciliar"}</small>` : '<span class="pill parcial">Por pagar</span>'}</td>
       <td style="white-space:nowrap">${ed && l.estado_pago !== "Pagado" ? `<button class="btn-acc" data-sp-pagado="${l.id}" data-sp="${s.id}">PAGADO</button>
         ${viva ? `<br><a href="#" class="link-chico" data-sp-devolver="${l.id}">Devolver a pendientes</a>` : ""}` : ""}</td></tr>`).join("")}</tbody></table>`; };
   const vb = s.vb_estado || "Pendiente", vbOk = vb === "Aprobada";
@@ -6941,7 +6941,7 @@ $("cpi-xlsx").onclick = () => {
                ["Mes", "Item de pago", "N° mov.", "Monto Neto", "IVA", "Monto Total"], ...cpiResumen(L).map(x => x.slice(1))];
   const det = [["Id ATR Obra", "Nombre Cliente", "Id pago", "Item Pago", "Monto en pesos", "Monto Neto", "IVA", "Fecha Pago", "Fecha Conciliación", "Fecha imputación", "Origen fecha", "Mes",
                 "Factura Venta", "N° Factura Compra", "ID-Factura", "N° OC", "Detalle / entidad", "Revisar"],
-               ...L.map(r => [r.obra, r.cliente, r.id_pago, r.tipo_movimiento, +r.monto, +r.monto_neto, +r.iva, fecha(r.fecha_pago), r.no_bancario ? "N/A" : fecha(r.fecha_conciliacion),
+               ...L.map(r => [r.obra, r.cliente, r.id_pago, r.tipo_movimiento, +r.monto, +r.monto_neto, +r.iva, fecha(r.fecha_pago), r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion),
                               fecha(r.fecha_imputacion), r.origen_fecha, r.mes, r.factura_venta, r.factura_compra, r.id_factura, r.orden_compra, r.entidad, r.revisar ? "Sí" : ""])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(res), "Resumen");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), "Detalle");
@@ -10847,7 +10847,7 @@ function concMovHTML(r){
 function concPagoHTML(d){
   return `<div class="conc-pg"><b>${esc(d.id_pago)}</b> · ${esc(String(d.item || "").replace(" (egreso)", "").replace(" (ingreso)", ""))} · <b>${$$(d.monto)}</b>
     <br><small>${esc(d.obra || d.franquicia || "")}${d.cliente ? " · " + esc(d.cliente) : ""}${d.contraparte && d.contraparte !== d.cliente ? " · " + esc(d.contraparte) : ""}</small>
-    <br><small>${d.fecha_conciliacion ? "conciliado " + fecha(d.fecha_conciliacion) : d.no_bancario ? "N/A" : `<span class="rojo">${esc(d.estado_pago || "")} · sin cartola</span>`}${d.medio ? " · " + esc(d.medio) : ""}</small></div>`;
+    <br><small>${d.fecha_conciliacion ? "conciliado " + fecha(d.fecha_conciliacion) : d.no_bancario ? (d.por_transferir ? "Por conciliar" : "N/A") : `<span class="rojo">${esc(d.estado_pago || "")} · sin cartola</span>`}${d.medio ? " · " + esc(d.medio) : ""}</small></div>`;
 }
 function dibujarConciliacion(){
   if (!CONC.movs) return;
@@ -11338,7 +11338,7 @@ function dibujarCobros(){
       <td>${fecha(r.vencimiento) || "—"}${r.dias_vencido > 0 ? `<br><small class="rojo">vencido hace ${r.dias_vencido} días</small>` : ""}</td>
       <td>${r.folio ? `N° ${fpdfTxt(r.folio)}${r.fecha_factura ? `<br><small>${fecha(r.fecha_factura)}</small>` : ""}` : r.regla_factura === "Sin factura" ? "<small>No aplica</small>" : r.facturacion_estado ? `<small>${esc(r.facturacion_estado)}</small>` : "—"}</td>
       <td>${r.estado_cobro === "Pagado" ? '<span class="pill ok">Pagado</span>' : r.estado_cobro === "Informado" ? '<span class="pill transf">Informado · falta cartola</span>' : '<span class="pill parcial">Por cobrar</span>'}</td>
-      <td>${r.estado_cobro === "Pagado" ? `${r.no_bancario ? "N/A" : fecha(r.fecha_conciliacion)}<br><small>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`
+      <td>${r.estado_cobro === "Pagado" ? `${r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion)}<br><small>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`
           : r.estado_cobro === "Informado" ? (fqCheque(r) ? `<small><b>Cheque</b> al ${fecha(r.fecha_pago)}<br>${esc(r.banco || "")}</small>` : `<small>comprobante ${fecha(r.informado_en)}<br>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`) : ""}</td>
       ${ed ? `<td style="white-space:nowrap"><button class="cob-del" data-cob-edit="${r.id}" title="Editar este cobro (monto, UF, concepto, fechas, observaciones)">✎</button> <button class="cob-del" data-cob-del="${r.id}" title="Eliminar este cobro (ingresado por error o de prueba)">✕</button></td>` : ""}</tr>`).join("")
      || `<tr><td colspan="10" class="cp-vacio">Sin cobros con este filtro.</td></tr>`) + `</tbody>`;
@@ -11519,7 +11519,7 @@ $("cob-xlsx").onclick = () => {
   const L = cobVisibles(), wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id", "Franquicia", "Franquiciado", "Concepto", "Monto", "Vencimiento", "Días vencido", "Estado", "Fecha cartola", "Folio", "Regla factura", "Observaciones"],
     ...L.map(r => [r.id_pago, r.franquicia, r.franquiciado, r.concepto, +r.monto, fecha(r.vencimiento), r.dias_vencido || "", r.estado_cobro,
-                   r.no_bancario ? "N/A" : fecha(r.fecha_conciliacion), r.folio || "", r.regla_factura, r.observaciones || ""])]), "Cobros");
+                   r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion), r.folio || "", r.regla_factura, r.observaciones || ""])]), "Cobros");
   XLSX.writeFile(wb, `Cobros a franquiciados ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 };
 
@@ -13033,7 +13033,7 @@ function dibujarGrilla(){
 // valor de la base → valor para el campo del formulario
 function formValor(c, v){
   if (v === null || v === undefined) return "";
-  if (c.tipo === "fecha" || c.tipo === "fecha_na") { const s = String(v); if (/^n\/?a$/i.test(s)) return "N/A";
+  if (c.tipo === "fecha" || c.tipo === "fecha_na") { const s = String(v); if (/^n\/?a$/i.test(s)) return "N/A"; if (/^por conciliar$/i.test(s)) return "";
     const m = s.match(/^(\d{2})-(\d{2})-(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : s.slice(0, 10); }
   if (c.tipo === "monto") { const n = numTxt(v); return n === null ? String(v) : nf.format(Math.round(n * 100) / 100); }
   if (c.tipo === "pct") return mostrarValor(c, v);
@@ -13235,7 +13235,7 @@ function dibujarTrans(){
     h += `<h4 style="margin:10px 0 4px">${esc(TRANS_ORIG[o])} · ${L.length}</h4><div class="tabla-wrap"><table class="cp"><thead><tr><th>Id pago</th><th>${o === "OBRA" ? "Id ATR Obra" : "Id ATR Franquicia"}</th><th>Ítem</th><th>Fecha pago</th>
       <th class="n">Monto</th><th>Fecha conciliación</th><th>Factura venta</th><th>Vencimiento</th><th>Viene de</th></tr></thead><tbody>
       ${L.map(x => `<tr><td>${transCopiar(x.id_pago)}</td><td><small>${esc(o === "OBRA" ? x.obra : x.franquicia)}</small></td><td><small>${esc(x.item)}</small></td><td>${fecha(x.fecha_pago) || "—"}</td>
-        <td class="n">${$$(x.monto)}</td><td>${x.no_bancario ? "N/A" : fecha(x.fecha_conciliacion) || "—"}</td><td>${esc(x.factura_venta || "")}</td><td>${fecha(x.vencimiento) || ""}</td>
+        <td class="n">${$$(x.monto)}</td><td>${x.no_bancario ? (x.por_transferir ? "Por conciliar" : "N/A") : fecha(x.fecha_conciliacion) || "—"}</td><td>${esc(x.factura_venta || "")}</td><td>${fecha(x.vencimiento) || ""}</td>
         <td><small>${esc(x.origen_web)}</small>${x.observaciones ? `<br><small style="color:var(--gris)">${esc(String(x.observaciones).slice(0, 80))}</small>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
   }
   if (!P.length) h += `<p class="nota-g">${TRANS.pend.length ? "Sin resultados." : "✓ No hay pagos de la web pendientes de anotar en el Excel."}</p>`;
@@ -13253,9 +13253,9 @@ $("vista-trans").addEventListener("click", async e => {
   if (false) {
     const fila = x => x.origen === "OBRA"
       ? { "Id pago": x.id_pago, "Id ATR Obra (Centro de Costo)": x.obra, "Fecha Pago": fecha(x.fecha_pago), "Item Pago": x.item, "Monto en pesos": Number(x.monto), "Medio de Pago": x.medio || "",
-          "Fecha Conciliación": x.no_bancario ? "N/A" : fecha(x.fecha_conciliacion), "Banco": x.banco || "", "Factura Venta": x.factura_venta || "", "Observaciones Pagos": x.observaciones || "" }
+          "Fecha Conciliación": x.no_bancario ? (x.por_transferir ? "Por conciliar" : "N/A") : fecha(x.fecha_conciliacion), "Banco": x.banco || "", "Factura Venta": x.factura_venta || "", "Observaciones Pagos": x.observaciones || "" }
       : { "Id pago": x.id_pago, "Id ATR Franquicia": x.franquicia, "Fecha Pago": fecha(x.fecha_pago), "Item Pago": x.item, "Monto en pesos": Number(x.monto), "Medio de Pago": x.medio || "",
-          "Fecha Conciliación": x.no_bancario ? "N/A" : fecha(x.fecha_conciliacion), "Observaciones Pagos": x.observaciones || "", "N° Factura Venta": x.factura_venta || "",
+          "Fecha Conciliación": x.no_bancario ? (x.por_transferir ? "Por conciliar" : "N/A") : fecha(x.fecha_conciliacion), "Observaciones Pagos": x.observaciones || "", "N° Factura Venta": x.factura_venta || "",
           "Banco": x.banco || "", "Vencimiento": fecha(x.vencimiento) };
     const wb = XLSX.utils.book_new();
     for (const o of ["FRANQUICIA", "OBRA"]) { const L = TRANS.pend.filter(x => x.origen === o).map(fila); if (L.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L), o === "OBRA" ? "Pagos obras" : "Pagos franquiciados"); }
@@ -15577,7 +15577,7 @@ function elimHTML(){
       ${F.map(x => `<tr>${admin ? `<td><input type="checkbox" data-elsel="${x.pago_id}" ${ELIM.sel.has(x.pago_id) ? "checked" : ""}></td>` : ""}
         <td><small>${x.origen === "OBRA" ? "Obras" : "Franquiciados"}</small></td><td><b>${esc(x.id_pago)}</b>${x.fuente === "APP" ? `<br><small title="Se editó en la web">editado en web</small>` : ""}</td>
         <td>${elimDestino(x)}</td><td><small>${esc(x.item)}</small></td><td class="n">${$$(x.monto)}</td><td>${fecha(x.fecha_pago) || "—"}</td>
-        <td>${x.no_bancario ? "N/A" : fecha(x.fecha_conciliacion) || "<small>sin conciliar</small>"}</td>
+        <td>${x.no_bancario ? (x.por_transferir ? "Por conciliar" : "N/A") : fecha(x.fecha_conciliacion) || "<small>sin conciliar</small>"}</td>
         <td>${x.gemelo ? `<b>${esc(x.gemelo)}</b><br><small>${fecha(x.gemelo_fecha) || ""}${x.gemelo_conciliacion ? " · conc. " + fecha(x.gemelo_conciliacion) : x.gemelo_no_bancario ? " · N/A" : ""}</small>` : "—"}</td>
         <td><small>${elimVinc(x.vinculos) || "—"}</small></td>
         <td class="el-sug ${x.gemelo && x.n_comparten_gemelo <= 1 ? "dup" : "rev"}">${esc(x.sugerencia)}</td></tr>`).join("")}</tbody></table></div></div>`;
@@ -16283,6 +16283,7 @@ const FECHA_MIN = 2000, fechaMax = () => new Date().getFullYear() + 30;
 function fechaNorm(t, admiteNA){
   t = String(t ?? "").trim(); if (!t) return "";
   if (admiteNA && /^n\/?a$/i.test(t)) return "N/A";
+  if (admiteNA && /^por conciliar$/i.test(t)) return "";
   let d, m, a, x;
   if ((x = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [a, m, d] = [+x[1], +x[2], +x[3]];
   else if ((x = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/))) [d, m, a] = [+x[1], +x[2], x[3].length === 2 ? 2000 + +x[3] : +x[3]];
