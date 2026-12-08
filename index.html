@@ -107,6 +107,12 @@
   .ocom-u{font-size:12.5px;line-height:1.35}.ocom-hist{max-height:45vh;overflow:auto;margin-top:10px;border-top:1px solid var(--linea)}.ocom-it{padding:8px 0;border-bottom:1px solid #f4e9e3;font-size:13px}.ocom-it small{color:var(--gris)}
   .btn-editar{margin-left:18px}
   input.rut-mala{border-color:#c0392b!important;background:#fdecea!important}
+  .rmat-chart{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .rmat-row{display:grid;grid-template-columns:minmax(140px,240px) 1fr 70px;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.rmat-row:hover{background:#fdf7f4}
+  .rmat-lab{font-size:13px}.rmat-lab small{color:var(--gris)}.rmat-v{text-align:right;font-size:13px}
+  .rmat-bar{position:relative;height:16px;background:#f3e7df;border-radius:8px;overflow:hidden}.rmat-bar i{position:absolute;top:0;bottom:0;left:0}
+  .rmat-bar i.rng{background:#f3c9b0}.rmat-bar i.val{background:#be5014;opacity:.85;height:6px;top:5px;border-radius:3px}
+  @media print{#vista-rmat .sf-ctrl,#vista-rmat .cp-head .acciones{display:none!important}}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -1537,6 +1543,7 @@
       <button data-rep="sf" data-area="operaciones" data-solo-supabase="1">Situación financiera de franquicias<small>Deudas, obras, transferido y por qué falta</small></button>
       <button data-rep="eo" data-area="operaciones" data-solo-supabase="1">Estado de obras<small>Estado automático · qué falta para avanzar</small></button>
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1">Panorama gerencial<small>Red, obras y finanzas</small></button>
+      <button data-rep="rmat" data-area="operaciones" data-solo-supabase="1">Materiales por tipo de obra<small>% del contrato en materiales · obras terminadas</small></button>
       <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
       <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Aquí Club · indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
@@ -2044,6 +2051,13 @@
      </section>
 
 
+     <section id="vista-rmat" class="oculto">
+      <button class="volver oculto" data-volver="1">← Volver</button>
+      <div class="cp-head"><div><h1>Materiales por tipo de obra</h1><p>Cuánto del contrato (con IVA) se va en <b>materiales</b> según el tipo de obra, en obras <b>cerradas o con acta de recepción</b> (avance 100%).
+        Materiales = pagos a proveedores de la obra (conciliados o N/A). Úsalo para presupuestar y detectar obras fuera de rango.</p></div>
+        <div class="acciones"><button class="btn sec" id="rmat-xlsx">Descargar Excel</button><button class="btn sec" id="rmat-act">Actualizar</button><button class="btn" id="rmat-print">Imprimir</button></div></div>
+      <div id="rmat-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
      <section id="vista-rft" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head"><div><h1 id="rft-titulo">Registro de facturas</h1><p>Registro simple de cada tipo de factura de ATR: número, fecha, a quién, montos y estado. Mismo origen que el Mapa de facturación.</p></div>
@@ -2802,7 +2816,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2823,6 +2837,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
+  if (rep === "rmat") cargarRmat();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -8918,6 +8933,87 @@ async function cargarOnb(forzar){
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
 }
+/* ---------- v107 · Reportes › Materiales por tipo de obra (sobre v_rep_fin_obra + v_ing_obras + v_obra_estado) ---------- */
+const RMAT = { d: null, grupo: "tipo", alc: "term", fr: "", anio: "", abierto: "" };
+const rmN = v => Number(v) || 0, rmP = (a, b) => b ? a / b : null, rmPc = v => v == null ? "—" : pct(100 * v, 1);
+async function cargarRmat(forzar){
+  if (RMAT.d && !forzar) return dibujarRmat();
+  $("rmat-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const [f, o, e] = await Promise.all([todo(() => db.from("v_rep_fin_obra").select("*")), todo(() => db.from("v_ing_obras").select("codigo_atr,tipo_remodelacion,canal,fecha_inicio,fecha_termino,codigo_umb")),
+    todo(() => db.from("v_obra_estado").select("obra,estado_calc,avance_pct"))]);
+  if (f.error) { $("rmat-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(f.error.message) ? "Falta ejecutar 95_reporte_financiero.sql en Supabase." : esc(f.error.message)}</div>`; return; }
+  const O = new Map((o.data || []).map(x => [x.codigo_atr, x])), E = new Map((e.data || []).map(x => [x.obra, x]));
+  const dias = (a, b) => { const A = sfIso(a), B = sfIso(b); return A && B ? Math.round((new Date(B) - new Date(A)) / 864e5) : null; };
+  RMAT.d = (f.data || []).map(r => { const x = O.get(r.obra) || {}, es = E.get(r.obra) || {}, ct = rmN(r.contrato_total);
+    return { ...r, tipo: (x.tipo_remodelacion || "Sin tipo").trim(), canal: x.canal || "Sin canal", est: es.estado_calc || r.estado, av: es.avance_pct,
+      term: es.estado_calc === "Cerrada" || rmN(es.avance_pct) >= 1, hab: /-000$/.test(x.codigo_umb || r.centro_costo || ""),
+      mat: Math.abs(rmN(r.proveedores)), pm: rmP(Math.abs(rmN(r.proveedores)), ct), paqc: rmP(Math.abs(rmN(r.compras_aquiclub)), ct), proy: rmP(Math.abs(rmN(r.royalty)), ct), ptr: rmP(Math.abs(rmN(r.transferencias)), ct),
+      pcli: rmP(rmN(r.ingresos_cliente), ct), dur: dias(x.fecha_inicio, x.fecha_termino), anio: String(r.fecha_contrato || "").slice(0, 4) }; })
+    .filter(r => !r.hab && rmN(r.contrato_total) > 0);
+  dibujarRmat();
+}
+function rmatStats(L){
+  const v = L.map(r => r.pm).filter(x => x != null).sort((a, b) => a - b), q = k => v.length ? v[Math.min(v.length - 1, Math.max(0, Math.round(k * (v.length - 1))))] : null;
+  const prom = k => { const X = L.map(r => r[k]).filter(x => x != null); return X.length ? X.reduce((a, b) => a + b, 0) / X.length : null; };
+  const ct = sumar(L, r => r.contrato_total), mat = sumar(L, r => r.mat), D = L.map(r => r.dur).filter(x => x != null && x >= 0);
+  return { n: L.length, ct, mat, prom: prom("pm"), pond: rmP(mat, ct), med: q(.5), p25: q(.25), p75: q(.75), min: v[0] ?? null, max: v[v.length - 1] ?? null,
+    ticket: L.length ? ct / L.length : 0, aqc: prom("paqc"), roy: prom("proy"), tr: prom("ptr"), cli: prom("pcli"), dur: D.length ? D.reduce((a, b) => a + b, 0) / D.length : null,
+    sinMat: L.filter(r => !r.mat).length };
+}
+function dibujarRmat(){
+  const T = RMAT.d || [], frs = [...new Map(T.map(r => [r.franquicia, r.franquiciado])).entries()].sort(), anios = [...new Set(T.map(r => r.anio).filter(Boolean))].sort().reverse();
+  const L = T.filter(r => (RMAT.alc === "todas" || r.term) && (!RMAT.fr || r.franquicia === RMAT.fr) && (!RMAT.anio || r.anio === RMAT.anio));
+  const gk = RMAT.grupo === "canal" ? "canal" : RMAT.grupo === "fr" ? "franquicia" : "tipo";
+  const G = new Map(); L.forEach(r => { const k = r[gk] || "—"; if (!G.has(k)) G.set(k, []); G.get(k).push(r); });
+  const S = rmatStats(L), filas = [...G.entries()].map(([k, R]) => [k, R, rmatStats(R)]).sort((a, b) => (b[2].pond ?? -1) - (a[2].pond ?? -1));
+  const maxP = Math.max(.01, ...filas.map(f => f[2].max || 0));
+  const K = (t, v, sub, cls = "") => `<div class="sf-kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  const ext = L.filter(r => r.pm != null && (r.pm > .6 || r.mat === 0)).sort((a, b) => b.pm - a.pm);
+  let h = `<div class="rf-top sf-ctrl">
+      <label>Agrupar por<select id="rmat-g"><option value="tipo" ${RMAT.grupo === "tipo" ? "selected" : ""}>Tipo de remodelación</option><option value="canal" ${RMAT.grupo === "canal" ? "selected" : ""}>Canal del cliente</option><option value="fr" ${RMAT.grupo === "fr" ? "selected" : ""}>Franquicia</option></select></label>
+      <label>Obras<select id="rmat-alc"><option value="term" ${RMAT.alc === "term" ? "selected" : ""}>Cerradas o con acta (avance 100%)</option><option value="todas" ${RMAT.alc === "todas" ? "selected" : ""}>Todas (incluye en ejecución)</option></select></label>
+      <label>Franquicia<select id="rmat-fr"><option value="">Todas</option>${frs.map(([c, n]) => `<option value="${esc(c)}" ${RMAT.fr === c ? "selected" : ""}>${esc(c)} · ${esc(n || "")}</option>`).join("")}</select></label>
+      <label>Año contrato<select id="rmat-anio"><option value="">Todos</option>${anios.map(a => `<option ${RMAT.anio === a ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
+    <div class="sf-kpis">
+      ${K("Obras analizadas", S.n, `${RMAT.alc === "term" ? "cerradas o con acta" : "todas"} · contratos ${$$(S.ct)}`)}
+      ${K("% materiales (ponderado)", rmPc(S.pond), `${$$(S.mat)} en materiales sobre ${$$(S.ct)} de contratos`, "al")}
+      ${K("% materiales por obra", rmPc(S.med), `mediana · promedio ${rmPc(S.prom)} · rango típico ${rmPc(S.p25)} – ${rmPc(S.p75)}`)}
+      ${K("Ticket promedio", $$(S.ticket), "contrato con IVA por obra")}
+      ${K("Transferido al franquiciado", rmPc(S.tr), "promedio por obra, del contrato")}
+      ${K("Royalty", rmPc(S.roy), "promedio por obra, del contrato")}
+      ${K("Compras Aquí Club", rmPc(S.aqc), "promedio por obra, del contrato")}
+      ${K("Duración promedio", S.dur == null ? "—" : Math.round(S.dur) + " días", "de inicio a término de obra")}
+      ${K("Obras fuera de rango", ext.length, `más de 60% en materiales o sin materiales registrados`, ext.length ? "rojo" : "")}
+    </div>
+    <h3 class="cz-h">% del contrato en materiales por ${RMAT.grupo === "canal" ? "canal" : RMAT.grupo === "fr" ? "franquicia" : "tipo de obra"}</h3>
+    <div class="rmat-chart">${filas.map(([k, R, st]) => `<div class="rmat-row" data-rmk="${esc(k)}" title="Clic para ver las obras"><div class="rmat-lab">${esc(k)} <small>${st.n} obra${st.n === 1 ? "" : "s"}</small></div>
+      <div class="rmat-bar"><i class="rng" style="left:${100 * (st.p25 || 0) / maxP}%;width:${100 * Math.max(0, (st.p75 || 0) - (st.p25 || 0)) / maxP}%"></i><i class="val" style="width:${100 * (st.pond || 0) / maxP}%"></i></div>
+      <div class="rmat-v"><b>${rmPc(st.pond)}</b></div></div>`).join("") || `<p class="nota-g">Sin obras con estos filtros.</p>`}
+      <p class="nota-g" style="margin:6px 0 0">Barra = % ponderado (materiales / contratos del grupo) · franja clara = rango típico entre el 25% y el 75% de las obras.</p></div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>${RMAT.grupo === "canal" ? "Canal" : RMAT.grupo === "fr" ? "Franquicia" : "Tipo de obra"}</th><th class="n">Obras</th><th class="n">Ticket promedio</th>
+      <th class="n">% materiales ponderado</th><th class="n">Mediana</th><th class="n">Mín – máx</th><th class="n">% Aquí Club</th><th class="n">% royalty</th><th class="n">% transferido</th><th class="n">Duración</th><th class="n">Sin materiales</th></tr></thead><tbody>
+      ${filas.map(([k, R, st]) => `<tr class="fila" data-rmk="${esc(k)}"><td><b>${esc(k)}</b></td><td class="n">${st.n}</td><td class="n">${$$(st.ticket)}</td><td class="n"><b>${rmPc(st.pond)}</b></td><td class="n">${rmPc(st.med)}</td>
+        <td class="n">${rmPc(st.min)} – ${rmPc(st.max)}</td><td class="n">${rmPc(st.aqc)}</td><td class="n">${rmPc(st.roy)}</td><td class="n">${rmPc(st.tr)}</td><td class="n">${st.dur == null ? "—" : Math.round(st.dur) + " d"}</td><td class="n">${st.sinMat || "—"}</td></tr>
+        ${RMAT.abierto === k ? `<tr><td colspan="11" style="background:#fbf4f0"><table class="cp"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato</th><th class="n">Materiales</th><th class="n">% materiales</th><th class="n">Compras Aquí Club</th><th class="n">Transferido</th></tr></thead><tbody>
+          ${R.slice().sort((a, b) => (b.pm ?? 0) - (a.pm ?? 0)).map(r => `<tr><td>${obraLink(r.obra)}<br><small>${esc(r.cliente || "")} · ${esc(r.franquicia)}</small></td><td><small>${esc(r.est || "")}</small></td>
+            <td class="n">${$$(r.contrato_total)}</td><td class="n">${$$(r.mat)}</td><td class="n"><b style="${r.pm > .6 || !r.mat ? "color:#a1281f" : ""}">${rmPc(r.pm)}</b></td><td class="n">${$$(r.compras_aquiclub)}</td><td class="n">${$$(r.transferencias)}</td></tr>`).join("")}</tbody></table></td></tr>` : ""}`).join("")}
+      </tbody><tfoot><tr><td>Total</td><td class="n">${S.n}</td><td class="n">${$$(S.ticket)}</td><td class="n"><b>${rmPc(S.pond)}</b></td><td class="n">${rmPc(S.med)}</td><td class="n">${rmPc(S.min)} – ${rmPc(S.max)}</td><td class="n">${rmPc(S.aqc)}</td><td class="n">${rmPc(S.roy)}</td><td class="n">${rmPc(S.tr)}</td><td class="n">${S.dur == null ? "—" : Math.round(S.dur) + " d"}</td><td class="n">${S.sinMat || "—"}</td></tr></tfoot></table></div>
+    ${ext.length ? `<h3 class="cz-h">Obras fuera de rango (revisar)</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Obra</th><th>Tipo</th><th class="n">Contrato</th><th class="n">Materiales</th><th class="n">%</th><th>Posible causa</th></tr></thead><tbody>
+      ${ext.map(r => `<tr><td>${obraLink(r.obra)}<br><small>${esc(r.cliente || "")} · ${esc(r.franquicia)}</small></td><td>${esc(r.tipo)}</td><td class="n">${$$(r.contrato_total)}</td><td class="n">${$$(r.mat)}</td><td class="n"><b style="color:#a1281f">${rmPc(r.pm)}</b></td>
+        <td><small>${!r.mat ? "Sin pagos a proveedores registrados: materiales pagados por fuera o falta registrarlos" : "Materiales sobre 60% del contrato: revisar costos, adicionales o monto del contrato"}</small></td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="nota-g">Porcentajes sobre el contrato con IVA. Materiales = pagos a proveedores de la obra (conciliados o N/A). No incluye habilitaciones de tienda ni obras sin monto de contrato. El tipo de obra sale de Ingreso de datos › Obras (Tipo de remodelación).</p>`;
+  $("rmat-cuerpo").innerHTML = h;
+}
+$("vista-rmat").addEventListener("change", e => { const m = { "rmat-g": "grupo", "rmat-alc": "alc", "rmat-fr": "fr", "rmat-anio": "anio" }[e.target.id]; if (m) { RMAT[m] = e.target.value; RMAT.abierto = ""; dibujarRmat(); } });
+$("vista-rmat").addEventListener("click", e => {
+  const r = e.target.closest("[data-rmk]"); if (r && !e.target.closest("a")) { RMAT.abierto = RMAT.abierto === r.dataset.rmk ? "" : r.dataset.rmk; return dibujarRmat(); }
+  if (e.target.id === "rmat-act") return cargarRmat(true);
+  if (e.target.id === "rmat-print") { window.print(); return; }
+  if (e.target.id === "rmat-xlsx") { const L = (RMAT.d || []).filter(r => (RMAT.alc === "todas" || r.term) && (!RMAT.fr || r.franquicia === RMAT.fr) && (!RMAT.anio || r.anio === RMAT.anio)), wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Obra", "Cliente", "Franquicia", "Tipo de obra", "Canal", "Estado", "Contrato c/IVA", "Materiales", "% materiales", "Compras Aquí Club", "% Aquí Club", "Royalty", "% royalty", "Transferido", "% transferido", "Duración (días)"],
+      ...L.map(r => [r.obra, r.cliente, r.franquicia, r.tipo, r.canal, r.est, rmN(r.contrato_total), r.mat, r.pm ?? "", rmN(r.compras_aquiclub), r.paqc ?? "", rmN(r.royalty), r.proy ?? "", rmN(r.transferencias), r.ptr ?? "", r.dur ?? ""])]), "Obras");
+    XLSX.writeFile(wb, `Materiales por tipo de obra ${hoyISO()}.xlsx`); }
+});
 /* ---------- v105 · Control Facturación › Registro por tipo de factura (sobre v_cfx_facturas) ---------- */
 const RFT = { filas: null, tipo: "pt" }, RFT_TIPOS = [["pt", "Plataforma tecnológica"], ["min", "Mínimo trimestral"], ["canon", "Canon de entrada"], ["arr", "Arriendo"], ["roy", "Royalty"], ["aqc", "Aquí Club"], ["cli", "Clientes de obras"], ["mat", "Materiales"], ["otros", "Otros"]];
 function rftTipo(r){
