@@ -11221,7 +11221,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 111;
+const VERSION_PAGINA = 112;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14565,6 +14565,12 @@ function porcArea(){
   $("porc-area").innerHTML = [["OBRA", "Obras"], ["FRANQUICIA", "Franquiciados"], ["RESUMEN", "Resumen"]]
     .map(([k, t]) => `<button class="chip ${PORC.mod === k ? "activo" : ""}" data-porcarea="${k}">${t}</button>`).join("");
 }
+// v112: por conciliar vía función (permisos revisados una vez); si la base aún no la tiene, lee la vista como antes
+async function porcCargarPendientes(origen){
+  const r = await todo(() => db.rpc("conc_por_conciliar", { p_origen: origen }).order("fecha_pago").order("id_pago"));
+  if (!r.error || !/conc_por_conciliar|schema cache|does not exist|Could not find/i.test(r.error.message)) return r;
+  return todo(() => db.from("v_por_conciliar").select("*").eq("origen", origen).order("fecha_pago").order("id_pago"));
+}
 async function cargarPorc(mod){
   if (mod === "RESUMEN") { PORC.mod = "RESUMEN"; porcArea(); return cargarConcResumen(); }
   PORC.mod = mod === "FRANQUICIA" ? "FRANQUICIA" : "OBRA"; PORC.sel.clear(); PORC.ccSel.clear(); PORC.fBanco = PORC.fItem = PORC.fSigno = "";
@@ -14574,12 +14580,15 @@ async function cargarPorc(mod){
   const vista = PORC.mod === "OBRA" ? "v_ing_pagos_obra" : "v_ing_pagos_franquicia";
   const cols = "id,id_pago,franquicia,fecha_pago,item,monto,medio,fecha_conciliacion,banco,referencia_banco,observaciones" + (PORC.mod === "OBRA" ? ",obra,cliente" : ",franquiciado");
   const [r, c, cc] = await Promise.all([
-    todo(() => db.from("v_por_conciliar").select("*").eq("origen", PORC.mod).order("fecha_pago").order("id_pago")),
+    porcCargarPendientes(PORC.mod),
     todo(() => db.from(vista).select(cols).not("fecha_conciliacion", "is", null).order("id")),
     db.rpc("conc_cont_pendientes", { p_origen: PORC.mod })]);
   if (PORC.mod !== (mod === "FRANQUICIA" ? "FRANQUICIA" : "OBRA")) return;          // se cambió de área mientras cargaba
   PORC.ccOk = !cc.error; PORC.cc = cc.error ? [] : (cc.data || []);
-  if (r.error) { $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(r.error.message) ? "Falta ejecutar 65_por_conciliar_excepcionales.sql en Supabase." : esc(r.error.message)}</div>`; return; }
+  if (r.error || c.error) {
+    const det = [[r, "Por conciliar (conc_por_conciliar)"], [c, `Conciliados (${vista})`], [cc, "Fecha de Contabilidad (conc_cont_pendientes)"]]
+      .filter(([x]) => x.error).map(([x, t]) => `<li><b>${t}</b>: ${esc(x.error.message)}</li>`).join("");
+    $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">No se pudo cargar:<ul>${det}</ul>${r.error && /does not exist|schema cache/i.test(r.error.message) ? "Falta ejecutar 65_por_conciliar_excepcionales.sql en Supabase." : ""}</div>`; return; }
   PORC.filas = r.data || [];
   PORC.conc = c.error ? [] : (c.data || []).map(x => ({ ...x, fc: czISO(x.fecha_conciliacion), banco: x.banco || "Banco no indicado" }));
   dibujarPorc();
@@ -14597,7 +14606,7 @@ async function cargarConcResumen(forzar){
   const [o, f, m] = await Promise.all([todo(() => db.from("v_ing_pagos_obra").select(cols).not("fecha_conciliacion", "is", null)),
     todo(() => db.from("v_ing_pagos_franquicia").select(cols).not("fecha_conciliacion", "is", null)),
     todo(() => db.from("v_ing_movimientos").select("*"))]);
-  const err = [o, f].find(r => r.error); if (err) { $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(err.error.message)}</div>`; return; }
+  if (o.error || f.error) { $("porc-cuerpo").innerHTML = `<div class="cf-aviso rojo">No se pudo cargar:<ul>${[[o, "Pagos obras (v_ing_pagos_obra)"], [f, "Pagos franquiciados (v_ing_pagos_franquicia)"]].filter(([x]) => x.error).map(([x, t]) => `<li><b>${t}</b>: ${esc(x.error.message)}</li>`).join("")}</ul></div>`; return; }
   const n = L => (L || []).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha_conciliacion) })).filter(x => x.f);
   const sinId = (m.error ? [] : (m.data || [])).filter(x => !x.id_pago).map(x => ({ b: x.banco || "Banco no indicado", m: Number(x.monto) || 0, f: czISO(x.fecha) || String(x.fecha || "").slice(0, 10) }));
   CRES.d = { ob: n(o.data), fr: n(f.data), si: sinId, siErr: !!m.error };
