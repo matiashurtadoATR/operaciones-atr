@@ -113,6 +113,12 @@
   .rmat-bar{position:relative;height:16px;background:#f3e7df;border-radius:8px;overflow:hidden}.rmat-bar i{position:absolute;top:0;bottom:0;left:0}
   .rmat-bar i.rng{background:#f3c9b0}.rmat-bar i.val{background:#be5014;opacity:.85;height:6px;top:5px;border-radius:3px}
   @media print{#vista-rmat .sf-ctrl,#vista-rmat .cp-head .acciones{display:none!important}}
+  .erq-sup details{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 14px;margin-bottom:14px}.erq-sup summary{cursor:pointer}
+  .erq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 14px;margin-top:10px}.erq-grid label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#5c4d45}
+  .erq-in,.erq-p{padding:4px 6px;border:1px solid #d9c3b5;border-radius:6px;font:inherit;font-size:13px;text-align:right}select.erq-in{text-align:left}
+  .erq-caja{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;line-height:1.6}
+  .erq-t tr.erq-sub td{font-weight:700;background:#faf4f1}.erq-t tr.erq-tot td{font-weight:800;background:#f3e7df}
+  @media print{#vista-erq .erq-sup details:not([open]){display:none}#vista-erq .cp-head .acciones{display:none!important}}
   .porc-area{margin:0 0 12px}.porc-area .chip{font-size:14px;padding:7px 16px}
   .cres-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.cres-caja{margin-bottom:14px}
   .cz-h{font-size:14px;color:var(--cafe);margin:6px 0 8px;text-transform:uppercase;letter-spacing:.03em}
@@ -1546,6 +1552,7 @@
       <button data-rep="rmat" data-area="operaciones" data-solo-supabase="1">Materiales por tipo de obra<small>% del contrato en materiales · obras terminadas</small></button>
       <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
+      <button data-rep="erq" data-area="operaciones" data-solo-supabase="1">Aquí Club como empresa<small>Estado de resultados · capacidad · EBITDA objetivo · proyección</small></button>
       <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Aquí Club · indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
       <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobros por franquicia · facturados y pendientes</small></button>
       <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero España<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
@@ -2051,6 +2058,13 @@
      </section>
 
 
+     <section id="vista-erq" class="oculto">
+      <button class="volver oculto" data-volver="1">← Volver</button>
+      <div class="cp-head"><div><h1>Aquí Club como empresa</h1><p>Aquí Club como si fuera una empresa independiente: <b>1)</b> estado de resultados, <b>2)</b> cuánto puede administrar con la dedicación actual,
+        <b>3)</b> cuánto con el 100% del tiempo del personal, <b>4)</b> cuánto vender para un EBITDA objetivo y <b>5)</b> proyección a los años que elijas. Los datos reales salen de las OC; los supuestos los ajustas tú.</p></div>
+        <div class="acciones"><button class="btn sec" id="erq-xlsx">Descargar Excel</button><button class="btn sec" id="erq-act">Actualizar</button><button class="btn" id="erq-print">Imprimir</button></div></div>
+      <div id="erq-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
      <section id="vista-rmat" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head"><div><h1>Materiales por tipo de obra</h1><p>Cuánto del contrato (con IVA) se va en <b>materiales</b> según el tipo de obra, en obras <b>cerradas o con acta de recepción</b> (avance 100%).
@@ -2816,7 +2830,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2838,6 +2852,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
   if (rep === "rmat") cargarRmat();
+  if (rep === "erq") cargarErq();
   if (rep === "config") dibujarConfig();
   if (rep === "sol") { SOL.ambito = ["obras", "franq", "vb"].includes(mod) ? mod : (SOL.ambito || "franq"); cargarSolicitudes(); }
   if (rep === "reg") cargarRegistro();
@@ -8933,6 +8948,156 @@ async function cargarOnb(forzar){
   $("onb-falta").innerHTML = `<option value="">Cualquiera</option>` + req.map(x => `<option>${esc(x)}</option>`).join("");
   dibujarOnb();
 }
+/* ---------- v108 · Reportes › Aquí Club como empresa: estado de resultados, capacidad, EBITDA objetivo y proyección ---------- */
+const ERQ_DEF = { comision: 20, espana: 25, rebate: 0, iva_neto: true, otros_mes: 0, impuesto: 27, jornada: 42, util_actual: 100, h_oc: 0, ebitda_obj: 30,
+  periodo: "12m", crec: 20, anios: 5, pers: [
+    { n: "Felipe Morales", c: 1579440, h: 5, full: true }, { n: "Matías Hurtado", c: 1685744, h: 1, full: true }, { n: "Andrea Ruiz", c: 4325947, h: 2, full: false },
+    { n: "Andrea Valenzuela", c: 1461214, h: 1.5, full: false }, { n: "Claudia Adasme", c: 2671567, h: 1, full: false }] };
+const ERQ = { d: null, s: null };
+function erqCargarSup(){ try { const x = JSON.parse(localStorage.getItem("erq_sup_v1") || "null"); if (x) return { ...ERQ_DEF, ...x, pers: x.pers || ERQ_DEF.pers }; } catch (_) {} return JSON.parse(JSON.stringify(ERQ_DEF)); }
+function erqGuardarSup(){ try { localStorage.setItem("erq_sup_v1", JSON.stringify(ERQ.s)); } catch (_) {} }
+async function cargarErq(forzar){
+  ERQ.s = ERQ.s || erqCargarSup();
+  if (ERQ.d && !forzar) return dibujarErq();
+  $("erq-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const [oc, ob, fin, pg] = await Promise.all([todo(() => db.from("v_ing_oc").select("id,estado,fecha_oc,monto_neto,descuento_neto,destino,franquicia")),
+    todo(() => db.from("v_ing_obras").select("codigo_atr,tipo_remodelacion")), todo(() => db.from("v_rep_fin_obra").select("obra,contrato_total,estado")),
+    todo(() => db.from("v_ing_pagos_obra").select("item,monto,fecha_pago,fecha_conciliacion").ilike("item", "%aqu%club%"))]);
+  if (oc.error) { $("erq-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(oc.error.message)}</div>`; return; }
+  const T = new Map((ob.data || []).map(x => [x.codigo_atr, (x.tipo_remodelacion || "Sin tipo").trim()]));
+  const C = new Map(((fin.data || [])).map(x => [x.obra, Number(x.contrato_total) || 0]));
+  const L = (oc.data || []).filter(x => x.estado !== "Anulada").map(x => ({ f: sfIso(x.fecha_oc), desc: Math.abs(Number(x.descuento_neto) || 0), neto: Number(x.monto_neto) || 0,
+    obra: x.destino, tipo: T.get(x.destino) || (C.has(x.destino) ? "Sin tipo" : "Otros (tienda/franquicia)") })).filter(x => x.f);
+  ERQ.d = { oc: L, contratos: C, cobrado: sumar((pg.data || []), x => Math.abs(Number(x.monto) || 0)) };
+  dibujarErq();
+}
+function erqCalc(){
+  const S = ERQ.s, D = ERQ.d, hoy = hoyISO(), desde12 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const all = D.oc, ini = all.length ? all.map(x => x.f).sort()[0] : hoy;
+  const L = S.periodo === "12m" ? all.filter(x => x.f >= desde12) : S.periodo === "todo" ? all : all.filter(x => x.f.startsWith(S.periodo));
+  const meses = S.periodo === "12m" ? Math.max(1, Math.min(12, (new Date(hoy) - new Date(ini)) / (30.44 * 864e5))) : S.periodo === "todo" ? Math.max(1, (new Date(hoy) - new Date(ini)) / (30.44 * 864e5))
+    : (S.periodo === hoy.slice(0, 4) ? Math.max(1, new Date(hoy).getMonth() + new Date(hoy).getDate() / 31) : 12);
+  const anual = 12 / meses;                                   // para llevar el período a 12 meses
+  const desc = sumar(L, x => x.desc) * anual, compras = sumar(L, x => x.neto) * anual, nOC = L.length * anual;
+  const obras = new Set(L.filter(x => D.contratos.has(x.obra)).map(x => x.obra)), nObras = obras.size * anual;
+  const sem = 52 / 12, hMesFull = S.jornada * sem;
+  const P = S.pers.map(p => ({ ...p, hMes: (Number(p.h) || 0) * sem, costoMes: (Number(p.c) || 0) * (Number(p.h) || 0) / S.jornada, cHora: (Number(p.c) || 0) / hMesFull }));
+  const hMes = sumar(P, p => p.hMes), rrhhAnual = 12 * sumar(P, p => p.costoMes), cHoraProm = hMes ? sumar(P, p => p.costoMes) / hMes : 0;
+  const er = m => { const ingreso = desc * S.comision / 100 * m, costo = ingreso * S.espana / 100, rebate = compras * S.rebate / 100 * m, rrhh = rrhhAnual, otros = 12 * S.otros_mes;
+    const bruta = ingreso - costo + rebate, ebitda = bruta - rrhh - otros, imp = Math.max(0, ebitda) * S.impuesto / 100;
+    return { ingreso, costo, rebate, bruta, rrhh, otros, ebitda, imp, neta: ebitda - imp, margen: ingreso + rebate ? ebitda / (ingreso + rebate) : null }; };
+  const base = er(1);
+  // capacidad: horas por OC (real = horas dedicadas × utilización / OC al mes; o la que indiques)
+  const ocMes = nOC / 12, hOcReal = ocMes ? hMes * (S.util_actual / 100) / ocMes : 0, hOc = Number(S.h_oc) > 0 ? Number(S.h_oc) : hOcReal;
+  const ingPorOC = nOC ? (base.ingreso + base.rebate) / nOC : 0, descPorOC = nOC ? desc / nOC : 0;
+  const capOCmes = hOc ? hMes / hOc : 0, capVentas = capOCmes * 12 * ingPorOC;
+  const hFull = sumar(P.filter(p => p.full), p => hMesFull), costoFull = 12 * sumar(P.filter(p => p.full), p => Number(p.c) || 0);
+  const capOCfull = hOc ? hFull / hOc : 0, capVentasFull = capOCfull * 12 * ingPorOC;
+  // EBITDA objetivo: costo variable (España) + personal proporcional a las horas (costo hora promedio × h/OC) + fijos (otros)
+  const mVar = 1 - S.espana / 100 * (base.ingreso / Math.max(1, base.ingreso + base.rebate)), cPersOC = hOc * (cHoraProm || 0), margenOC = ingPorOC ? (ingPorOC * mVar - cPersOC) / ingPorOC : 0;
+  const obj = S.ebitda_obj / 100, fijo = 12 * S.otros_mes;
+  const ingObj = margenOC - obj > 0 ? fijo / (margenOC - obj) : null;   // con personal proporcional
+  const ingObjEqFijo = (mVar - obj) > 0 ? (rrhhAnual + fijo) / (mVar - obj) : null;   // con el equipo actual (costo fijo)
+  const ocPorObra = nObras ? nOC / nObras : 0, descPorObra = nObras ? sumar(L.filter(x => D.contratos.has(x.obra)), x => x.desc) * anual / nObras : 0;
+  // mezcla por tipo de obra
+  const porTipo = new Map(); L.forEach(x => { const t = x.tipo, g = porTipo.get(t) || { t, desc: 0, oc: 0, obras: new Set() }; g.desc += x.desc; g.oc++; if (D.contratos.has(x.obra)) g.obras.add(x.obra); porTipo.set(t, g); });
+  const mix = [...porTipo.values()].map(g => ({ t: g.t, part: desc ? g.desc * anual / desc : 0, obras: g.obras.size, descObra: g.obras.size ? g.desc / g.obras.size : 0,
+    pctContrato: (() => { const ct = sumar([...g.obras], o => D.contratos.get(o) || 0); return ct ? g.desc / ct : null; })() })).sort((a, b) => b.part - a.part);
+  return { S, L, meses, anual, desc, compras, nOC, nObras, P, hMes, rrhhAnual, cHoraProm, base, hOcReal, hOc, ingPorOC, descPorOC, capOCmes, capVentas, hFull, costoFull, capOCfull, capVentasFull,
+    margenOC, ingObj, ingObjEqFijo, ocPorObra, descPorObra, mix, er, mVar, fijo, cPersOC };
+}
+function dibujarErq(){
+  const R = erqCalc(), S = R.S, b = R.base, M = $$, P2 = v => v == null || !isFinite(v) ? "—" : pct(100 * v, 1);
+  const n0 = v => Math.round(v).toLocaleString("es-CL"), inp = (k, v, w = 70, st = "") => `<input class="erq-in" data-k="${k}" value="${v}" style="width:${w}px;${st}">`;
+  const anios = [...new Set(R.S && ERQ.d.oc.map(x => x.f.slice(0, 4)))].sort().reverse();
+  const fila = (t, v, cls = "", nota = "") => `<tr class="${cls}"><td>${t}</td><td class="n">${M(v)}</td><td class="n">${P2(b.ingreso + b.rebate ? v / (b.ingreso + b.rebate) : null)}</td><td><small>${nota}</small></td></tr>`;
+  // proyección
+  const proy = []; let ing0 = b.ingreso + b.rebate;
+  for (let y = 1; y <= S.anios; y++) { const f = Math.pow(1 + S.crec / 100, y), ingreso = b.ingreso * f, rebate = b.rebate * f, costo = ingreso * S.espana / 100, oc = R.nOC * f;
+    const hNec = oc / 12 * R.hOc, rrhh = Math.max(R.rrhhAnual, 12 * hNec * R.cHoraProm), otros = R.fijo, ebitda = ingreso + rebate - costo - rrhh - otros, imp = Math.max(0, ebitda) * S.impuesto / 100;
+    proy.push({ y, ingreso, rebate, costo, rrhh, otros, ebitda, neta: ebitda - imp, margen: (ingreso + rebate) ? ebitda / (ingreso + rebate) : null, oc, obras: R.nObras * f, hNec, sobre: hNec > R.hMes }); }
+  const tiposObj = R.ingObj ? R.mix.filter(m => m.obras).map(m => { const ingT = R.ingObj * m.part, descT = ingT / (S.comision / 100); return { ...m, obrasNec: m.descObra ? descT / m.descObra : null }; }) : [];
+  $("erq-cuerpo").innerHTML = `
+  <div class="erq-sup sf-ctrl"><details open><summary><b>Supuestos</b> (todos editables · se guardan en este computador)</summary>
+    <div class="erq-grid">
+      <label>Período base<select class="erq-in" data-k="periodo"><option value="12m" ${S.periodo === "12m" ? "selected" : ""}>Últimos 12 meses</option><option value="todo" ${S.periodo === "todo" ? "selected" : ""}>Desde el inicio (anualizado)</option>${anios.map(a => `<option value="${a}" ${S.periodo === a ? "selected" : ""}>Año ${a}${a === hoyISO().slice(0, 4) ? " (anualizado)" : ""}</option>`).join("")}</select></label>
+      <label>Cobro Aquí Club (% del descuento)${inp("comision", S.comision)}</label>
+      <label>España se lleva (% de lo cobrado)${inp("espana", S.espana)}</label>
+      <label>Rebate proveedores (% de las compras)${inp("rebate", S.rebate)}</label>
+      <label>Otros gastos mensuales ($)${inp("otros_mes", S.otros_mes, 110)}</label>
+      <label>Impuesto a la renta (%)${inp("impuesto", S.impuesto)}</label>
+      <label>Jornada semanal (h)${inp("jornada", S.jornada)}</label>
+      <label>Utilización actual del tiempo dedicado (%)${inp("util_actual", S.util_actual)}</label>
+      <label>Horas por OC (0 = calcular)${inp("h_oc", S.h_oc)}</label>
+      <label>EBITDA objetivo (%)${inp("ebitda_obj", S.ebitda_obj)}</label>
+      <label>Crecimiento anual de ventas (%)${inp("crec", S.crec)}</label>
+      <label>Años a proyectar${inp("anios", S.anios)}</label>
+    </div>
+    <table class="cp" style="margin-top:8px"><thead><tr><th>Persona</th><th class="n">Costo empresa mensual</th><th class="n">Horas semanales en Aquí Club</th><th class="n">Horas al mes</th><th class="n">Costo mensual Aquí Club</th><th>¿Disponible al 100%? (pregunta 3)</th><th></th></tr></thead><tbody>
+      ${S.pers.map((p, i) => `<tr><td><input class="erq-p" data-i="${i}" data-f="n" value="${esc(p.n)}" style="width:150px"></td><td class="n"><input class="erq-p" data-i="${i}" data-f="c" value="${p.c}" style="width:110px;text-align:right"></td>
+        <td class="n"><input class="erq-p" data-i="${i}" data-f="h" value="${p.h}" style="width:60px;text-align:right"></td><td class="n">${n0(R.P[i].hMes)}</td><td class="n">${M(R.P[i].costoMes)}</td>
+        <td><input type="checkbox" class="erq-p" data-i="${i}" data-f="full" ${p.full ? "checked" : ""}></td><td><a href="#" class="link-chico" data-erqdel="${i}" onclick="return false">quitar</a></td></tr>`).join("")}</tbody>
+      <tfoot><tr><td><a href="#" class="link-chico" id="erq-add" onclick="return false">+ agregar persona</a></td><td></td><td class="n">${sumar(S.pers, p => Number(p.h) || 0)}</td><td class="n">${n0(R.hMes)}</td><td class="n">${M(R.rrhhAnual / 12)}</td><td colspan="2"><a href="#" class="link-chico" id="erq-reset" onclick="return false">volver a los supuestos iniciales</a></td></tr></tfoot></table>
+  </details></div>
+  <div class="sf-kpis">
+    <div class="sf-grupo">Base (${S.periodo === "12m" ? "últimos 12 meses" : S.periodo === "todo" ? "desde el inicio, llevado a 12 meses" : "año " + S.periodo + (S.periodo === hoyISO().slice(0, 4) ? ", llevado a 12 meses" : "")})</div>
+    <div class="sf-kpi"><span>Descuento generado (año)</span><b>${M(R.desc)}</b><small>${n0(R.nOC)} OC · ${n0(R.nObras)} obras · compras ${M(R.compras)}</small></div>
+    <div class="sf-kpi verde"><span>Ingresos Aquí Club (año)</span><b>${M(b.ingreso + b.rebate)}</b><small>${S.comision}% del descuento${b.rebate ? " + rebate" : ""} · cobrado real a la fecha ${M(ERQ.d.cobrado)}</small></div>
+    <div class="sf-kpi ${b.ebitda < 0 ? "rojo" : "verde"}"><span>EBITDA (año)</span><b>${M(b.ebitda)}</b><small>margen ${P2(b.margen)}</small></div>
+    <div class="sf-kpi"><span>Equipo dedicado</span><b>${n0(R.hMes)} h/mes</b><small>${M(R.rrhhAnual)} al año · costo hora prom. ${M(R.cHoraProm)}</small></div>
+  </div>
+  <h3 class="cz-h">1 · Estado de resultados (año)</h3>
+  <div class="tabla-wrap"><table class="cp erq-t"><thead><tr><th>Concepto</th><th class="n">Monto</th><th class="n">% de ingresos</th><th>Cómo se calcula</th></tr></thead><tbody>
+    ${fila("Ingresos por ventas (cobro Aquí Club)", b.ingreso, "", `${S.comision}% del descuento obtenido en las OC (${M(R.desc)})`)}
+    ${b.rebate ? fila("Rebate de proveedores", b.rebate, "", `${S.rebate}% de las compras netas (${M(R.compras)})`) : ""}
+    ${fila("Costo de ventas (España)", -b.costo, "", `${S.espana}% de lo cobrado`)}
+    ${fila("Utilidad bruta", b.bruta, "erq-sub")}
+    ${fila("Gastos de administración y ventas · personal", -b.rrhh, "", "costo empresa × horas dedicadas ÷ jornada")}
+    ${S.otros_mes ? fila("Otros gastos (software, marketing, etc.)", -b.otros, "", `${M(S.otros_mes)} al mes`) : ""}
+    ${fila("EBITDA = Utilidad operacional (EBIT)", b.ebitda, "erq-sub", "sin depreciación ni intereses")}
+    ${fila("Impuesto a la renta", -b.imp, "", `${S.impuesto}% de la utilidad (si es positiva)`)}
+    ${fila("Utilidad (o pérdida) neta", b.neta, "erq-tot")}</tbody></table></div>
+  <h3 class="cz-h">2 · ¿Cuánto puede administrar con la dedicación actual?</h3>
+  <div class="erq-caja">Hoy el equipo dedica <b>${n0(R.hMes)} h/mes</b> y gestiona <b>${n0(R.nOC / 12)} OC al mes</b>. Con una utilización de ${S.util_actual}% eso son <b>${(R.hOcReal || 0).toFixed(2)} h por OC</b>${Number(S.h_oc) > 0 ? ` (estás usando ${S.h_oc} h por OC)` : ""}.<br>
+    Capacidad con la dedicación actual: <b>${n0(R.capOCmes)} OC al mes</b> ≈ <b>${M(R.capVentas)} de ingresos al año</b> (${P2(R.capVentas / Math.max(1, b.ingreso + b.rebate) - 1)} sobre lo actual) ≈ ${n0(R.ocPorObra ? R.capOCmes * 12 / R.ocPorObra : 0)} obras al año.
+    <br><small>Si el equipo no está 100% ocupado con Aquí Club en sus horas dedicadas, baja la "utilización actual" o indica las horas reales por OC: la capacidad sube.</small></div>
+  <h3 class="cz-h">3 · Si el personal disponible dedicara el 100% de su tiempo</h3>
+  <div class="erq-caja">Personas marcadas como disponibles: <b>${S.pers.filter(p => p.full).map(p => esc(p.n)).join(", ") || "ninguna"}</b> → <b>${n0(R.hFull)} h/mes</b>.<br>
+    Capacidad: <b>${n0(R.capOCfull)} OC al mes</b> ≈ <b>${M(R.capVentasFull)} de ingresos al año</b> ≈ ${n0(R.ocPorObra ? R.capOCfull * 12 / R.ocPorObra : 0)} obras al año.<br>
+    A esa capacidad, con su costo completo (${M(R.costoFull)} al año): EBITDA ≈ <b>${M(R.capVentasFull * R.mVar - R.costoFull - R.fijo)}</b> (margen ${P2((R.capVentasFull * R.mVar - R.costoFull - R.fijo) / R.capVentasFull)}).</div>
+  <h3 class="cz-h">4 · ¿Cuánto hay que vender para un EBITDA de ${S.ebitda_obj}%?</h3>
+  <div class="erq-caja">${R.ingObjEqFijo ? `<b>Con el equipo actual (costo fijo):</b> ingresos de <b>${M(R.ingObjEqFijo)}</b> al año → descuento de ${M(R.ingObjEqFijo / (S.comision / 100))} → ≈ <b>${n0(R.ingPorOC ? R.ingObjEqFijo / R.ingPorOC : 0)} OC</b> ≈ <b>${n0(R.ingPorOC && R.ocPorObra ? R.ingObjEqFijo / R.ingPorOC / R.ocPorObra : 0)} remodelaciones</b> al año${R.ingPorOC && R.capOCmes && R.ingObjEqFijo / R.ingPorOC / 12 > R.capOCmes ? ` <span class="onb-falta">supera la capacidad actual: hay que dedicar más horas</span>` : ""}.` : `Con el equipo actual no se llega a ${S.ebitda_obj}%: el margen después de España es ${P2(R.mVar)}.`}<br>
+    ${R.ingObj ? `<b>Con personal proporcional a las horas</b> (cada OC usa ${R.hOc.toFixed(2)} h a ${M(R.cHoraProm)}/h = ${M(R.cPersOC)}): ingresos de <b>${M(R.ingObj)}</b> al año.` : `<b>Con personal proporcional a las horas:</b> cada OC deja un margen de ${P2(R.margenOC)} después de España y personal, ${R.margenOC <= S.ebitda_obj / 100 ? `menor que ${S.ebitda_obj}%: <b>ningún volumen</b> llega a la meta sin bajar las horas por OC o subir el ingreso por OC (ej. rebate).` : "sin costos fijos adicionales, la meta se cumple con cualquier volumen."}`}
+    ${tiposObj.length ? `<table class="cp" style="margin-top:8px"><thead><tr><th>Tipo de obra</th><th class="n">% del descuento hoy</th><th class="n">Descuento por obra</th><th class="n">Descuento / contrato</th><th class="n">Obras necesarias (año)</th></tr></thead><tbody>
+      ${tiposObj.map(t => `<tr><td>${esc(t.t)}</td><td class="n">${P2(t.part)}</td><td class="n">${M(t.descObra)}</td><td class="n">${P2(t.pctContrato)}</td><td class="n"><b>${t.obrasNec == null ? "—" : n0(t.obrasNec)}</b></td></tr>`).join("")}</tbody></table>
+      <small>Obras necesarias manteniendo la mezcla actual de tipos (con personal proporcional).</small>` : ""}</div>
+  <h3 class="cz-h">5 · Proyección a ${S.anios} años (crecimiento ${S.crec}% anual)</h3>
+  <div class="tabla-wrap"><table class="cp"><thead><tr><th>Año</th><th class="n">Obras</th><th class="n">OC</th><th class="n">Ingresos</th><th class="n">España</th><th class="n">Personal</th><th class="n">Otros</th><th class="n">EBITDA</th><th class="n">Margen</th><th class="n">Utilidad neta</th><th>Capacidad</th></tr></thead><tbody>
+    <tr style="color:var(--gris)"><td>Hoy</td><td class="n">${n0(R.nObras)}</td><td class="n">${n0(R.nOC)}</td><td class="n">${M(b.ingreso + b.rebate)}</td><td class="n">${M(-b.costo)}</td><td class="n">${M(-b.rrhh)}</td><td class="n">${M(-b.otros)}</td><td class="n">${M(b.ebitda)}</td><td class="n">${P2(b.margen)}</td><td class="n">${M(b.neta)}</td><td></td></tr>
+    ${proy.map(p => `<tr><td>Año ${p.y}</td><td class="n">${n0(p.obras)}</td><td class="n">${n0(p.oc)}</td><td class="n">${M(p.ingreso + p.rebate)}</td><td class="n">${M(-p.costo)}</td><td class="n">${M(-p.rrhh)}</td><td class="n">${M(-p.otros)}</td>
+      <td class="n"><b>${M(p.ebitda)}</b></td><td class="n">${P2(p.margen)}</td><td class="n">${M(p.neta)}</td><td>${p.sobre ? `<span class="onb-falta">${n0(p.hNec)} h/mes: más horas</span>` : `<span class="onb-al-dia">ok</span>`}</td></tr>`).join("")}</tbody></table></div>
+  <p class="nota-g">Personal en la proyección: el costo actual o, si el volumen necesita más horas que las dedicadas hoy, horas necesarias × costo hora promedio. Montos netos (sin IVA). Descuento y compras salen de las OC (no anuladas) de ATRIUM GO.</p>`;
+}
+$("vista-erq").addEventListener("change", e => {
+  const t = e.target, S = ERQ.s;
+  if (t.classList.contains("erq-in")) { S[t.dataset.k] = t.dataset.k === "periodo" ? t.value : (numTxt(t.value) ?? 0); erqGuardarSup(); return dibujarErq(); }
+  if (t.classList.contains("erq-p")) { const p = S.pers[+t.dataset.i], f = t.dataset.f; p[f] = f === "full" ? t.checked : f === "n" ? t.value : (numTxt(t.value) ?? 0); erqGuardarSup(); return dibujarErq(); }
+});
+$("vista-erq").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "erq-add") { ERQ.s.pers.push({ n: "Nueva persona", c: 0, h: 0, full: false }); erqGuardarSup(); return dibujarErq(); }
+  if (t.dataset.erqdel) { ERQ.s.pers.splice(+t.dataset.erqdel, 1); erqGuardarSup(); return dibujarErq(); }
+  if (t.id === "erq-reset") { if (!confirm("¿Volver a los supuestos iniciales?")) return; ERQ.s = JSON.parse(JSON.stringify(ERQ_DEF)); erqGuardarSup(); return dibujarErq(); }
+  if (t.id === "erq-act") return cargarErq(true);
+  if (t.id === "erq-print") return window.print();
+  if (t.id === "erq-xlsx") { const R = erqCalc(), b = R.base, S = R.S, wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Estado de resultados Aquí Club (año)", ""], ["Ingresos por ventas", b.ingreso], ["Rebate", b.rebate], ["Costo de ventas (España)", -b.costo], ["Utilidad bruta", b.bruta],
+      ["Gastos de personal", -b.rrhh], ["Otros gastos", -b.otros], ["EBITDA / EBIT", b.ebitda], ["Impuesto", -b.imp], ["Utilidad neta", b.neta], [], ["Margen EBITDA", b.margen],
+      [], ["Capacidad con dedicación actual (ingresos/año)", R.capVentas], ["Capacidad al 100% (ingresos/año)", R.capVentasFull], [`Ingresos para EBITDA ${S.ebitda_obj}% (equipo actual)`, R.ingObjEqFijo ?? ""], [`Ingresos para EBITDA ${S.ebitda_obj}% (personal proporcional)`, R.ingObj ?? ""]]), "EERR");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Supuesto", "Valor"], ...Object.entries(S).filter(([k]) => k !== "pers").map(([k, v]) => [k, v]), [], ["Persona", "Costo empresa", "Horas semanales", "Disponible 100%"], ...S.pers.map(p => [p.n, p.c, p.h, p.full ? "sí" : "no"])]), "Supuestos");
+    XLSX.writeFile(wb, `Aquí Club estado de resultados ${hoyISO()}.xlsx`); }
+});
+
 /* ---------- v107 · Reportes › Materiales por tipo de obra (sobre v_rep_fin_obra + v_ing_obras + v_obra_estado) ---------- */
 const RMAT = { d: null, grupo: "tipo", alc: "term", fr: "", anio: "", abierto: "" };
 const rmN = v => Number(v) || 0, rmP = (a, b) => b ? a / b : null, rmPc = v => v == null ? "—" : pct(100 * v, 1);
