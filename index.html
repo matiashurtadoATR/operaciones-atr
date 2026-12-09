@@ -3996,6 +3996,7 @@ const MODULOS = {
       { k: "fecha_termino_carencia", t: "Fecha Término Carencia", tipo: "fecha", w: 140 },
       { k: "fecha_apertura_tienda", t: "Fecha Apertura Tienda", tipo: "fecha", w: 135 },
       { k: "fecha_activacion", t: "Fecha activación", tipo: "fecha", w: 110 },
+      { k: "fecha_aqui_one", t: "Fecha activación AQUÍ ONE", tipo: "fecha", w: 120, ayuda: "Desde esta fecha se cobra la Plataforma tecnológica (UF 5 + IVA, proporcional al mes), que incluye AQUÍ ONE y 3 correos corporativos. Sin esta fecha no se cobra." },
       { k: "vb_legal", t: "V°B° legal", tipo: "lista", lista: "si_no", w: 80 },
       { k: "medios_pago", t: "Habilitación medios de pago", tipo: "lista", lista: "si_no", w: 120, ayuda: "POS Getnet y Link de Pago habilitados (el Panel envía al franquiciado los pasos)" },
       { k: "cesion_derechos", t: "Cesión de derechos", tipo: "lista", lista: "cesion_derechos", w: 130, ayuda: "Realizada · No realizada · No necesaria (cuenta como cumplido si es Realizada o No necesaria)" },
@@ -11242,7 +11243,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 116;
+const VERSION_PAGINA = 118;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13505,7 +13506,16 @@ async function cargarCcorp(forzar){
 }
 function ccoCalc(f){
   const sol = f.solicitudes || [], pend = sol.filter(s => s.estado === "Por pedir"), ped = sol.filter(s => s.estado === "Pedido"), uso = (f.en_uso || []).length;
-  return { uso, pend, ped, abiertas: pend.length + ped.length, faltan: Math.max(Number(f.debidos || 0) - uso - pend.length - ped.length, 0) };
+  const hoy = hoyISO(), g = f.gracia_hasta ? String(f.gracia_hasta).slice(0, 10) : null;
+  // v118 · flujo: con AQUÍ ONE = Plataforma tecnológica (incluye 3 correos) · sin AQUÍ ONE con correos = gracia y luego cobro por correo
+  const flujo = f.fecha_aqui_one ? "pt" : !uso ? "nada" : g && g >= hoy ? "gracia" : "cobro";
+  return { uso, pend, ped, abiertas: pend.length + ped.length, faltan: Math.max(Number(f.debidos || 0) - uso - pend.length - ped.length, 0), flujo, gracia: g };
+}
+function ccoFlujoPill(f, c){
+  if (c.flujo === "pt") return `<span class="pill ok" title="Paga Plataforma tecnológica (UF 5 + IVA): incluye AQUÍ ONE y ${f.incluidos} correos">AQUÍ ONE desde ${fecha(String(f.fecha_aqui_one).slice(0, 10))}</span>`;
+  if (c.flujo === "gracia") return `<span class="pill parcial" title="Tiene correo pero aún no AQUÍ ONE: no se cobra durante ${CCO.d.gracia_dias} días desde su primer correo">Sin AQUÍ ONE · gracia hasta ${fecha(c.gracia)}</span>`;
+  if (c.flujo === "cobro") return `<span class="pill no" title="Gracia vencida: corresponde cobro mensual por cada correo mientras no se active en AQUÍ ONE">Sin AQUÍ ONE · cobrar uso de correo${CCO.d.uf_correo_sin_aqui_one ? ` (UF ${esc(CCO.d.uf_correo_sin_aqui_one)} c/u)` : " (monto por definir)"}</span>`;
+  return `<span class="pill sin">Sin AQUÍ ONE ni correos</span>`;
 }
 // filtro tipo Excel: lista con casillas (vacío = todas)
 function ccoFiltroFr(T){
@@ -13526,7 +13536,8 @@ function ccoRedibujar(foco){
 function ccoVisibles(){
   return (CCO.d.franquicias || []).filter(f => { const c = ccoCalc(f);
     return (!CCO.frs.size || CCO.frs.has(f.franquicia)) && (CCO.fil === "todas" || (CCO.fil === "faltan" && c.faltan > 0) || (CCO.fil === "sol" && c.abiertas > 0)
-      || (CCO.fil === "ok" && !c.faltan && !c.abiertas)); });
+      || (CCO.fil === "ok" && !c.faltan && !c.abiertas) || (CCO.fil === "ptfalta" && c.flujo === "pt" && c.faltan > 0)
+      || (CCO.fil === "gracia" && c.flujo === "gracia") || (CCO.fil === "cobro" && c.flujo === "cobro")); });
 }
 function dibujarCcorp(){
   const D = CCO.d, T = D.franquicias || [], L = ccoVisibles(), ed = puedeEditar();
@@ -13541,8 +13552,11 @@ function dibujarCcorp(){
       <div class="kpi"><div class="t">Pedidos a TI</div><div class="v">${sum("ped")}</div><div class="s">esperando que los cree</div></div></div>
     <div class="controles cco-ctrl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
       <div class="campo"><label>Franquicias</label>${ccoFiltroFr(T)}</div>
-      <div class="chips">${chip("todas", "Todas", T.length)}${chip("faltan", "Les faltan correos", S.filter(c => c.faltan).length)}${chip("sol", "Con solicitudes abiertas", S.filter(c => c.abiertas).length)}${chip("ok", "Al día", S.filter(c => !c.faltan && !c.abiertas).length)}</div>
+      <div class="chips">${chip("todas", "Todas", T.length)}${chip("faltan", "Les faltan correos", S.filter(c => c.faltan).length)}${chip("sol", "Con solicitudes abiertas", S.filter(c => c.abiertas).length)}${chip("ok", "Al día", S.filter(c => !c.faltan && !c.abiertas).length)}
+        ${chip("ptfalta", "Pagan PT y les faltan correos", S.filter(c => c.flujo === "pt" && c.faltan).length)}${chip("gracia", "Sin AQUÍ ONE · en gracia", S.filter(c => c.flujo === "gracia").length)}${chip("cobro", "Sin AQUÍ ONE · cobrar correo", S.filter(c => c.flujo === "cobro").length)}</div>
       <label class="nota-g"><input type="checkbox" id="cco-ren" ${CCO.ren ? "checked" : ""}> Incluir renunciadas</label></div>
+    <p class="nota-g cco-ctrl"><b>Flujo:</b> activa en <b>AQUÍ ONE</b> (Ingreso de datos › Franquicias › Fecha activación AQUÍ ONE) = paga Plataforma tecnológica UF 5 + IVA desde esa fecha, con ${D.incluidos} correos incluidos (adicionales UF 1 + IVA c/u); si le faltan, el Panel le avisa que puede pedirlos ·
+      con correo pero <b>sin AQUÍ ONE</b> = ${D.gracia_dias || 30} días de gracia desde su primer correo y luego cobro mensual por correo (${D.uf_correo_sin_aqui_one ? "UF " + esc(D.uf_correo_sin_aqui_one) + " + IVA c/u" : "monto por definir"}).</p>
     <p class="nota-g cco-ctrl">El correo a <b>${esc(D.ti_nombre || "TI")}</b> con lo <b>Por pedir</b> (y lo que ya existe, para que se entienda) se envía desde el <b>Panel › Correos corporativos → ${esc(D.ti_nombre || "TI")}</b>; al enviarlo pasan a <b>Pedido</b>. Cuando TI los cree, márcalos <b>Creado</b> y quedan en uso.</p>`;
   if (!L.length) { $("ccorp-cuerpo").innerHTML = h + `<p class="nota-g">Sin franquicias con este filtro.</p>`; return; }
   const est = s => `<span class="pill ${s.estado === "Pedido" ? "parcial" : s.estado === "Creado" ? "ok" : "no"}">${esc(s.estado)}</span>${s.estado === "Pedido" && s.pedido_en ? `<br><small>${fecha(String(s.pedido_en).slice(0, 10))}</small>` : ""}`;
@@ -13551,7 +13565,7 @@ function dibujarCcorp(){
     h += `<div class="cco-card"><div class="cco-cab">
         <div><b class="cco-tit">${esc(f.franquicia)} · ${esc(f.franquiciado || "")}</b>${f.renunciada ? ` <span class="pill sin">Renunciada</span>` : ""}
           <br><small>${f.incluidos} incluidos + ${f.adicionales} adicional(es) = <b>${f.debidos} debidos</b>${f.correo_franquiciado ? ` · contacto ${esc(f.correo_franquiciado)}` : ""}</small></div>
-        <div class="cco-est"><span class="pill ${c.uso >= f.debidos ? "ok" : "parcial"}">${c.uso} de ${f.debidos} en uso</span>
+        <div class="cco-est">${ccoFlujoPill(f, c)}<span class="pill ${c.uso >= f.debidos ? "ok" : "parcial"}">${c.uso} de ${f.debidos} en uso</span>
           ${c.faltan ? `<span class="pill no">Faltan ${c.faltan} por pedir</span>` : ""}${c.abiertas ? `<span class="pill parcial">${c.abiertas} solicitud(es) abierta(s)</span>` : ""}</div>
         ${ed ? `<div class="cco-acc"><button class="btn-acc" data-ccoadd="${esc(f.franquicia)}">+ Solicitar correo</button>
           <button class="cf-btn" data-ccouso="${esc(f.franquicia)}">+ Correo ya en uso</button><button class="cf-btn" data-ccoadic="${esc(f.franquicia)}">Adicionales contratados…</button></div>` : ""}</div>
