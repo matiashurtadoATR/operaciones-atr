@@ -14687,6 +14687,7 @@ function czMovs(){                        // movimientos bancarios conciliados d
   const [d, h] = czPeriodo();
   return (PORC.conc || []).filter(x => x.fc && x.fc >= d && x.fc <= h);
 }
+const porcSumaSel = () => sumar(PORC.filas.filter(x => PORC.sel.has(x.id)), x => Number(x.monto) || 0);
 function dibujarPorc(){
   if (PORC.mod === "RESUMEN") return dibujarConcResumen();
   const mv = czMovs(), neto = sumar(mv, x => x.monto), pend = PORC.filas.length;
@@ -14836,7 +14837,7 @@ function dibujarPend(){
     <div class="chips" style="margin-bottom:10px"><button class="chip ${!PORC.etapa ? "activo" : ""}" data-porcet="">Todos</button>
       ${etapas.map(e => `<button class="chip ${PORC.etapa === e ? "activo" : ""}" data-porcet="${esc(e)}">${esc(e)} · ${PORC.filas.filter(x => x.etapa === e).length}</button>`).join("")}</div>`;
   if (ed && L.length) h += `<div class="solicitar-barra" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <div><b>Conciliar los marcados</b><br><small>${PORC.sel.size} marcado(s)</small></div>
+      <div><b>Conciliar los marcados</b><br><small>${PORC.sel.size} marcado(s)${PORC.sel.size ? ` · suma <b style="color:#fff">${$$(porcSumaSel())}</b>` : ""}</small></div>
       <label>Fecha de la cartola <input type="date" id="porc-fecha" value="${hoyISO()}"></label>
       <label>Banco <select id="porc-banco"><option value="">(el del pago)</option>${(opcionesBanco() || "<option>SANTANDER</option><option>SECURITY</option>")}</select></label>
       <button class="btn" id="porc-conciliar" ${PORC.sel.size ? "" : "disabled"}>Poner esta fecha</button>
