@@ -11221,7 +11221,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 112;
+const VERSION_PAGINA = 113;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13532,8 +13532,9 @@ CFX_COLS.clientes[5] = ["N° factura venta", r => r.folio ? (r.ruta_pdf ? `<a hr
   + (r.solicitud_estado === "Emitida" ? "<br><small>emitida por Contabilidad</small>" : "") : ""];
 function cfxFcAcc(r){
   if (r.seccion !== "Clientes" || !r.emite_contabilidad || !cfxPuede(r.franquicia)) return "";
-  if (cfxPedible(r)) return `<button class="btn-acc" data-fcpedir="${r.pago_id}" style="margin-bottom:4px">Pedir a Contabilidad</button><br>`;
-  if (r.solicitud_estado === "Solicitada") return `<button class="cf-btn" data-fcretirar="${r.solicitud_id}" title="Contabilidad aún no la emite">Retirar solicitud</button>`;
+  const yaTiene = r.pago_id ? `<button class="cf-btn" data-fcfolio="${r.pago_id}" title="La factura ya fue emitida: anota su N° y fecha" style="margin-bottom:4px">Ya tiene N°…</button><br>` : "";
+  if (cfxPedible(r)) return `<button class="btn-acc" data-fcpedir="${r.pago_id}" style="margin-bottom:4px">Pedir a Contabilidad</button><br>${yaTiene}`;
+  if (r.solicitud_estado === "Solicitada") return `${yaTiene}<button class="cf-btn" data-fcretirar="${r.solicitud_id}" title="Contabilidad aún no la emite">Retirar solicitud</button>`;
   return "";
 }
 function cfxFcBarra(L){
@@ -13550,6 +13551,28 @@ function cfxFcConfigHTML(){
   return `<div class="fc-conf"><b>Facturas a clientes que emite Contabilidad</b> <small>(empresas de ATR)</small>
     ${L.map(e => `<div>${esc(e.franquicia)} · ${esc(e.franquiciado)} — pueden pedirlas: ${(e.solicitantes || []).map(x => esc(x.split("@")[0])).join(", ") || "—"} y los administradores
       ${SESION.rol === "admin" ? `<button class="cf-btn" data-fcconf="${esc(e.franquicia)}">Editar</button>` : ""}</div>`).join("") || "<div>Ninguna.</div>"}</div>`;
+}
+// v113 · la factura ya existe: se anota su N° (sin pedirla a Contabilidad)
+async function cfxFcFolio(pagoId){
+  const x = CFX.filas.find(r => r.seccion === "Clientes" && r.pago_id === pagoId); if (!x) return;
+  const guardar = async (f, confirmar) => {
+    const folio = f.querySelector("#fcf-n").value.trim(), fe = f.querySelector("#fcf-f").value;
+    if (!folio) { toast("Escribe el N° de factura."); return false; }
+    const { data, error } = await db.rpc("cfx_registrar_folio_cliente", { p: { pago_id: pagoId, folio, fecha: fe || null, confirmar_repetido: !!confirmar } });
+    if (error && /REPETIDO/.test(error.message)) {
+      if (confirm(error.message.replace(/^.*REPETIDO:\s*/, "") + "\n\n¿Es la misma factura para ambos pagos? Aceptar = registrarla igual.")) return guardar(f, true);
+      return false; }
+    if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; }
+    return data; };
+  const r = await modal(`<h3>Registrar N° de factura ya emitida</h3>
+      <p class="nota-g">${esc(x.cliente || "")} · obra ${esc(x.obra || "")} · pago del ${fecha(x.fecha)} por <b>${$$(x.monto)}</b> <small>(${esc(x.id_pago || "")})</small></p>
+      <p class="nota-g">Úsalo cuando la factura <b>ya existe</b>: queda como Emitida y no se pide a Contabilidad${x.solicitud_estado === "Solicitada" ? " (la solicitud pendiente se cierra con este N°)" : ""}.</p>
+      <label class="campo">N° de factura<input id="fcf-n" inputmode="numeric" placeholder="Ej.: 1234"></label>
+      <label class="campo">Fecha de la factura<input id="fcf-f" type="date" value="${hoyISO()}" max="${hoyISO()}"></label>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Registrar N°", fn: f => guardar(f, false) }]);
+  if (!r) return;
+  toast(`✓ ${esc(r.id_pago || "")}: quedó con la factura N° ${esc(r.folio)}.`);
+  CFX.filas = null; await cargarCfx();
 }
 async function cfxFcPedir(ids){
   const L = CFX.filas.filter(r => r.seccion === "Clientes" && ids.includes(r.pago_id));
@@ -13571,6 +13594,7 @@ async function cfxFcPedir(ids){
 $("vista-cfx").addEventListener("click", async e => {
   const t = e.target;
   if (t.closest("[data-fcpedir]")) return cfxFcPedir([+t.closest("[data-fcpedir]").dataset.fcpedir]);
+  if (t.closest("[data-fcfolio]")) return cfxFcFolio(+t.closest("[data-fcfolio]").dataset.fcfolio);
   if (t.closest("[data-fcpedirsel]")) return cfxFcPedir([...CFX.sel]);
   if (t.closest("[data-fctodas]")) { cfxFiltradas(CFX_SEC.clientes.s).filter(cfxPedible).forEach(r => CFX.sel.add(r.pago_id)); return dibujarCfx(); }
   if (t.closest("[data-fclimpiar]")) { CFX.sel.clear(); return dibujarCfx(); }
