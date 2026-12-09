@@ -113,6 +113,12 @@
   .rmat-bar{position:relative;height:16px;background:#f3e7df;border-radius:8px;overflow:hidden}.rmat-bar i{position:absolute;top:0;bottom:0;left:0}
   .rmat-bar i.rng{background:#f3c9b0}.rmat-bar i.val{background:#be5014;opacity:.85;height:6px;top:5px;border-radius:3px}
   @media print{#vista-rmat .sf-ctrl,#vista-rmat .cp-head .acciones{display:none!important}}
+  .cco-card{border:1px solid #e7ddd6;border-radius:10px;margin:0 0 14px;background:#fff;overflow:hidden}
+  .cco-cab{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:#fbf4f0;border-bottom:1px solid #eee3dc}
+  .cco-tit{color:var(--cafe);font-size:15px}.cco-est{display:flex;gap:6px;flex-wrap:wrap}.cco-acc{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .cco-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:14px;padding:10px 14px}.cco-h{margin:4px 0 6px;font-size:13px;color:var(--cafe)}
+  @media (max-width:900px){.cco-grid{grid-template-columns:1fr}}
+  @media print{#vista-ccorp .cp-head .acciones,#vista-ccorp .cco-ctrl,#vista-ccorp .cco-acc{display:none!important}#vista-ccorp .cco-card{break-inside:avoid}#vista-ccorp .cco-grid{grid-template-columns:1fr 1.3fr}}
   .erq-sup details{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 14px;margin-bottom:14px}.erq-sup summary{cursor:pointer}
   .erq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 14px;margin-top:10px}.erq-grid label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#5c4d45}
   .erq-in,.erq-p{padding:4px 6px;border:1px solid #d9c3b5;border-radius:6px;font:inherit;font-size:13px;text-align:right}select.erq-in{text-align:left}
@@ -1578,6 +1584,8 @@
       <button data-plano="obras" data-area="operaciones" data-solo-supabase="1">Descargar datos (Excel)<small>Obras (clientes) y todos sus pagos · Excel plano</small></button>
 
       <h4 class="sep" data-area="operaciones">Franquiciados</h4>
+      <h5 data-area="operaciones">Correos</h5>
+      <button data-rep="ccorp" data-area="operaciones" data-solo-supabase="1">Correos corporativos<small>En uso por franquicia · debidos · solicitudes a TI</small></button>
       <h5 data-area="operaciones">Cobros</h5>
       <button data-rep="cob" data-area="operaciones" data-solo-supabase="1">Cobros a franquiciados<small>Por cobrar · comprobantes · qué factura paga</small></button>
       <h5 data-area="operaciones">Tiendas y arriendos</h5>
@@ -1799,6 +1807,13 @@
       <div class="tabla-wrap"><table class="cp" id="act-tabla"></table></div>
      </section>
 
+     <section id="vista-ccorp" class="oculto">
+      <div class="cp-head">
+        <div><h1>Correos corporativos</h1><p>Por franquicia: los correos <b>en uso</b>, los <b>debidos</b> (incluidos en el paquete base + adicionales contratados) y lo <b>solicitado a TI</b>. Imprime esta vista para adjuntarla o revisarla con TI.</p></div>
+        <div class="acciones"><button class="btn sec" id="ccorp-xlsx">Descargar Excel</button><button class="btn sec" id="ccorp-act">Actualizar</button><button class="btn" id="ccorp-print">Imprimir</button></div>
+      </div>
+      <div id="ccorp-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
      <section id="vista-aqk" class="oculto">
       <div class="cp-head">
         <div><h1>Aquí Club · indicadores</h1><p>Órdenes de compra, lo facturado por los proveedores, cierres y <b>días entre la fecha de la factura y su pago</b>. Filtra por período (fecha de la OC), franquicia o proveedor. Clic en un indicador para ver el detalle.</p></div>
@@ -2830,7 +2845,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2848,6 +2863,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
   if (rep === "aqk") cargarAqk();
+  if (rep === "ccorp") cargarCcorp();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
@@ -11221,7 +11237,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 115;
+const VERSION_PAGINA = 116;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13473,6 +13489,116 @@ function cfxTabla(mod){
       || `<tr><td colspan="${cols.length + 2}" class="cp-vacio">${CFX.est === "pend" ? "✓ No hay pendientes con este filtro." : "Sin facturas con este filtro."}</td></tr>`}</tbody></table></div>
     ${L.length > 600 ? `<p class="nota-g">Se muestran 600 de ${L.length}: usa los filtros o descarga el Excel.</p>` : ""}`;
 }
+/* ---------- v116 · Franquiciados › Correos corporativos (116_control_correos_corporativos.sql) ---------- */
+const CCO = { d: null, fr: "", fil: "todas", ren: false };
+async function cargarCcorp(forzar){
+  if (CCO.d && !forzar) return dibujarCcorp();
+  $("ccorp-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const { data, error } = await db.rpc("cc_datos", { p_todas: CCO.ren });
+  if (error) { $("ccorp-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/cc_datos|schema cache|does not exist|Could not find/i.test(error.message) ? "Falta ejecutar <b>116_control_correos_corporativos.sql</b> en Supabase." : esc(error.message)}</div>`; return; }
+  CCO.d = data || { franquicias: [] }; dibujarCcorp();
+}
+function ccoCalc(f){
+  const sol = f.solicitudes || [], pend = sol.filter(s => s.estado === "Por pedir"), ped = sol.filter(s => s.estado === "Pedido"), uso = (f.en_uso || []).length;
+  return { uso, pend, ped, abiertas: pend.length + ped.length, faltan: Math.max(Number(f.debidos || 0) - uso - pend.length - ped.length, 0) };
+}
+function ccoVisibles(){
+  return (CCO.d.franquicias || []).filter(f => { const c = ccoCalc(f);
+    return (!CCO.fr || f.franquicia === CCO.fr) && (CCO.fil === "todas" || (CCO.fil === "faltan" && c.faltan > 0) || (CCO.fil === "sol" && c.abiertas > 0)
+      || (CCO.fil === "ok" && !c.faltan && !c.abiertas)); });
+}
+function dibujarCcorp(){
+  const D = CCO.d, T = D.franquicias || [], L = ccoVisibles(), ed = puedeEditar();
+  const S = T.map(ccoCalc), sum = k => S.reduce((a, c) => a + (typeof c[k] === "number" ? c[k] : c[k].length), 0);
+  const nDeb = T.reduce((a, f) => a + Number(f.debidos || 0), 0);
+  const chip = (k, t, n) => `<button class="chip ${CCO.fil === k ? "activo" : ""}" data-ccofil="${k}">${t}${n != null ? " · " + n : ""}</button>`;
+  let h = `<div class="kpis cco-kpis" style="grid-template-columns:repeat(5,1fr);margin-bottom:12px">
+      <div class="kpi"><div class="t">Franquicias</div><div class="v">${T.length}</div><div class="s">${D.incluidos} correos incluidos en el paquete base (UF 5 + IVA)</div></div>
+      <div class="kpi"><div class="t">Correos en uso</div><div class="v">${sum("uso")}</div><div class="s">de ${nDeb} debidos (incluidos + adicionales)</div></div>
+      <div class="kpi ${sum("faltan") ? "alerta" : ""}"><div class="t">Faltan por pedir</div><div class="v">${sum("faltan")}</div><div class="s">debidos sin correo ni solicitud</div></div>
+      <div class="kpi ${sum("pend") ? "alerta" : ""}"><div class="t">Por pedir</div><div class="v">${sum("pend")}</div><div class="s">se envían a ${esc(D.ti_nombre || "TI")} desde el Panel</div></div>
+      <div class="kpi"><div class="t">Pedidos a TI</div><div class="v">${sum("ped")}</div><div class="s">esperando que los cree</div></div></div>
+    <div class="controles cco-ctrl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+      <div class="campo"><label>Franquicia</label><select id="cco-fr"><option value="">Todas</option>${T.map(f => `<option value="${esc(f.franquicia)}" ${f.franquicia === CCO.fr ? "selected" : ""}>${esc(f.franquicia)} · ${esc(f.franquiciado || "")}</option>`).join("")}</select></div>
+      <div class="chips">${chip("todas", "Todas", T.length)}${chip("faltan", "Les faltan correos", S.filter(c => c.faltan).length)}${chip("sol", "Con solicitudes abiertas", S.filter(c => c.abiertas).length)}${chip("ok", "Al día", S.filter(c => !c.faltan && !c.abiertas).length)}</div>
+      <label class="nota-g"><input type="checkbox" id="cco-ren" ${CCO.ren ? "checked" : ""}> Incluir renunciadas</label></div>
+    <p class="nota-g cco-ctrl">El correo a <b>${esc(D.ti_nombre || "TI")}</b> con lo <b>Por pedir</b> (y lo que ya existe, para que se entienda) se envía desde el <b>Panel › Correos corporativos → ${esc(D.ti_nombre || "TI")}</b>; al enviarlo pasan a <b>Pedido</b>. Cuando TI los cree, márcalos <b>Creado</b> y quedan en uso.</p>`;
+  if (!L.length) { $("ccorp-cuerpo").innerHTML = h + `<p class="nota-g">Sin franquicias con este filtro.</p>`; return; }
+  const est = s => `<span class="pill ${s.estado === "Pedido" ? "parcial" : s.estado === "Creado" ? "ok" : "no"}">${esc(s.estado)}</span>${s.estado === "Pedido" && s.pedido_en ? `<br><small>${fecha(String(s.pedido_en).slice(0, 10))}</small>` : ""}`;
+  for (const f of L) {
+    const c = ccoCalc(f), sol = (f.solicitudes || []).filter(s => s.estado !== "Creado");
+    h += `<div class="cco-card"><div class="cco-cab">
+        <div><b class="cco-tit">${esc(f.franquicia)} · ${esc(f.franquiciado || "")}</b>${f.renunciada ? ` <span class="pill sin">Renunciada</span>` : ""}
+          <br><small>${f.incluidos} incluidos + ${f.adicionales} adicional(es) = <b>${f.debidos} debidos</b>${f.correo_franquiciado ? ` · contacto ${esc(f.correo_franquiciado)}` : ""}</small></div>
+        <div class="cco-est"><span class="pill ${c.uso >= f.debidos ? "ok" : "parcial"}">${c.uso} de ${f.debidos} en uso</span>
+          ${c.faltan ? `<span class="pill no">Faltan ${c.faltan} por pedir</span>` : ""}${c.abiertas ? `<span class="pill parcial">${c.abiertas} solicitud(es) abierta(s)</span>` : ""}</div>
+        ${ed ? `<div class="cco-acc"><button class="btn-acc" data-ccoadd="${esc(f.franquicia)}">+ Solicitar correo</button>
+          <button class="cf-btn" data-ccouso="${esc(f.franquicia)}">+ Correo ya en uso</button><button class="cf-btn" data-ccoadic="${esc(f.franquicia)}">Adicionales contratados…</button></div>` : ""}</div>
+      <div class="cco-grid">
+        <div><h4 class="cco-h">En uso (${c.uso})</h4>${c.uso ? `<table class="cp"><thead><tr><th>#</th><th>Correo</th><th>Persona / uso</th></tr></thead><tbody>
+          ${f.en_uso.map((z, i) => `<tr><td>${i + 1}</td><td><b>${esc(z.correo)}</b></td><td>${esc(z.nombre || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="nota-g">Sin correos corporativos registrados.</p>`}</div>
+        <div><h4 class="cco-h">Solicitudes (${sol.length})</h4>${sol.length ? `<table class="cp"><thead><tr><th>Tipo</th><th>Persona / uso</th><th>Correo propuesto</th><th>Estado</th>${ed ? "<th class='cco-acc'></th>" : ""}</tr></thead><tbody>
+          ${sol.map(s => `<tr><td>${esc(s.tipo)}</td><td>${esc([s.nombre, s.cargo].filter(Boolean).join(" · ") || "—")}${s.nota ? `<br><small class="nota-g">${esc(s.nota)}</small>` : ""}</td>
+            <td>${s.correo ? esc(s.correo) : `<small class="nota-g">lo define TI</small>`}</td><td>${est(s)}</td>
+            ${ed ? `<td class="cco-acc" style="white-space:nowrap"><button class="cf-btn" data-ccocreado="${s.id}" title="TI ya lo creó: pasa a En uso">Creado…</button>
+              ${s.estado === "Pedido" ? `<button class="cf-btn" data-ccopor="${s.id}" title="Volver a Por pedir">↺</button>` : ""}<button class="cf-btn" data-ccodesc="${s.id}" title="Ya no se necesita">Descartar</button></td>` : ""}</tr>`).join("")}</tbody></table>`
+          : `<p class="nota-g">${c.faltan ? `Le faltan ${c.faltan} correo(s): usa «+ Solicitar correo».` : "Sin solicitudes abiertas."}</p>`}</div></div></div>`;
+  }
+  $("ccorp-cuerpo").innerHTML = h;
+}
+async function ccoRpc(fn, p, ok){
+  const { data, error } = await db.rpc(fn, { p });
+  if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; }
+  if (ok) toast(ok); await cargarCcorp(true); return data || true;
+}
+$("vista-ccorp").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "ccorp-act") return cargarCcorp(true);
+  if (t.id === "ccorp-print") { const tt = document.title; document.title = `Correos corporativos - ${hoyISO()}`; window.print(); setTimeout(() => document.title = tt, 500); return; }
+  if (t.id === "ccorp-xlsx") {
+    const filas = [];
+    ccoVisibles().forEach(f => { (f.en_uso || []).forEach(z => filas.push({ Franquicia: f.franquicia, Franquiciado: f.franquiciado, Tipo: "En uso", Correo: z.correo, "Persona / uso": z.nombre || "", Estado: "En uso", Debidos: f.debidos }));
+      (f.solicitudes || []).filter(s => s.estado !== "Creado").forEach(s => filas.push({ Franquicia: f.franquicia, Franquiciado: f.franquiciado, Tipo: "Solicitud " + s.tipo, Correo: s.correo || "",
+        "Persona / uso": [s.nombre, s.cargo].filter(Boolean).join(" · "), Estado: s.estado, Debidos: f.debidos, Nota: s.nota || "" })); });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), "Correos corporativos");
+    XLSX.writeFile(wb, `Correos corporativos - ${hoyISO()}.xlsx`); return; }
+  const fi = t.closest("[data-ccofil]"); if (fi) { CCO.fil = fi.dataset.ccofil; return dibujarCcorp(); }
+  const dom = "@fr.aquituremodelacion.cl";
+  const ad = t.closest("[data-ccoadd]");
+  if (ad) { const fr = ad.dataset.ccoadd;
+    return modal(`<h3>Solicitar correo(s) corporativo(s) · ${esc(fr)}</h3>
+        <p class="nota-g">Quedan <b>Por pedir</b>; se envían a TI desde el Panel. Si no hay nombre definido, deja el correo en blanco (TI lo define) y usa Cantidad.</p>
+        <label class="campo">Tipo<select id="cco-tipo"><option>Incluido</option><option value="Adicional">Adicional (UF 1 + IVA c/u)</option></select></label>
+        <label class="campo">Persona (opcional)<input id="cco-nom" placeholder="Nombre Apellido"></label>
+        <label class="campo">Cargo / uso<input id="cco-car" placeholder="operador, store manager, administrador, tienda…"></label>
+        <label class="campo">Correo propuesto (opcional)<input id="cco-cor" placeholder="cla.operador${dom}"></label>
+        <label class="campo">Cantidad (si son varios iguales, sin correo propuesto)<input id="cco-cant" type="number" min="1" max="20" value="1"></label>
+        <label class="campo">Nota (opcional)<input id="cco-nota"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Agregar", fn: m => ccoRpc("cc_solicitud_crear", { franquicia: fr, tipo: m.querySelector("#cco-tipo").value, nombre: m.querySelector("#cco-nom").value,
+          cargo: m.querySelector("#cco-car").value, correo: m.querySelector("#cco-cor").value, cantidad: m.querySelector("#cco-cant").value, nota: m.querySelector("#cco-nota").value }, "Solicitud agregada (Por pedir).") }]); }
+  const us = t.closest("[data-ccouso]");
+  if (us) { const fr = us.dataset.ccouso;
+    return modal(`<h3>Correo ya en uso · ${esc(fr)}</h3><p class="nota-g">Para registrar un correo corporativo que ya existe (no se pide a TI).</p>
+        <label class="campo">Correo<input id="ccu-c" placeholder="nombre.apellido${dom}"></label><label class="campo">Persona / uso (opcional)<input id="ccu-n"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => ccoRpc("cc_agregar_en_uso", { franquicia: fr, correo: m.querySelector("#ccu-c").value, nombre: m.querySelector("#ccu-n").value }, "Correo registrado.") }]); }
+  const ac = t.closest("[data-ccoadic]");
+  if (ac) { const fr = ac.dataset.ccoadic, f = (CCO.d.franquicias || []).find(x => x.franquicia === fr) || {};
+    return modal(`<h3>Correos adicionales contratados · ${esc(fr)}</h3><p class="nota-g">Además de los ${CCO.d.incluidos} incluidos en el paquete base. Cada adicional: UF 1 + IVA.</p>
+        <label class="campo">Adicionales<input id="cca-n" type="number" min="0" value="${Number(f.adicionales || 0)}"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => ccoRpc("cc_adicionales", { franquicia: fr, adicionales: m.querySelector("#cca-n").value }, "Guardado.") }]); }
+  const cr = t.closest("[data-ccocreado]");
+  if (cr) { const id = +cr.dataset.ccocreado, s = (CCO.d.franquicias || []).flatMap(f => f.solicitudes || []).find(x => x.id === id) || {};
+    return modal(`<h3>Correo creado por TI</h3><p class="nota-g">Pasa a <b>En uso</b> en la franquicia.</p><label class="campo">Correo creado<input id="ccc-c" value="${esc(s.correo || "")}" placeholder="nombre${dom}"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Marcar creado", fn: m => ccoRpc("cc_solicitud_estado", { ids: [id], estado: "Creado", correo: m.querySelector("#ccc-c").value }, "Correo en uso.") }]); }
+  const ds = t.closest("[data-ccodesc]");
+  if (ds) { if (!confirm("¿Descartar esta solicitud? (ya no se necesita)")) return; return ccoRpc("cc_solicitud_estado", { ids: [+ds.dataset.ccodesc], estado: "Descartado" }, "Solicitud descartada."); }
+  const po = t.closest("[data-ccopor]");
+  if (po) return ccoRpc("cc_solicitud_estado", { ids: [+po.dataset.ccopor], estado: "Por pedir" }, "Vuelve a Por pedir.");
+});
+$("vista-ccorp").addEventListener("change", e => {
+  if (e.target.id === "cco-fr") { CCO.fr = e.target.value; return dibujarCcorp(); }
+  if (e.target.id === "cco-ren") { CCO.ren = e.target.checked; return cargarCcorp(true); }
+});
 function cfxInconsistencias(){
   return `<p class="nota-g" style="margin-top:0">Cosas que el sistema detecta y conviene revisar con Contabilidad. Las facturas a clientes no se consideran: cada franquiciado usa su propia numeración.</p>
     <div class="tabla-wrap"><table class="cp"><thead><tr><th>Tipo</th><th>Referencia</th><th>Detalle</th></tr></thead><tbody>
