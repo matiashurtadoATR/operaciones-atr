@@ -11221,7 +11221,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 113;
+const VERSION_PAGINA = 115;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13405,14 +13405,18 @@ function dibujarCfx(){
   const tabs = [["resumen", "Resumen"], ["clientes", "Clientes"], ["materiales", "Materiales"], ["royalty", "Royalty y Aquí Club"], ["franquiciados", "Franquiciados"], ["inconsistencias", "Inconsistencias"]];
   const nPend = sec => cfxFiltradas(sec, false).filter(r => CFX_PEND.includes(r.estado)).length;
   const frs = [...new Set(CFX.filas.map(r => r.franquicia).filter(Boolean))].sort();
+  const frNom = f => { const r = CFX.filas.find(x => x.franquicia === f && x.franquiciado); return r ? `${f} · ${r.franquiciado}` : f; };
+  if (!CFX.frAuto && Object.keys(CFX.emis || {}).length) {           // v114 · quien pide facturas de una sola franquicia la ve filtrada al entrar
+    CFX.frAuto = true; const mias = Object.keys(CFX.emis).filter(f => (CFX.emis[f].solicitantes || []).includes(String(SESION.email || "").toLowerCase()));
+    if (SESION.rol !== "admin" && mias.length === 1 && !CFX.fr && frs.includes(mias[0])) CFX.fr = mias[0]; }
   let h = `<div class="cfx-tabs">${tabs.map(([k, t]) => { const n = k === "resumen" ? 0 : k === "inconsistencias" ? CFX.inc.length : nPend(CFX_SEC[k].s);
       return `<button class="${CFX.mod === k ? "on" : ""}" data-cfxtab="${k}">${t}${n ? `<b class="${k === "inconsistencias" ? "amb" : ""}">${n}</b>` : ""}</button>`; }).join("")}</div>
     <div class="controles cfx-fil">
-      <div class="campo"><label>Franquicia</label><select id="cfx-fr"><option value="">Todas</option>${frs.map(f => `<option ${f === CFX.fr ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></div>
+      <div class="campo"><label>Franquicia</label><select id="cfx-fr"><option value="">Todas</option>${frs.map(f => `<option value="${esc(f)}" ${f === CFX.fr ? "selected" : ""}>${esc(frNom(f))}</option>`).join("")}</select></div>
       ${CFX.mod !== "resumen" && CFX.mod !== "inconsistencias" ? `<div class="campo"><label>Estado</label><div class="chips">${[["pend", "Pendientes"], ["ok", "Emitidas"], ["nc", "No corresponde"], ["todas", "Todas"]]
           .map(([k, t]) => `<button class="chip ${CFX.est === k ? "activo" : ""}" data-cfxest="${k}">${t}</button>`).join("")}</div></div>` : ""}
-      <div class="campo"><label>Desde</label><input type="date" id="cfx-desde" value="${esc(CFX.desde)}"></div>
-      <div class="campo"><label>Hasta</label><input type="date" id="cfx-hasta" value="${esc(CFX.hasta)}"></div>
+      <div class="campo"><label>Desde</label><input type="text" inputmode="numeric" id="cfx-desde" placeholder="dd-mm-aaaa" value="${esc(CFX.desdeTxt ?? fecha(CFX.desde))}" style="width:110px"></div>
+      <div class="campo"><label>Hasta</label><input type="text" inputmode="numeric" id="cfx-hasta" placeholder="dd-mm-aaaa" value="${esc(CFX.hastaTxt ?? fecha(CFX.hasta))}" style="width:110px"></div>
       <div class="campo" style="flex:1;min-width:200px"><label>Buscar</label><input id="cfx-q" value="${esc(CFX.q)}" placeholder="Cliente, obra, N° factura, proveedor…"></div>
       <div class="campo"><label>&nbsp;</label><div style="display:flex;gap:6px">${CFX.mod !== "resumen" ? `<button class="btn sec" id="cfx-xlsx">Descargar Excel</button>` : ""}<button class="btn sec" id="cfx-pdf">Descargar PDF</button></div></div></div>`;
   if (CFX.mod === "resumen") h += cfxResumen();
@@ -13510,9 +13514,15 @@ $("vista-cfx").addEventListener("click", async e => {
     location.href = `mailto:${encodeURIComponent(correo)}?subject=${encodeURIComponent(`Facturas pendientes a clientes · ${fr}`)}&body=${encodeURIComponent(cuerpo)}`; }
 });
 $("vista-cfx").addEventListener("change", e => {
-  const m = { "cfx-fr": "fr", "cfx-desde": "desde", "cfx-hasta": "hasta" }; if (m[e.target.id]) { CFX[m[e.target.id]] = e.target.value; dibujarCfx(); }
+  if (e.target.id === "cfx-fr") { CFX.fr = e.target.value; dibujarCfx(); }
 });
-$("vista-cfx").addEventListener("input", e => { if (e.target.id === "cfx-q") { CFX.q = e.target.value; const p = e.target.selectionStart; dibujarCfx(); const i = $("cfx-q"); i.focus(); i.setSelectionRange(p, p); } });
+$("vista-cfx").addEventListener("input", e => {
+  if (e.target.id === "cfx-desde" || e.target.id === "cfx-hasta") {      // v114 · fecha escrita libre (5-3-26, 05032026…): filtra cuando está completa
+    const k = e.target.id === "cfx-desde" ? "desde" : "hasta", f = fechaNorm(e.target.value);
+    CFX[k + "Txt"] = e.target.value; if (f === false) return;
+    CFX[k] = f ? czISO(f) : ""; const id = e.target.id, p = e.target.selectionStart; dibujarCfx(); const i = $(id); if (i) { i.focus(); i.setSelectionRange(p, p); }
+    return; }
+  if (e.target.id === "cfx-q") { CFX.q = e.target.value; const p = e.target.selectionStart; dibujarCfx(); const i = $("cfx-q"); i.focus(); i.setSelectionRange(p, p); } });
 
 /* =====================================================================
    v58 · FACTURAS A CLIENTES QUE EMITE CONTABILIDAD (empresas de ATR: Dominicos · Nostradomus)
@@ -13535,6 +13545,7 @@ function cfxFcAcc(r){
   const yaTiene = r.pago_id ? `<button class="cf-btn" data-fcfolio="${r.pago_id}" title="La factura ya fue emitida: anota su N° y fecha" style="margin-bottom:4px">Ya tiene N°…</button><br>` : "";
   if (cfxPedible(r)) return `<button class="btn-acc" data-fcpedir="${r.pago_id}" style="margin-bottom:4px">Pedir a Contabilidad</button><br>${yaTiene}`;
   if (r.solicitud_estado === "Solicitada") return `${yaTiene}<button class="cf-btn" data-fcretirar="${r.solicitud_id}" title="Contabilidad aún no la emite">Retirar solicitud</button>`;
+  if (r.estado === "Emitida" && r.folio && !r.ruta_pdf && r.pago_id) return `<button class="cf-btn" data-fcsubirpdf="${r.pago_id}" title="Adjunta el PDF de la factura N° ${esc(r.folio)}">Subir PDF</button>`;
   return "";
 }
 function cfxFcBarra(L){
@@ -13552,13 +13563,23 @@ function cfxFcConfigHTML(){
     ${L.map(e => `<div>${esc(e.franquicia)} · ${esc(e.franquiciado)} — pueden pedirlas: ${(e.solicitantes || []).map(x => esc(x.split("@")[0])).join(", ") || "—"} y los administradores
       ${SESION.rol === "admin" ? `<button class="cf-btn" data-fcconf="${esc(e.franquicia)}">Editar</button>` : ""}</div>`).join("") || "<div>Ninguna.</div>"}</div>`;
 }
+// v114 · PDF de una factura a cliente ya emitida (lo sube quien la pidió)
+async function cfxFcSubirPdf(pagoId, fr, folio, file){
+  const ruta = `emitidas/clientes/${fr || "sin_franquicia"}/${folio || pagoId}_${Date.now()}.pdf`;
+  const up = await db.storage.from("facturas").upload(ruta, file, { contentType: "application/pdf", upsert: false });
+  if (up.error) { toast("⚠ El N° quedó registrado, pero el PDF no se pudo subir: " + esc(up.error.message), 10000); return false; }
+  const { error } = await db.rpc("cfx_pdf_factura_cliente", { p: { pago_id: pagoId, ruta } });
+  if (error) { toast("⚠ El PDF no quedó asociado: " + esc(errorAmigable(error.message)), 10000); return false; }
+  return true;
+}
 // v113 · la factura ya existe: se anota su N° (sin pedirla a Contabilidad)
 async function cfxFcFolio(pagoId){
   const x = CFX.filas.find(r => r.seccion === "Clientes" && r.pago_id === pagoId); if (!x) return;
   const guardar = async (f, confirmar) => {
     const folio = f.querySelector("#fcf-n").value.trim(), fe = f.querySelector("#fcf-f").value;
     if (!folio) { toast("Escribe el N° de factura."); return false; }
-    const { data, error } = await db.rpc("cfx_registrar_folio_cliente", { p: { pago_id: pagoId, folio, fecha: fe || null, confirmar_repetido: !!confirmar } });
+    const { data, error } = await db.rpc("cfx_registrar_folio_cliente", { p: { pago_id: pagoId, folio, fecha: fe || null, confirmar_repetido: !!confirmar,
+      vendedor: f.querySelector("#fcf-v").value.trim() || null, neto: f.querySelector("#fcf-neto").value.replace(/\D/g, "") || null } });
     if (error && /REPETIDO/.test(error.message)) {
       if (confirm(error.message.replace(/^.*REPETIDO:\s*/, "") + "\n\n¿Es la misma factura para ambos pagos? Aceptar = registrarla igual.")) return guardar(f, true);
       return false; }
@@ -13568,10 +13589,19 @@ async function cfxFcFolio(pagoId){
       <p class="nota-g">${esc(x.cliente || "")} · obra ${esc(x.obra || "")} · pago del ${fecha(x.fecha)} por <b>${$$(x.monto)}</b> <small>(${esc(x.id_pago || "")})</small></p>
       <p class="nota-g">Úsalo cuando la factura <b>ya existe</b>: queda como Emitida y no se pide a Contabilidad${x.solicitud_estado === "Solicitada" ? " (la solicitud pendiente se cierra con este N°)" : ""}.</p>
       <label class="campo">N° de factura<input id="fcf-n" inputmode="numeric" placeholder="Ej.: 1234"></label>
-      <label class="campo">Fecha de la factura<input id="fcf-f" type="date" value="${hoyISO()}" max="${hoyISO()}"></label>`,
-    [{ t: "Cancelar", sec: 1 }, { t: "Registrar N°", fn: f => guardar(f, false) }]);
+      <label class="campo">Fecha de la factura<input id="fcf-f" type="date" value="${hoyISO()}" max="${hoyISO()}"></label>
+      <label class="campo">Vendedor(a) a cargo (opcional)<input id="fcf-v" placeholder="Nombre"></label>
+      <label class="campo">Monto neto<input id="fcf-neto" inputmode="numeric" value="${Math.round(Number(x.monto || 0) / 1.19)}"></label>
+      <label class="campo">PDF de la factura (opcional)<input id="fcf-pdf" type="file" accept="application/pdf,.pdf"></label>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Registrar N°", fn: async f => {
+      const file = f.querySelector("#fcf-pdf").files[0];
+      if (file && !/pdf$/i.test(file.type || file.name)) { toast("⚠ El archivo debe ser un PDF."); return false; }
+      if (file && file.size > 10 * 1024 * 1024) { toast("⚠ El PDF pesa más de 10 MB."); return false; }
+      const d = await guardar(f, false); if (!d) return false;
+      if (file) d.pdf = await cfxFcSubirPdf(pagoId, x.franquicia, d.folio, file);
+      return d; } }]);
   if (!r) return;
-  toast(`✓ ${esc(r.id_pago || "")}: quedó con la factura N° ${esc(r.folio)}.`);
+  toast(`✓ ${esc(r.id_pago || "")}: quedó con la factura N° ${esc(r.folio)}${r.pdf ? " y su PDF" : ""}.`);
   CFX.filas = null; await cargarCfx();
 }
 async function cfxFcPedir(ids){
@@ -13580,10 +13610,18 @@ async function cfxFcPedir(ids){
   const tot = L.reduce((a, r) => a + Number(r.monto || 0), 0), frs = [...new Set(L.map(r => r.franquicia))];
   const r = await modal(`<h3>Pedir a Contabilidad ${L.length} factura(s) a clientes</h3>
       <p class="nota-g">${frs.map(f => esc((CFX.emis[f] || {}).franquiciado || f)).join(" · ")} · total ${$$(tot)}</p>
-      <ul class="nota-g" style="max-height:180px;overflow:auto;margin:6px 0">${L.map(x => `<li>${esc(x.cliente || "")} · ${fecha(x.fecha)} · ${$$(x.monto)} <small>(${esc(x.id_pago || "")})</small></li>`).join("")}</ul>
+      <p class="nota-g" style="margin:6px 0 2px">Detalle de cada factura <small>(opcional: lo que dejes en blanco lo completa Contabilidad; el neto sugerido es total / 1,19)</small></p>
+      <div class="tabla-wrap" style="max-height:260px"><table class="cp"><thead><tr><th>Pago</th><th class="n">Total</th><th>Fecha factura</th><th>Vendedor(a) a cargo</th><th class="n">Monto neto</th></tr></thead><tbody>
+      ${L.map(x => `<tr data-fcdet="${x.pago_id}"><td><small>${esc(x.cliente || "")}<br>${fecha(x.fecha)} · ${esc(x.id_pago || "")}</small></td><td class="n">${$$(x.monto)}</td>
+        <td><input type="date" class="fcd-f" style="width:135px"></td><td><input class="fcd-v" placeholder="Nombre" style="width:140px"></td>
+        <td class="n"><input class="fcd-n" inputmode="numeric" value="${Math.round(Number(x.monto || 0) / 1.19)}" style="width:105px;text-align:right"></td></tr>`).join("")}</tbody></table></div>
+      ${L.length > 1 ? `<p class="nota-g" style="margin:4px 0"><a href="#" onclick="const v=this.closest('.modal, body').querySelector('.fcd-v').value;this.closest('.modal, body').querySelectorAll('.fcd-v').forEach(i=>i.value=v);return false">Copiar el vendedor(a) de la primera fila a todas</a></p>` : ""}
       <label class="campo">Nota para Contabilidad (opcional)<input id="fc-obs" placeholder="Ej.: el cliente pide la factura a nombre de su empresa…"></label>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Pedir a Contabilidad", fn: async f => {
-      const { data, error } = await db.rpc("cfx_pedir_factura_cliente", { p: { pago_ids: L.map(x => x.pago_id), observacion: f.querySelector("#fc-obs").value } });
+      const detalles = {};
+      f.querySelectorAll("[data-fcdet]").forEach(tr => { detalles[tr.dataset.fcdet] = { fecha: tr.querySelector(".fcd-f").value || null,
+        vendedor: tr.querySelector(".fcd-v").value.trim() || null, neto: tr.querySelector(".fcd-n").value.replace(/\D/g, "") || null }; });
+      const { data, error } = await db.rpc("cfx_pedir_factura_cliente", { p: { pago_ids: L.map(x => x.pago_id), observacion: f.querySelector("#fc-obs").value, detalles } });
       if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return data; } }]);
   if (!r) return;
   CFX.sel.clear();
@@ -13595,6 +13633,14 @@ $("vista-cfx").addEventListener("click", async e => {
   const t = e.target;
   if (t.closest("[data-fcpedir]")) return cfxFcPedir([+t.closest("[data-fcpedir]").dataset.fcpedir]);
   if (t.closest("[data-fcfolio]")) return cfxFcFolio(+t.closest("[data-fcfolio]").dataset.fcfolio);
+  if (t.closest("[data-fcsubirpdf]")) {
+    const pid = +t.closest("[data-fcsubirpdf]").dataset.fcsubirpdf, x = CFX.filas.find(r => r.seccion === "Clientes" && r.pago_id === pid); if (!x) return;
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/pdf,.pdf";
+    inp.onchange = async () => { const file = inp.files[0]; if (!file) return;
+      if (!/pdf$/i.test(file.type || file.name)) return toast("⚠ Debe ser un PDF.");
+      if (file.size > 10 * 1024 * 1024) return toast("⚠ El PDF pesa más de 10 MB.");
+      if (await cfxFcSubirPdf(pid, x.franquicia, x.folio, file)) { toast(`PDF de la factura N° ${esc(x.folio || "")} guardado.`); CFX.filas = null; await cargarCfx(); } };
+    inp.click(); return; }
   if (t.closest("[data-fcpedirsel]")) return cfxFcPedir([...CFX.sel]);
   if (t.closest("[data-fctodas]")) { cfxFiltradas(CFX_SEC.clientes.s).filter(cfxPedible).forEach(r => CFX.sel.add(r.pago_id)); return dibujarCfx(); }
   if (t.closest("[data-fclimpiar]")) { CFX.sel.clear(); return dibujarCfx(); }
@@ -13750,7 +13796,7 @@ function contDibujarFcli(){
       <div class="tabla-wrap" style="border:0;border-radius:0"><table class="ct-t ct-fact"><thead><tr><th>Pedida</th><th>Cliente</th><th>RUT cliente</th><th>Giro</th><th>Dirección</th><th>Comuna</th><th>Correo</th>
         <th>Obra · CC</th><th>Pago del cliente</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="ct-fol">N° factura</th></tr></thead><tbody>
       ${G.map(x => `<tr class="${x.estado === "Emitida" ? "pagado" : ""}">
-        <td style="white-space:nowrap">${fecha(x.solicitado_en)}<br><small>${contUser(x.solicitado_por)}</small>${x.observacion ? `<br><small style="color:#9a5b00">Nota: ${esc(x.observacion)}</small>` : ""}</td>
+        <td style="white-space:nowrap">${fecha(x.solicitado_en)}<br><small>${contUser(x.solicitado_por)}</small>${x.fecha_pedida ? `<br><small><b>Fecha factura: ${fecha(x.fecha_pedida)}</b></small>` : ""}${x.vendedor ? `<br><small>Vendedor(a): <b>${esc(x.vendedor)}</b></small>` : ""}${x.observacion ? `<br><small style="color:#9a5b00">Nota: ${esc(x.observacion)}</small>` : ""}</td>
         <td style="min-width:140px">${x.obra ? `<a href="#" data-ctficha-obra="${esc(x.obra)}" title="Ver hoja del cliente"><b>${esc(x.cliente || x.obra)}</b></a>` : `<b>${esc(x.cliente || "")}</b>`}${x.telefono_cliente ? `<br><small>${esc(x.telefono_cliente)}</small>` : ""}</td>
         <td style="white-space:nowrap">${esc(rut(x.rut_cliente))}</td><td><small>${esc(x.giro_cliente || "")}</small></td><td style="min-width:140px">${esc(x.direccion || "")}</td><td>${esc(x.comuna || "")}</td><td>${esc(x.correo_cliente || "")}</td>
         <td><small>${esc(x.obra || "")}${x.centro_costo ? "<br>CC " + esc(x.centro_costo) : ""}</small></td>
@@ -13769,7 +13815,7 @@ function contXlsxFcli(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L.map(x => ({ Estado: x.estado, Emite: x.emisor, "RUT emisor": rut(x.rut_emisor), Franquicia: x.franquicia, Cliente: x.cliente, "RUT cliente": rut(x.rut_cliente),
     Giro: x.giro_cliente || "", Dirección: x.direccion || "", Comuna: x.comuna || "", Ciudad: x.ciudad || "", Correo: x.correo_cliente || "", Teléfono: x.telefono_cliente || "", Obra: x.obra, "Centro costo": x.centro_costo || "",
     "Id pago": x.id_pago, "Fecha pago": fecha(x.fecha_pago), "Medio pago": x.medio_pago || "", Neto: Number(x.neto), IVA: Number(x.iva), Total: Number(x.monto),
-    "Pedida el": fecha(x.solicitado_en), "Pedida por": x.solicitado_por, Nota: x.observacion || "", "N° factura": x.folio || "", "Fecha factura": fecha(x.fecha_emision), "Motivo rechazo": x.motivo_rechazo || "" }))), "Facturas a clientes");
+    "Pedida el": fecha(x.solicitado_en), "Pedida por": x.solicitado_por, "Fecha factura pedida": fecha(x.fecha_pedida), "Vendedor(a)": x.vendedor || "", Nota: x.observacion || "", "N° factura": x.folio || "", "Fecha factura": fecha(x.fecha_emision), "Motivo rechazo": x.motivo_rechazo || "" }))), "Facturas a clientes");
   XLSX.writeFile(wb, `Facturas a clientes - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 }
 $("vista-cont").addEventListener("click", async e => {
