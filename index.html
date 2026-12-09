@@ -14697,6 +14697,7 @@ function porcRedibujarQuieto(){
   if (b != null && $("porc-banco")) $("porc-banco").value = b;
   window.scrollTo(0, y);
 }
+function porcPodarSel(){ const v = new Set(porcVisibles().map(x => x.id)); [...PORC.sel].forEach(id => { if (!v.has(id)) PORC.sel.delete(id); }); }
 const porcSumaSel = () => sumar(PORC.filas.filter(x => PORC.sel.has(x.id)), x => Number(x.monto) || 0);
 function dibujarPorc(){
   if (PORC.mod === "RESUMEN") return dibujarConcResumen();
@@ -14829,7 +14830,9 @@ async function ccRevisar(ids, accion, f, banco){
 /* ---------- Por conciliar ---------- */
 function porcVisibles(){
   const q = PORC.q.toLowerCase();
+  const fp = x => String(x.fecha_pago || "").slice(0, 10);
   return PORC.filas.filter(x => (!PORC.fr || x.franquicia === PORC.fr) && (!PORC.etapa || x.etapa === PORC.etapa) &&
+    (!PORC.pd || (fp(x) && fp(x) >= PORC.pd)) && (!PORC.ph || (fp(x) && fp(x) <= PORC.ph)) &&
     (!q || [x.id_pago, x.obra, x.cliente, x.franquicia, x.franquiciado, x.item, x.solicitud, x.observaciones, x.referencia_banco].join(" ").toLowerCase().includes(q)));
 }
 function dibujarPend(){
@@ -14843,7 +14846,11 @@ function dibujarPend(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <input id="porc-q" placeholder="Buscar Id, ${ob ? "obra, cliente" : "franquicia"}, ítem, SP-…" value="${esc(PORC.q)}" style="flex:1;min-width:220px;max-width:360px">
       <select id="porc-fr"><option value="">Todas las franquicias</option>${frs.map(f => `<option ${f === PORC.fr ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
-      <span class="nota-g">${L.length} de ${PORC.filas.length}</span></div>
+      <label class="nota-g">Fecha pago desde <input type="text" inputmode="numeric" id="porc-pd" placeholder="dd-mm-aaaa" value="${esc(PORC.pdTxt || "")}" style="width:110px"></label>
+      <label class="nota-g">hasta <input type="text" inputmode="numeric" id="porc-ph" placeholder="dd-mm-aaaa" value="${esc(PORC.phTxt || "")}" style="width:110px"></label>
+      <span class="chips" style="gap:4px"><button class="chip" data-porcper="mes">Este mes</button><button class="chip" data-porcper="mesant">Mes anterior</button><button class="chip" data-porcper="30">Últimos 30 días</button></span>
+      ${PORC.pd || PORC.ph ? `<a href="#" class="link-chico" id="porc-fechas-limpiar">Quitar fechas</a>` : ""}
+      <span class="nota-g">${L.length} de ${PORC.filas.length}${L.length !== PORC.filas.length ? ` · ${$$(sumar(L, x => x.monto))}` : ""}</span></div>
     <div class="chips" style="margin-bottom:10px"><button class="chip ${!PORC.etapa ? "activo" : ""}" data-porcet="">Todos</button>
       ${etapas.map(e => `<button class="chip ${PORC.etapa === e ? "activo" : ""}" data-porcet="${esc(e)}">${esc(e)} · ${PORC.filas.filter(x => x.etapa === e).length}</button>`).join("")}</div>`;
   if (ed && L.length) h += `<div class="solicitar-barra" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -14901,7 +14908,16 @@ $("vista-porc").addEventListener("click", async e => {
     if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 86_sin_banco_y_cobranza_canon.sql en Supabase." : errorAmigable(error.message)), 9000);
     toast(`✓ ${data.n} movimiento(s) con banco ${esc(banco)}.`); PORC.bSel.clear(); invalidarPagos(); return cargarPorc(PORC.mod);
   }
-  if (t.dataset.porcet !== undefined && t.classList.contains("chip")) { PORC.etapa = t.dataset.porcet; return dibujarPorc(); }
+  if (t.dataset.porcet !== undefined && t.classList.contains("chip")) { PORC.etapa = t.dataset.porcet; porcPodarSel(); return dibujarPorc(); }
+  if (t.id === "porc-fechas-limpiar") { e.preventDefault(); PORC.pd = PORC.ph = PORC.pdTxt = PORC.phTxt = ""; return porcRedibujarQuieto(); }
+  if (t.dataset.porcper) {
+    const h = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let a, b;
+    if (t.dataset.porcper === "mes") { a = new Date(h.getFullYear(), h.getMonth(), 1); b = h; }
+    else if (t.dataset.porcper === "mesant") { a = new Date(h.getFullYear(), h.getMonth() - 1, 1); b = new Date(h.getFullYear(), h.getMonth(), 0); }
+    else { a = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 30); b = h; }
+    PORC.pd = iso(a); PORC.ph = iso(b); PORC.pdTxt = fecha(PORC.pd); PORC.phTxt = fecha(PORC.ph);
+    porcPodarSel(); return porcRedibujarQuieto(); }
   if (t.dataset.ccok) return ccRevisar([+t.dataset.ccok], "confirmar");
   if (t.dataset.cccambiar) { const f = document.querySelector(`.cc-f[data-id="${t.dataset.cccambiar}"]`).value;
     const x = PORC.cc.find(y => y.id === +t.dataset.cccambiar);
@@ -14933,13 +14949,21 @@ $("vista-porc").addEventListener("change", e => {
   if (t.id === "porc-todos") { porcVisibles().forEach(x => t.checked ? PORC.sel.add(x.id) : PORC.sel.delete(x.id)); return porcRedibujarQuieto(); }
   if (t.dataset.ccsel) { t.checked ? PORC.ccSel.add(+t.dataset.ccsel) : PORC.ccSel.delete(+t.dataset.ccsel); return dibujarPorc(); }
   if (t.id === "cc-todos") { ccVisibles().forEach(x => t.checked ? PORC.ccSel.add(x.id) : PORC.ccSel.delete(x.id)); return dibujarPorc(); }
-  if (t.id === "porc-fr") { PORC.fr = t.value; return dibujarPorc(); }
+  if (t.id === "porc-fr") { PORC.fr = t.value; porcPodarSel(); return dibujarPorc(); }
   if (t.id === "cz-desde") { PORC.desde = t.value; return dibujarPorc(); }
   if (t.id === "cz-hasta") { PORC.hasta = t.value; return dibujarPorc(); }
 });
 $("vista-porc").addEventListener("input", e => {
-  const id = e.target.id; if (id !== "porc-q" && id !== "cz-q") return;
-  PORC[id === "porc-q" ? "q" : "cq"] = e.target.value; const pos = e.target.selectionStart; dibujarPorc(); const i = $(id); i.focus(); i.setSelectionRange(pos, pos);
+  const id = e.target.id;
+  if (id === "porc-pd" || id === "porc-ph") {                        // se escribe libre (5-3-26, 05032026, 05/03/2026…); filtra cuando la fecha está completa
+    const k = id === "porc-pd" ? "pd" : "ph", txt = e.target.value, f = fechaNorm(txt);
+    PORC[k + "Txt"] = txt;
+    if (f === false) return;                                         // aún escribiendo: no se redibuja
+    PORC[k] = f ? czISO(f) : ""; porcPodarSel();
+    const pos = e.target.selectionStart; porcRedibujarQuieto(); const i = $(id); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
+    return; }
+  if (id !== "porc-q" && id !== "cz-q") return;
+  PORC[id === "porc-q" ? "q" : "cq"] = e.target.value; if (id === "porc-q") porcPodarSel(); const pos = e.target.selectionStart; dibujarPorc(); const i = $(id); i.focus(); i.setSelectionRange(pos, pos);
 });
 
 /* ---------------- v66 · Pago masivo de solicitudes (Contabilidad) ---------------- */
