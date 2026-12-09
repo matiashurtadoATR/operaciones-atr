@@ -14687,6 +14687,16 @@ function czMovs(){                        // movimientos bancarios conciliados d
   const [d, h] = czPeriodo();
   return (PORC.conc || []).filter(x => x.fc && x.fc >= d && x.fc <= h);
 }
+// redibuja sin mover la pantalla: guarda y repone el scroll de la página y de las tablas (y la fecha/banco elegidos)
+function porcRedibujarQuieto(){
+  const c = $("porc-cuerpo"), y = window.scrollY, w = c ? [...c.querySelectorAll(".tabla-wrap")].map(e => [e.scrollTop, e.scrollLeft]) : [];
+  const f = $("porc-fecha")?.value, b = $("porc-banco")?.value;
+  dibujarPorc();
+  if (c) [...c.querySelectorAll(".tabla-wrap")].forEach((e, i) => { if (w[i]) { e.scrollTop = w[i][0]; e.scrollLeft = w[i][1]; } });
+  if (f && $("porc-fecha")) $("porc-fecha").value = f;
+  if (b != null && $("porc-banco")) $("porc-banco").value = b;
+  window.scrollTo(0, y);
+}
 const porcSumaSel = () => sumar(PORC.filas.filter(x => PORC.sel.has(x.id)), x => Number(x.monto) || 0);
 function dibujarPorc(){
   if (PORC.mod === "RESUMEN") return dibujarConcResumen();
@@ -14919,8 +14929,8 @@ $("vista-porc").addEventListener("click", async e => {
 $("vista-porc").addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("cz-det")) PORC.verDet = e.target.open; }, true);
 $("vista-porc").addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.porcsel) { t.checked ? PORC.sel.add(+t.dataset.porcsel) : PORC.sel.delete(+t.dataset.porcsel); return dibujarPorc(); }
-  if (t.id === "porc-todos") { porcVisibles().forEach(x => t.checked ? PORC.sel.add(x.id) : PORC.sel.delete(x.id)); return dibujarPorc(); }
+  if (t.dataset.porcsel) { t.checked ? PORC.sel.add(+t.dataset.porcsel) : PORC.sel.delete(+t.dataset.porcsel); return porcRedibujarQuieto(); }
+  if (t.id === "porc-todos") { porcVisibles().forEach(x => t.checked ? PORC.sel.add(x.id) : PORC.sel.delete(x.id)); return porcRedibujarQuieto(); }
   if (t.dataset.ccsel) { t.checked ? PORC.ccSel.add(+t.dataset.ccsel) : PORC.ccSel.delete(+t.dataset.ccsel); return dibujarPorc(); }
   if (t.id === "cc-todos") { ccVisibles().forEach(x => t.checked ? PORC.ccSel.add(x.id) : PORC.ccSel.delete(x.id)); return dibujarPorc(); }
   if (t.id === "porc-fr") { PORC.fr = t.value; return dibujarPorc(); }
