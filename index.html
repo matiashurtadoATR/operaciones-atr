@@ -1574,6 +1574,7 @@
       <button data-rep="pagos" data-area="operaciones">Control de Pagos<small>Revisar · por pagar · Contabilidad · pagadas</small></button>
       <button data-rep="cprech" data-mod="ob" data-area="operaciones" data-solo-supabase="1">Pagos rechazados<small>Contabilidad no los pagó · corregir o anular<span class="n-ctrl" id="cprechob-n"></span></small></button>
       <button data-rep="ing" data-mod="movimientos" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Movimientos por identificar<small>Cartola sin obra asignada</small></button>
+      <button data-rep="gnt" data-area="operaciones" data-solo-supabase="1">Información Getnet<small>Ventas con tarjeta · por registrar como pago de cliente<span class="n-ctrl" id="gnt-n"></span></small></button>
       <h5 data-area="operaciones" class="tenue-h">Consulta</h5>
       <button data-rep="reg" data-area="operaciones" class="tenue" title="Sólo consulta: los pagos se registran en Ingreso de datos › Pagos obras y se pagan en Control de Pagos">Registro de Pagos<small>Consulta · por pagar · falta cartola</small></button>
       <button data-rep="hpag" data-area="operaciones" data-solo-supabase="1" class="tenue" title="Sólo consulta">Historial de pagos<small>Consulta · recorrido de cada pago</small></button>
@@ -1818,6 +1819,13 @@
         <div class="acciones"><button class="btn sec" id="ccorp-xlsx">Descargar Excel</button><button class="btn sec" id="ccorp-act">Actualizar</button><button class="btn" id="ccorp-print">Imprimir</button></div>
       </div>
       <div id="ccorp-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
+     <section id="vista-gnt" class="oculto">
+      <div class="cp-head">
+        <div><h1>Información Getnet</h1><p>Las ventas con tarjeta que informa Getnet (archivos que baja el <b>Panel › Getnet: importar transacciones</b>). El Panel las cruza solo con los pagos de cliente ya registrados; aquí quedan las que <b>faltan registrar</b>. La obra se sugiere por la boleta (= últimos 6 dígitos de la OPP).</p></div>
+        <div class="acciones"><button class="btn sec" id="gnt-xlsx">Descargar Excel</button><button class="btn sec" id="gnt-act">Actualizar</button></div>
+      </div>
+      <div id="gnt-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
      <section id="vista-aqk" class="oculto">
       <div class="cp-head">
@@ -2850,7 +2858,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2869,6 +2877,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "rfin") cargarRfin();
   if (rep === "aqk") cargarAqk();
   if (rep === "ccorp") cargarCcorp();
+  if (rep === "gnt") cargarGnt();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
@@ -2915,7 +2924,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -11243,7 +11252,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 119;
+const VERSION_PAGINA = 121;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13495,6 +13504,84 @@ function cfxTabla(mod){
       || `<tr><td colspan="${cols.length + 2}" class="cp-vacio">${CFX.est === "pend" ? "✓ No hay pendientes con este filtro." : "Sin facturas con este filtro."}</td></tr>`}</tbody></table></div>
     ${L.length > 600 ? `<p class="nota-g">Se muestran 600 de ${L.length}: usa los filtros o descarga el Excel.</p>` : ""}`;
 }
+/* ---------- v121 · Obras › Información Getnet (121_informacion_getnet.sql · la llena el Panel) ---------- */
+const GNT = { d: null, est: "Pendiente", q: "", sel: new Set() };
+async function cargarGnt(forzar){
+  if (GNT.d && !forzar) return dibujarGnt();
+  $("gnt-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const { data, error } = await db.rpc("gnt_datos");
+  if (error) { $("gnt-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/gnt_datos|schema cache|does not exist|Could not find/i.test(error.message) ? "Falta ejecutar <b>121_informacion_getnet.sql</b> en Supabase." : esc(error.message)}</div>`; return; }
+  GNT.d = data || { trx: [] }; GNT.sel.clear(); dibujarGnt();
+}
+const gntTxt = t => [t.id, t.boleta, t.obra, t.cliente, t.pagos, t.nota, t.marca, t.ult4, t.cod_autoriza, String(Math.round(t.monto || 0))].join(" ").toLowerCase();
+function gntLista(){
+  const q = GNT.q.trim().toLowerCase();
+  return (GNT.d.trx || []).filter(t => (GNT.est === "todos" || t.estado === GNT.est) && (!q || gntTxt(t).includes(q)));
+}
+function dibujarGnt(){
+  const T = GNT.d.trx || [], n = e => T.filter(t => t.estado === e), pend = n("Pendiente");
+  const sum = L => L.reduce((a, t) => a + Number(t.monto || 0), 0);
+  if ($("gnt-n")) $("gnt-n").textContent = pend.length ? pend.length : "";
+  const chip = (k, et, L) => `<button class="chip ${GNT.est === k ? "activo" : ""}" data-gntest="${k}">${et}<b>${L.length}</b></button>`;
+  $("gnt-cuerpo").innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">
+      <div class="cf-aviso ${pend.length ? "" : "verde"}" style="margin:0;flex:1;min-width:220px"><b>${pend.length}</b> venta${pend.length === 1 ? "" : "s"} por registrar · <b>${$$(sum(pend))}</b></div>
+      <div class="cf-aviso" style="margin:0;flex:1;min-width:220px"><b>${n("Registrado").length}</b> ya registradas · ${$$(sum(n("Registrado")))}</div>
+      <div class="cf-aviso" style="margin:0;flex:1;min-width:220px">Última importación: <b>${GNT.d.ultimo_import ? fecha(String(GNT.d.ultimo_import).slice(0, 10)) : "—"}</b> · ${T.length} ventas Getnet</div>
+    </div>
+    <div class="chips" style="margin-bottom:8px">${chip("Pendiente", "Por registrar", pend)}${chip("Registrado", "Registradas", n("Registrado"))}${chip("Ignorado", "Ignoradas", n("Ignorado"))}${chip("todos", "Todas", T)}
+      <input id="gnt-q" placeholder="Buscar: monto, boleta, obra, cliente, Id pago…" value="${esc(GNT.q)}" style="margin-left:8px;min-width:280px"></div>
+    <div id="gnt-acc" style="margin:4px 0 8px"></div>
+    <div class="tabla-wrap" id="gnt-tabla"></div>
+    <p class="nota-g">Para registrar una venta: <b>Ingreso de datos › Pagos obras</b> → <i>Pago cliente (ingreso)</i>, medio Tarjeta, con la fecha y el monto de la venta (y su comisión Getnet). Después vuelve a correr el Panel (se vincula solo) o márcala aquí con <b>Vincular a pago</b>. Si la obra no existe, créala primero en <b>Ingreso de datos › Obras</b> (OPP que termine en los dígitos de la boleta).</p>`;
+  dibujarGntTabla();
+}
+function dibujarGntTabla(){
+  const L = gntLista();
+  GNT.sel.forEach(id => { if (!L.some(t => t.id === id)) GNT.sel.delete(id); });
+  const s = GNT.sel.size, tot = L.filter(t => GNT.sel.has(t.id)).reduce((a, t) => a + Number(t.monto || 0), 0);
+  $("gnt-acc").innerHTML = s ? `<b>${s}</b> marcada${s === 1 ? "" : "s"} · ${$$(tot)} &nbsp; <button class="btn" data-gntacc="vincular">Vincular a pago…</button> <button class="btn sec" data-gntacc="ignorar">Ignorar…</button> <button class="btn sec" data-gntacc="pendiente">Volver a por registrar</button>` : `<span class="nota-g">Marca ventas para vincularlas a un pago ya registrado o ignorarlas.</span>`;
+  const pill = t => t.estado === "Registrado" ? `<span class="pill ok">${esc(t.pagos || "")}</span>${t.automatico ? ` <small class="nota-g">auto</small>` : ""}`
+    : t.estado === "Ignorado" ? `<span class="pill sin">Ignorada</span>` : `<span class="pill no">Por registrar</span>`;
+  $("gnt-tabla").innerHTML = `<table class="cp"><thead><tr><th><input type="checkbox" id="gnt-all" ${L.length && L.every(t => GNT.sel.has(t.id)) ? "checked" : ""}></th>
+    <th>Fecha venta</th><th>Abono</th><th class="n">Monto</th><th class="n">Comisión + IVA</th><th class="n">Neto abonado</th><th>Cuotas</th><th>Tarjeta</th><th>Boleta</th><th>Obra sugerida</th><th>Estado</th><th>Nota</th></tr></thead><tbody>
+    ${L.slice(0, 800).map(t => `<tr><td><input type="checkbox" data-gntid="${esc(t.id)}" ${GNT.sel.has(t.id) ? "checked" : ""}></td>
+      <td>${fecha(t.fecha_trx)}</td><td>${fecha(t.fecha_abono)}</td><td class="n"><b>${$$(t.monto)}</b></td><td class="n">${$$(Number(t.comision || 0) + Number(t.iva || 0))}</td><td class="n">${$$(t.neto)}</td>
+      <td>${esc(String(t.cuotas ?? ""))}</td><td>${esc(t.marca || "")} ${t.ult4 ? "··" + esc(t.ult4) : ""}<br><small class="nota-g">${esc(t.canal || "")} · aut. ${esc(t.cod_autoriza || "—")}</small></td>
+      <td>${esc(t.boleta && t.boleta !== "0" ? t.boleta : "—")}</td>
+      <td>${t.obra ? `${esc(t.obra)}<br><small class="nota-g">${esc(t.cliente || "")}</small>` : `<span class="nota-g">${t.ref ? esc(t.ref) : "sin identificar"}</span>`}</td>
+      <td>${pill(t)}</td><td><small>${esc(t.nota || "")}</small></td></tr>`).join("")
+      || `<tr><td colspan="12" class="cp-vacio">${GNT.est === "Pendiente" ? "✓ No hay ventas Getnet por registrar." : "Sin ventas con este filtro."}</td></tr>`}</tbody></table>
+    ${L.length > 800 ? `<p class="nota-g">Se muestran 800 de ${L.length}: usa el buscador o descarga el Excel.</p>` : ""}`;
+}
+async function gntAccion(acc){
+  const ids = [...GNT.sel]; if (!ids.length) return;
+  const p = { ids, accion: acc };
+  if (acc === "vincular") { const v = prompt(`Id de pago(s) en Pagos obras para ${ids.length} venta(s) (ej. TPATR000102, separados por coma):`); if (!v) return; p.pagos = v; }
+  if (acc === "ignorar") { const v = prompt("Motivo (ej. prueba, anulada, no es de ATR):", "Prueba"); if (v === null) return; p.nota = v; }
+  const { data, error } = await db.rpc("gnt_marcar", { p });
+  if (error) return toast("⚠ " + esc(error.message), 9000);
+  toast(`✓ ${data.actualizadas} venta(s) actualizada(s).`); GNT.sel.clear(); cargarGnt(true);
+}
+$("vista-gnt").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "gnt-act") return cargarGnt(true);
+  if (t.id === "gnt-xlsx") {
+    const L = gntLista(); if (!L.length) return toast("Sin datos para descargar.");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id Getnet", "Fecha venta", "Fecha abono", "Monto", "Comisión", "IVA comisión", "Neto abonado", "Cuotas", "Tarjeta", "Últimos 4", "Cód. autorización", "Canal", "Boleta", "Referencia", "Comercio", "Local", "Obra sugerida", "Cliente", "Estado", "Pagos vinculados", "Nota", "Archivo"],
+      ...L.map(x => [x.id, fecha(x.fecha_trx), fecha(x.fecha_abono), Number(x.monto), Number(x.comision || 0), Number(x.iva || 0), Number(x.neto || 0), x.cuotas, x.marca, x.ult4, x.cod_autoriza, x.canal, x.boleta, x.ref, x.comercio, x.local, x.obra, x.cliente, x.estado, x.pagos, x.nota, x.archivo])]), "Getnet");
+    XLSX.writeFile(wb, `Información Getnet ${hoyISO()}.xlsx`); return;
+  }
+  const c = t.closest("[data-gntest]"); if (c) { GNT.est = c.dataset.gntest; GNT.sel.clear(); return dibujarGnt(); }
+  const a = t.closest("[data-gntacc]"); if (a) return gntAccion(a.dataset.gntacc);
+});
+$("vista-gnt").addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "gnt-all") { gntLista().forEach(x => t.checked ? GNT.sel.add(x.id) : GNT.sel.delete(x.id)); return dibujarGntTabla(); }
+  if (t.dataset.gntid) { t.checked ? GNT.sel.add(t.dataset.gntid) : GNT.sel.delete(t.dataset.gntid); return dibujarGntTabla(); }
+});
+$("vista-gnt").addEventListener("input", e => { if (e.target.id === "gnt-q") { GNT.q = e.target.value; dibujarGntTabla(); } });
 /* ---------- v116 · Franquiciados › Correos corporativos (116_control_correos_corporativos.sql) ---------- */
 const CCO = { d: null, frs: new Set(), dd: false, ddq: "", fil: "todas", ren: false };
 async function cargarCcorp(forzar){
