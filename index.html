@@ -11252,7 +11252,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 121;
+const VERSION_PAGINA = 123;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13540,9 +13540,11 @@ function dibujarGntTabla(){
   const L = gntLista();
   GNT.sel.forEach(id => { if (!L.some(t => t.id === id)) GNT.sel.delete(id); });
   const s = GNT.sel.size, tot = L.filter(t => GNT.sel.has(t.id)).reduce((a, t) => a + Number(t.monto || 0), 0);
-  $("gnt-acc").innerHTML = s ? `<b>${s}</b> marcada${s === 1 ? "" : "s"} · ${$$(tot)} &nbsp; <button class="btn" data-gntacc="vincular">Vincular a pago…</button> <button class="btn sec" data-gntacc="ignorar">Ignorar…</button> <button class="btn sec" data-gntacc="pendiente">Volver a por registrar</button>` : `<span class="nota-g">Marca ventas para vincularlas a un pago ya registrado o ignorarlas.</span>`;
+  $("gnt-acc").innerHTML = s ? `<b>${s}</b> marcada${s === 1 ? "" : "s"} · ${$$(tot)} &nbsp; <button class="btn" data-gntacc="registrar">Registrar como pago de cliente</button> <button class="btn sec" data-gntacc="vincular">Vincular a pago…</button> <button class="btn sec" data-gntacc="ignorar">Ignorar…</button> <button class="btn sec" data-gntacc="pendiente">Volver a por registrar</button>` : `<span class="nota-g">Marca ventas para vincularlas a un pago ya registrado o ignorarlas.</span>`;
   const pill = t => t.estado === "Registrado" ? `<span class="pill ok">${esc(t.pagos || "")}</span>${t.automatico ? ` <small class="nota-g">auto</small>` : ""}`
-    : t.estado === "Ignorado" ? `<span class="pill sin">Ignorada</span>` : `<span class="pill no">Por registrar</span>`;
+    : t.estado === "Ignorado" ? `<span class="pill sin">Ignorada</span>` : `<span class="pill no">Por registrar</span><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">`
+      + (t.candidatos || []).slice(0, 2).map(k => `<button class="btn sec" style="padding:2px 8px;font-size:12px" data-gntvinc="${esc(t.id)}|${esc(k.cod)}" title="${esc(k.obra || "")}">¿Es ${esc(k.cod)}? ${$$(k.monto)} · ${fecha(k.fecha)}</button>`).join("")
+      + `<button class="btn" style="padding:2px 8px;font-size:12px" data-gntreg="${esc(t.id)}">Registrar pago</button></div>`;
   $("gnt-tabla").innerHTML = `<table class="cp"><thead><tr><th><input type="checkbox" id="gnt-all" ${L.length && L.every(t => GNT.sel.has(t.id)) ? "checked" : ""}></th>
     <th>Fecha venta</th><th>Abono</th><th class="n">Monto</th><th class="n">Comisión + IVA</th><th class="n">Neto abonado</th><th>Cuotas</th><th>Tarjeta</th><th>Boleta</th><th>Obra sugerida</th><th>Estado</th><th>Nota</th></tr></thead><tbody>
     ${L.slice(0, 800).map(t => `<tr><td><input type="checkbox" data-gntid="${esc(t.id)}" ${GNT.sel.has(t.id) ? "checked" : ""}></td>
@@ -13557,14 +13559,37 @@ function dibujarGntTabla(){
 async function gntAccion(acc){
   const ids = [...GNT.sel]; if (!ids.length) return;
   const p = { ids, accion: acc };
-  if (acc === "vincular") { const v = prompt(`Id de pago(s) en Pagos obras para ${ids.length} venta(s) (ej. TPATR000102, separados por coma):`); if (!v) return; p.pagos = v; }
+  if (acc === "registrar") return gntRegistrar(ids);
+  if (acc === "vincular") {
+    const sug = [...new Set(ids.map(i => ((GNT.d.trx.find(t => t.id === i) || {}).candidatos || [])[0]?.cod).filter(Boolean))].join(", ");
+    const v = prompt(`Id de pago(s) ya registrado(s) en Pagos obras para ${ids.length} venta(s)${sug ? " (sugerido: el pago que calza)" : ""}:`, sug); if (!v) return; p.pagos = v; }
   if (acc === "ignorar") { const v = prompt("Motivo (ej. prueba, anulada, no es de ATR):", "Prueba"); if (v === null) return; p.nota = v; }
   const { data, error } = await db.rpc("gnt_marcar", { p });
   if (error) return toast("⚠ " + esc(error.message), 9000);
   toast(`✓ ${data.actualizadas} venta(s) actualizada(s).`); GNT.sel.clear(); cargarGnt(true);
 }
-$("vista-gnt").addEventListener("click", e => {
+async function gntRegistrar(ids){
+  const L = ids.map(i => GNT.d.trx.find(t => t.id === i)).filter(Boolean);
+  const sinObra = L.filter(t => !t.obra); let obra = null;
+  if (sinObra.length) {
+    obra = prompt(`${sinObra.length === L.length ? "Estas ventas no tienen" : sinObra.length + " venta(s) no tiene(n)"} obra identificada. Escribe la obra completa (ej. R75701-OPP-HA2-…). Si no existe, créala primero en Ingreso de datos › Obras:`);
+    if (!obra) return;
+  }
+  if (!confirm(`Registrar ${L.length} venta(s) Getnet como "Pago cliente (ingreso)" con tarjeta + su comisión Getnet (${$$(L.reduce((a, t) => a + Number(t.monto || 0), 0))}).\nQuedan SIN conciliar: se concilian después con la cartola. ¿Seguir?`)) return;
+  const { data, error } = await db.rpc("gnt_registrar", { p: { ids, obra } });
+  if (error) return toast("⚠ " + esc(/gnt_registrar|schema cache/i.test(error.message) ? "Falta ejecutar 122_getnet_registrar.sql en Supabase." : errorAmigable(error.message)), 9000);
+  toast(`✓ Registrado: ${(data.registrados || []).map(r => esc(r.pago) + (r.comision ? " + " + esc(r.comision) : "")).join(", ")}. Queda por conciliar con la cartola.`, 9000);
+  GNT.sel.clear(); invalidarPagos?.(); cargarGnt(true);
+}
+$("vista-gnt").addEventListener("click", async e => {
   const t = e.target;
+  const vb = t.closest("[data-gntvinc]");
+  if (vb) { const [id, cod] = vb.dataset.gntvinc.split("|");
+    if (!confirm(`¿Vincular esta venta Getnet al pago ${cod} (ya registrado)?`)) return;
+    const { error } = await db.rpc("gnt_marcar", { p: { ids: [id], accion: "vincular", pagos: cod } });
+    if (error) return toast("⚠ " + esc(error.message), 9000);
+    toast(`✓ Vinculada a ${esc(cod)}.`); return cargarGnt(true); }
+  const rb = t.closest("[data-gntreg]"); if (rb) return gntRegistrar([rb.dataset.gntreg]);
   if (t.id === "gnt-act") return cargarGnt(true);
   if (t.id === "gnt-xlsx") {
     const L = gntLista(); if (!L.length) return toast("Sin datos para descargar.");
