@@ -11313,7 +11313,35 @@ function aqcHTML(oc, mov){
 /* =====================================================================
    v18 · COBROS A FRANQUICIADOS (v_cobros_franquicia): por cobrar → registrar pago (cartola) → factura
    ===================================================================== */
-const COB = { filas: null, canon: [], fr: "", q: "", chip: "porcobrar", sel: new Set() };
+const COB = { filas: null, canon: [], frs: new Set(), tipos: new Set(), venc: "", dd: null, ddq: { fr: "", tipo: "" }, q: "", chip: "porcobrar", sel: new Set() };
+// filtros tipo Excel (varias franquicias / varios tipos de documento; vacío = todos)
+const cobOkFr = r => !COB.frs.size || COB.frs.has(r.franquicia), cobOkTipo = r => !COB.tipos.size || COB.tipos.has(r.concepto);
+const cobVencida = r => r.estado_cobro !== "Pagado" && Number(r.dias_vencido) > 0;
+const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
+function cobDD(k, etq, opts){
+  const S = k === "fr" ? COB.frs : COB.tipos, q = (COB.ddq[k] || "").toLowerCase(), sel = opts.filter(o => S.has(o[0]));
+  const et = !sel.length ? "Todos" : sel.length === 1 ? sel[0][1] : `${sel.length} seleccionados`;
+  const L = opts.filter(o => !q || o[1].toLowerCase().includes(q));
+  return `<div class="campo"><label>${etq}</label><details class="cco-dd" data-cobdd="${k}" ${COB.dd === k ? "open" : ""}><summary>${esc(et)}</summary><div class="cco-dd-box">
+    <input data-cobddq="${k}" placeholder="Buscar…" value="${esc(COB.ddq[k] || "")}" autocomplete="off">
+    <div class="cco-dd-acc"><a href="#" data-cobddall="${k}|1">Seleccionar todos</a> · <a href="#" data-cobddall="${k}|0">Quitar selección</a></div>
+    <div class="cco-dd-list">${L.map(o => `<label><input type="checkbox" data-cobddv="${k}|${esc(o[0])}" ${S.has(o[0]) ? "checked" : ""}> ${esc(o[1])} <small style="color:var(--gris)">(${o[2]})</small></label>`).join("") || `<small class="nota-g">Sin coincidencias</small>`}</div></div></details></div>`;
+}
+function cobOpcionesDD(){
+  const cnt = (L, f) => L.reduce((m, r) => m.set(f(r), (m.get(f(r)) || 0) + 1), new Map());
+  const nom = new Map(COB.filas.map(r => [r.franquicia, r.franquiciado]));
+  const fr = [...cnt(COB.filas.filter(cobOkTipo), r => r.franquicia)].sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    .map(([c, n]) => [c, `${c} · ${nom.get(c) || ""}`, n]);
+  COB.frs.forEach(c => { if (!fr.some(o => o[0] === c)) fr.push([c, `${c} · ${nom.get(c) || ""}`, 0]); });
+  const ti = [...cnt(COB.filas.filter(cobOkFr), r => r.concepto || "(sin concepto)")].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(([c, n]) => [c, c, n]);
+  COB.tipos.forEach(c => { if (!ti.some(o => o[0] === c)) ti.push([c, c, 0]); });
+  return { fr, ti };
+}
+function cobRedibujarDD(k){
+  const y = window.scrollY, l = document.querySelector(`#vista-cob [data-cobdd="${k}"] .cco-dd-list`), ls = l ? l.scrollTop : 0;
+  COB.dd = k; dibujarCobros(); window.scrollTo(0, y);
+  const l2 = document.querySelector(`#vista-cob [data-cobdd="${k}"] .cco-dd-list`); if (l2) l2.scrollTop = ls;
+}
 async function cargarCobros(forzar){
   if (forzar || !COB.filas) {
     if (await ufDiaria(forzar)) forzar = true;
@@ -11325,12 +11353,12 @@ async function cargarCobros(forzar){
   }
   dibujarCobros(); cobUfLinea(); cobDesPend();
 }
-const cobVisibles = () => COB.filas.filter(r => (!COB.fr || r.franquicia === COB.fr)
+const cobVisibles = () => COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r)
   && (COB.chip === "todos" || (COB.chip === "porcobrar" ? r.estado_cobro !== "Pagado" : COB.chip === "informados" ? r.estado_cobro === "Informado" : COB.chip === "pagados" ? r.estado_cobro === "Pagado"
       : COB.chip === "sinfactura" ? r.estado_cobro === "Pagado" && !r.folio && r.regla_factura === "Al cobrar" : true))
   && (!COB.q || ["id_pago", "franquicia", "franquiciado", "concepto", "folio", "observaciones"].some(k => String(r[k] ?? "").toLowerCase().includes(COB.q))));
 function dibujarCobros(){
-  const ed = puedeEditar(), base = COB.filas.filter(r => !COB.fr || r.franquicia === COB.fr);
+  const ed = puedeEditar(), base = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r));
   const pc = base.filter(r => r.estado_cobro !== "Pagado"), venc = pc.filter(r => r.dias_vencido > 0 && r.estado_cobro !== "Informado"), inf = base.filter(r => r.estado_cobro === "Informado");
   const sinFac = base.filter(r => r.estado_cobro === "Pagado" && !r.folio && r.regla_factura === "Al cobrar");
   const mes = hoyISO().slice(0, 7), cobMes = base.filter(r => r.estado_cobro === "Pagado" && String(r.fecha_conciliacion || "").slice(0, 7) === mes);
@@ -11342,7 +11370,7 @@ function dibujarCobros(){
     <div class="kpi"><div class="t">Cobrado este mes</div><div class="v">${$$(sumar(cobMes, r => r.monto))}</div><div class="s">según fecha de cartola</div></div>`;
   // canon de entrada: sólo lo que requiere acción (en curso, o completo y sin factura)
   const canonFact = c => COB.filas.some(r => r.franquicia === c.codigo_atr && r.concepto === "Canon entrada" && r.folio);
-  const canon = COB.canon.filter(c => (!COB.fr || c.codigo_atr === COB.fr) && Number(c.canon_entrada_total) > 0
+  const canon = COB.canon.filter(c => (!COB.frs.size || COB.frs.has(c.codigo_atr)) && (!COB.tipos.size || COB.tipos.has("Canon entrada")) && Number(c.canon_entrada_total) > 0
     && !(Number(c.cobrado_conciliado || 0) >= Number(c.canon_entrada_total) - 1 && canonFact(c)));
   $("cob-canon").innerHTML = canon.map(c => {
     const tot = Number(c.canon_entrada_total), pag = Number(c.cobrado_conciliado || 0), pct = tot ? Math.min(pag / tot, 1) : 0;
@@ -11351,9 +11379,11 @@ function dibujarCobros(){
       <div class="barra-c"><span style="width:${Math.round(pct * 100)}%"></span></div>
       Pagado ${$$(pag)} de ${$$(tot)} · saldo ${$$(Math.max(tot - pag, 0))}<br>
       ${pct >= 0.999 ? (fact ? '<span class="pill ok">Completo · facturado</span>' : '<span class="pill parcial">Completo: emitir la factura</span>') : '<small>Se factura al completar el canon</small>'}</div>`; }).join("");
-  const frs = [...new Map(COB.filas.map(r => [r.franquicia, r.franquiciado])).entries()].sort();
-  $("cob-filtros").innerHTML = `<div class="campo"><label>Franquicia</label><select id="cob-fr"><option value="">Todas</option>${frs.map(([c, n]) =>
-      `<option value="${esc(c)}" ${COB.fr === c ? "selected" : ""}>${esc(c)} · ${esc(n || "")}</option>`).join("")}</select></div>
+  const OD = cobOpcionesDD();
+  const nVenc = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobVencida(r)).length;
+  $("cob-filtros").innerHTML = cobDD("fr", "Franquicias", OD.fr) + cobDD("tipo", "Tipo de documento", OD.ti)
+    + `<div class="campo"><label>Vencimiento</label><select id="cob-venc"><option value="">Todos</option><option value="si" ${COB.venc === "si" ? "selected" : ""}>Vencidos (${nVenc})</option><option value="no" ${COB.venc === "no" ? "selected" : ""}>No vencidos</option></select></div>`
+    + ((COB.frs.size || COB.tipos.size || COB.venc) ? `<div class="campo"><label>&nbsp;</label><button class="btn sec chico" id="cob-limpiar">Quitar filtros</button></div>` : "") + `
     <div class="campo obra"><label>Buscar</label><input id="cob-q" value="${esc(COB.q)}" placeholder="Id, concepto, folio…" autocomplete="off"></div>`;
   $("cob-chips").innerHTML = [["porcobrar", "Por cobrar", pc.length], ["informados", "Informados (falta cartola)", inf.length], ["pagados", "Pagados", base.filter(r => r.estado_cobro === "Pagado").length],
       ["sinfactura", "Pagados sin factura", sinFac.length], ["todos", "Todos", base.length]]
@@ -11383,7 +11413,8 @@ function actualizarSelCob(){
       <button class="btn" id="cob-pagar" ${pc.length ? "" : "disabled"}>Registrar pago (cartola)</button>
       <button class="btn sec" id="cob-obras" ${pc.length && new Set(pc.map(r => r.franquicia)).size === 1 ? "" : "disabled"} title="Paga los cobros con el saldo disponible de otras obras de la misma franquicia">Pagar con fondos de obras</button>
       <button class="btn sec" id="cob-factura">Asignar factura</button>
-      <button class="btn" id="cob-solfact">Solicitar factura a Contabilidad</button>`
+      <button class="btn" id="cob-solfact">Solicitar factura a Contabilidad</button>
+      <button class="btn sec" id="cob-ultimatum" ${pc.length ? "" : "disabled"} title="Abre el Panel con un correo formal a cada franquicia: pagar hoy o mañana se descuenta de sus obras">Ultimátum por correo</button>`
     : `<span>Selecciona cobros para anotar el <b>comprobante recibido</b>, <b>registrar su pago</b> (cuando aparece en la cartola) o <b>asignarles la factura</b> que los paga.</span>`;
 }
 function modalPagoCobro(){
@@ -11535,14 +11566,32 @@ $("vista-cob").addEventListener("click", e => {
   if (t.dataset.cobEdit) return modalEditarCobro(COB.filas.find(r => r.id === +t.dataset.cobEdit));
   if (t.id === "cob-factura") return modalFacturaCobro();
   if (t.id === "cob-solfact") return modalSolicitarFacturaCobros();
+  if (t.id === "cob-ultimatum") { const ids = COB.filas.filter(r => COB.sel.has(r.id) && r.estado_cobro !== "Pagado").map(r => r.id);
+    if (ids.length) return abrirPanel({ tarea: "ultimatum", cobros: ids.join(","), prueba: 1 }); }
 });
 $("vista-cob").addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "cob-fr") { COB.fr = t.value; COB.sel.clear(); return dibujarCobros(); }
+  if (t.id === "cob-venc") { COB.venc = t.value; COB.sel.clear(); return dibujarCobros(); }
+  if (t.dataset.cobddv) { const i = t.dataset.cobddv.indexOf("|"), k = t.dataset.cobddv.slice(0, i), v = t.dataset.cobddv.slice(i + 1), S = k === "fr" ? COB.frs : COB.tipos;
+    t.checked ? S.add(v) : S.delete(v); COB.sel.clear(); return cobRedibujarDD(k); }
   if (t.classList.contains("cob-ck")) { t.checked ? COB.sel.add(+t.dataset.id) : COB.sel.delete(+t.dataset.id); return actualizarSelCob(); }
   if (t.id === "cob-todos") { document.querySelectorAll(".cob-ck").forEach(c => { c.checked = t.checked; t.checked ? COB.sel.add(+c.dataset.id) : COB.sel.delete(+c.dataset.id); }); return actualizarSelCob(); }
 });
-$("vista-cob").addEventListener("input", e => { if (e.target.id === "cob-q") { COB.q = e.target.value.toLowerCase().trim(); const pos = e.target.selectionStart; dibujarCobros(); const q = $("cob-q"); q.focus(); q.setSelectionRange(pos, pos); } });
+$("vista-cob").addEventListener("input", e => {
+  if (e.target.dataset.cobddq) { const k = e.target.dataset.cobddq; COB.ddq[k] = e.target.value; const pos = e.target.selectionStart; cobRedibujarDD(k);
+    const q = document.querySelector(`#vista-cob [data-cobddq="${k}"]`); if (q) { q.focus(); q.setSelectionRange(pos, pos); } return; }
+  if (e.target.id === "cob-q") { COB.q = e.target.value.toLowerCase().trim(); const pos = e.target.selectionStart; dibujarCobros(); const q = $("cob-q"); q.focus(); q.setSelectionRange(pos, pos); } });
+$("vista-cob").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.cobdd) { if (d.open) COB.dd = d.dataset.cobdd; else if (COB.dd === d.dataset.cobdd) COB.dd = null; } }, true);
+$("vista-cob").addEventListener("click", e => {
+  const a = e.target.closest("[data-cobddall]");
+  if (a) { e.preventDefault(); const [k, v] = a.dataset.cobddall.split("|"), S = k === "fr" ? COB.frs : COB.tipos, OD = cobOpcionesDD(), q = (COB.ddq[k] || "").toLowerCase();
+    if (v === "1") (k === "fr" ? OD.fr : OD.ti).filter(o => !q || o[1].toLowerCase().includes(q)).forEach(o => S.add(o[0])); else S.clear();
+    COB.sel.clear(); return cobRedibujarDD(k); }
+  if (e.target.id === "cob-limpiar") { COB.frs.clear(); COB.tipos.clear(); COB.venc = ""; COB.sel.clear(); COB.dd = null; return dibujarCobros(); }
+});
+document.addEventListener("click", e => {
+  if (COB.dd && !e.target.closest("#vista-cob .cco-dd")) { COB.dd = null; document.querySelectorAll("#vista-cob .cco-dd[open]").forEach(d => d.open = false); }
+});
 $("cob-actualizar").onclick = () => cargarCobros(true);
 $("cob-nuevo").onclick = () => modalNuevoCobro();
 $("cob-xlsx").onclick = () => {
