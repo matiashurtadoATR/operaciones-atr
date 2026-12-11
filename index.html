@@ -1555,17 +1555,22 @@
     <div class="menu-fondo" id="menu-fondo"></div>
     <nav class="menu" data-v20="1">
       <h4 id="menu-h-rep" data-area="operaciones">Reportes</h4>
+      <h5 data-area="operaciones">Obras y franquicias</h5>
       <button class="activo" data-rep="negocio" data-area="operaciones">Resumen Negocio<small>Ficha de una obra</small></button>
       <button data-rep="franq" data-area="operaciones" data-solo-supabase="1">Resumen Franquiciado<small>Ficha de una franquicia</small></button>
       <button data-rep="sf" data-area="operaciones" data-solo-supabase="1">Situación financiera de franquicias<small>Deudas, obras, transferido y por qué falta</small></button>
       <button data-rep="eo" data-area="operaciones" data-solo-supabase="1">Estado de obras<small>Estado automático · qué falta para avanzar</small></button>
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1">Panorama gerencial<small>Red, obras y finanzas</small></button>
+      <h5 data-area="operaciones">Finanzas</h5>
       <button data-rep="rmat" data-area="operaciones" data-solo-supabase="1">Materiales por tipo de obra<small>% del contrato en materiales · obras terminadas</small></button>
       <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
+      <h5 data-area="operaciones">Aquí Club</h5>
       <button data-rep="erq" data-area="operaciones" data-solo-supabase="1">Aquí Club como empresa<small>Estado de resultados · capacidad · EBITDA objetivo · proyección</small></button>
       <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Aquí Club · indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
       <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobros por franquicia · facturados y pendientes</small></button>
+      <h5 data-area="operaciones">España</h5>
+      <button data-rep="espm" data-area="operaciones" data-solo-supabase="1">Reporte mensual España<small>Fees del mes · Excel para España</small></button>
       <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero España<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
       <button data-rep="rsp" data-area="operaciones" data-solo-supabase="1">Reporte España (cobro)<small>Sube el CSV de España y valida su cobro</small></button>
 
@@ -2245,6 +2250,15 @@
       <div id="cont-cuerpo"></div>
      </section>
 
+     <section id="vista-espm" class="oculto">
+      <div class="cp-head">
+        <div><h1>Reporte mensual España</h1><p>Los fees del mes para España, en un Excel ordenado: <b>Canon de entrada</b> (franquicias que firmaron ese mes, con su forma de pago),
+          <b>SaaS</b> (Plataforma tecnológica del <b>mes que se cobra</b>), <b>Aquí Club</b> (facturas del mes), <b>Obras</b> (contratos firmados en el mes),
+          <b>Mínimo trimestral</b> (facturas del mes) y <b>Rebate</b> (se completa en el Excel). Todo en neto (sin IVA).</p></div>
+        <div class="acciones"><label class="campo" style="margin:0">Mes<input type="month" id="espm-mes"></label><button class="btn" id="espm-xlsx">Descargar Excel</button></div>
+      </div>
+      <div id="espm-cuerpo"><div class="cp-vacio">Elige el mes.</div></div>
+     </section>
      <section id="vista-esp" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head">
@@ -2867,7 +2881,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2888,6 +2902,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ccorp") cargarCcorp();
   if (rep === "gnt") cargarGnt();
   if (rep === "carf") cargarCar();
+  if (rep === "espm") cargarEspm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
@@ -2934,7 +2949,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -9242,7 +9257,8 @@ async function cargarRft(mod, forzar){
   $("rft-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
   if (!RFT.filas || forzar) { const { data, error } = await todo(() => db.from("v_cfx_facturas").select("*"));
     if (error) { $("rft-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">${/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 57_control_facturacion.sql en Supabase." : esc(error.message)}</td></tr></tbody>`; return; }
-    RFT.filas = (data || []).map(r => ({ ...r, _t: rftTipo(r), _f: String(r.fecha_factura || r.fecha || "").slice(0, 10) }));
+    const sf = await todo(() => db.from("v_cfx_sf_sin_cobro").select("*"));   // v129: solicitudes aprobadas que Contabilidad aún no toma
+    RFT.filas = [...(data || []), ...(sf.error ? [] : (sf.data || []))].map(r => ({ ...r, _t: rftTipo(r), _f: String(r.fecha_factura || r.fecha || "").slice(0, 10) }));
     const frs = [...new Map(RFT.filas.map(r => [r.franquicia, r.franquiciado])).entries()].filter(x => x[0]).sort();
     $("rft-fr").innerHTML = `<option value="">Todas</option>` + frs.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} · ${esc(n || "")}</option>`).join("");
     const an = [...new Set(RFT.filas.map(r => r._f.slice(0, 4)).filter(Boolean))].sort().reverse();
@@ -11269,7 +11285,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 127;
+const VERSION_PAGINA = 129;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11337,8 +11353,8 @@ const cobVencida = r => r.estado_cobro !== "Pagado" && Number(r.dias_vencido) > 
 // neto: monto sin IVA (los que no se facturan, como garantías, no llevan IVA)
 const cobNeto = r => r.regla_factura === "Sin factura" ? Number(r.monto) : Math.round(Number(r.monto) / 1.19);
 // mes del cobro: fecha del cobro (o vencimiento si no tiene)
-const cobMes = r => String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
-const cobOkMes = r => !COB.mes || cobMes(r) === COB.mes;
+const cobMesDe = r => String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
+const cobOkMes = r => !COB.mes || cobMesDe(r) === COB.mes;
 const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
 function cobDD(k, etq, opts){
   const S = k === "fr" ? COB.frs : COB.tipos, q = (COB.ddq[k] || "").toLowerCase(), sel = opts.filter(o => S.has(o[0]));
@@ -11407,7 +11423,7 @@ function dibujarCobros(){
   const nVenc = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobVencida(r)).length;
   $("cob-filtros").innerHTML = cobDD("fr", "Franquicias", OD.fr) + cobDD("tipo", "Tipo de documento", OD.ti)
     + `<div class="campo"><label>Vencimiento</label><select id="cob-venc"><option value="">Todos</option><option value="si" ${COB.venc === "si" ? "selected" : ""}>Vencidos (${nVenc})</option><option value="no" ${COB.venc === "no" ? "selected" : ""}>No vencidos</option></select></div>`
-    + (() => { const ms = [...new Set(COB.filas.map(cobMes).filter(Boolean))].sort().reverse(), MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    + (() => { const ms = [...new Set(COB.filas.map(cobMesDe).filter(Boolean))].sort().reverse(), MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
         return `<div class="campo"><label>Mes</label><select id="cob-mes"><option value="">Todos</option>${ms.map(m => `<option value="${m}" ${COB.mes === m ? "selected" : ""}>${MES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</option>`).join("")}</select></div>`; })()
     + ((COB.frs.size || COB.tipos.size || COB.venc || COB.mes) ? `<div class="campo"><label>&nbsp;</label><button class="btn sec chico" id="cob-limpiar">Quitar filtros</button></div>` : "") + `
     <div class="campo obra"><label>Buscar</label><input id="cob-q" value="${esc(COB.q)}" placeholder="Id, concepto, folio…" autocomplete="off"></div>`;
@@ -11625,7 +11641,7 @@ $("cob-xlsx").onclick = () => {
   if (!COB.filas) return;
   const L = cobVisibles(), wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id", "Franquicia", "Franquiciado", "Concepto", "Mes", "Neto", "Monto", "Vencimiento", "Días vencido", "Estado", "Fecha cartola", "Folio", "Regla factura", "Observaciones"],
-    ...L.map(r => [r.id_pago, r.franquicia, r.franquiciado, r.concepto, cobMes(r), cobNeto(r), +r.monto, fecha(r.vencimiento), r.dias_vencido || "", r.estado_cobro,
+    ...L.map(r => [r.id_pago, r.franquicia, r.franquiciado, r.concepto, cobMesDe(r), cobNeto(r), +r.monto, fecha(r.vencimiento), r.dias_vencido || "", r.estado_cobro,
                    r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion), r.folio || "", r.regla_factura, r.observaciones || ""])]), "Cobros");
   XLSX.writeFile(wb, `Cobros a franquiciados ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 };
@@ -13580,6 +13596,110 @@ function cfxTabla(mod){
       || `<tr><td colspan="${cols.length + 2}" class="cp-vacio">${CFX.est === "pend" ? "✓ No hay pendientes con este filtro." : "Sin facturas con este filtro."}</td></tr>`}</tbody></table></div>
     ${L.length > 600 ? `<p class="nota-g">Se muestran 600 de ${L.length}: usa los filtros o descarga el Excel.</p>` : ""}`;
 }
+/* ---------- v128 · Reportes › España › Reporte mensual (128_reporte_mensual_espana.sql) ---------- */
+const ESPM = { d: null, mes: "" };
+// fee de cada sección (se puede cambiar en el Excel)
+const ESPM_SEC = [
+  { k: "canon", t: "Fee Canon de entrada", pct: 0.25, pctTxt: "25%", cols: ["Cód. franquicia", "Franquiciado", "Fecha firma", "Canon neto", "Forma de pago", "Observaciones"],
+    fila: x => [x.franquicia, x.franquiciado, fecha(x.fecha), Number(x.neto || 0), x.forma_pago || "Sin cuotas registradas", x.n_cuotas ? `${x.n_cuotas} cuota(s) de canon` : ""] },
+  { k: "saas", t: "Fee SaaS", pct: 0.75, pctTxt: "75%", cols: ["Cód. franquicia", "Franquiciado", "N° factura", "Monto neto", "Detalle", "Solicitud"],
+    fila: x => [x.franquicia, x.franquiciado, x.folio ? `${x.folio}${x.fecha_factura ? " (" + fecha(x.fecha_factura) + ")" : ""}` : "Por emitir", Number(x.neto || 0), x.detalle || "", x.solicitud || ""] },
+  { k: "aquiclub", t: "Fee Aquí Club", pct: 0.25, pctTxt: "25%", cols: ["N° factura", "Fecha", "Franquicia(s)", "Monto neto", "Obras", ""],
+    fila: x => [x.folio, fecha(x.fecha), x.franquicias || "", Number(x.neto || 0), x.obras || "", ""] },
+  { k: "obras", t: "Fee Obras", pct: 0.06 * 0.18, pctTxt: "6% × 18%", cols: ["N° OPP", "Cliente", "Franquicia", "Monto neto contrato", "Fecha contrato", "Tipo / canal"],
+    fila: x => [x.obra, x.cliente || "", x.franquicia || "", Number(x.neto || 0), fecha(x.fecha), [x.tipo, x.canal].filter(Boolean).join(" · ")] },
+  { k: "minimos", t: "Fee Mínimo trimestral", pct: 0.25, pctTxt: "25%", cols: ["N° factura", "Fecha", "Franquicia", "Monto neto", "Detalle", ""],
+    fila: x => [x.folio || "Por emitir", fecha(x.fecha), `${x.franquicia} · ${x.franquiciado || ""}`, Number(x.neto || 0), x.detalle || "", ""] },
+  { k: "rebate", t: "Fee Rebate", pct: 0.25, pctTxt: "25%", cols: ["N° factura", "Fecha", "Proveedor", "Monto neto", "Detalle", ""], fila: () => [], manual: true },
+];
+function espmMesDef(){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
+async function cargarEspm(){
+  if (!$("espm-mes").value) $("espm-mes").value = ESPM.mes || espmMesDef();
+  const mes = $("espm-mes").value; if (!mes) return;
+  if (ESPM.d && ESPM.mes === mes) return dibujarEspm();
+  $("espm-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const { data, error } = await db.rpc("esp_reporte_mes", { p_mes: mes });
+  if (error) { $("espm-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/esp_reporte_mes|schema cache|Could not find/i.test(error.message) ? "Falta ejecutar <b>128_reporte_mensual_espana.sql</b> en Supabase." : esc(error.message)}</div>`; return; }
+  ESPM.d = data; ESPM.mes = mes; dibujarEspm();
+}
+function dibujarEspm(){
+  const D = ESPM.d, tot = sec => (D[sec.k] || []).reduce((a, x) => a + Number(x.neto || 0), 0);
+  const totFee = ESPM_SEC.reduce((a, sec) => a + tot(sec) * sec.pct, 0);
+  $("espm-cuerpo").innerHTML = `
+    <div class="kpis">${ESPM_SEC.filter(s => !s.manual).map(sec => `<div class="kpi"><div class="t">${sec.t}</div><div class="v">${$$(tot(sec) * sec.pct)}</div><div class="s">${sec.pctTxt} de ${$$(tot(sec))} · ${(D[sec.k] || []).length} línea(s)</div></div>`).join("")}
+      <div class="kpi destacado"><div class="t">Total fees ${esc(espMesTxt(ESPM.mes))}</div><div class="v">${$$(totFee)}</div><div class="s">sin Rebate (se completa en el Excel)</div></div></div>
+    ${ESPM_SEC.filter(s => !s.manual).map(sec => { const L = D[sec.k] || [];
+      return `<h3 style="margin:18px 0 6px">${sec.t} <small style="color:var(--gris);font-weight:400">· fee ${sec.pctTxt}</small></h3>
+      <div class="tabla-wrap"><table class="cp"><thead><tr>${sec.cols.filter(Boolean).map((c, i) => `<th class="${i === 3 ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>
+      ${L.map(x => { const f = sec.fila(x); return `<tr>${f.slice(0, sec.cols.filter(Boolean).length).map((v, i) => `<td class="${i === 3 ? "n" : ""}">${i === 3 ? `<b>${$$(v)}</b>` : `<small>${esc(v)}</small>`}</td>`).join("")}</tr>`; }).join("")
+        || `<tr><td colspan="6" class="cp-vacio">Sin movimientos este mes.</td></tr>`}
+      ${L.length ? `<tr><td colspan="3"><b>Total neto</b></td><td class="n"><b>${$$(tot(sec))}</b></td><td colspan="2">Fee ${sec.pctTxt}: <b>${$$(tot(sec) * sec.pct)}</b></td></tr>` : ""}</tbody></table></div>`; }).join("")}`;
+}
+async function espmExcel(){
+  const mes = $("espm-mes").value; if (!mes) return toast("Elige el mes.");
+  if (!ESPM.d || ESPM.mes !== mes) { await cargarEspm(); if (!ESPM.d || ESPM.mes !== mes) return; }
+  try { if (!window.ExcelJS) await cfScript(["https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js", "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"]); }
+  catch (_) { return toast("No pude cargar la librería de Excel (¿sin internet?)."); }
+  const D = ESPM.d, mesT = espMesTxt(mes);
+  const CAFE = "FF3A2620", CAFE2 = "FF5E4A40", ACENTO = "FFB8501C", ARENA = "FFF3ECE4", ARENA2 = "FFE9DDD1", BLANCO = "FFFFFFFF";
+  const wb = new ExcelJS.Workbook(); wb.creator = "ATRIUM GO";
+  const ws = wb.addWorksheet(`España ${mes}`, { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  ws.columns = [{ width: 27 }, { width: 34 }, { width: 22 }, { width: 18 }, { width: 58 }, { width: 30 }];
+  const borde = { top: { style: "thin", color: { argb: "FFD9CCBF" } }, bottom: { style: "thin", color: { argb: "FFD9CCBF" } }, left: { style: "thin", color: { argb: "FFD9CCBF" } }, right: { style: "thin", color: { argb: "FFD9CCBF" } } };
+  const pesos = '"$"#,##0;[Red]-"$"#,##0';
+  const banda = (r, txt, color, size, alto) => { ws.mergeCells(r, 1, r, 6); const c = ws.getCell(r, 1); c.value = txt;
+    c.font = { bold: true, size, color: { argb: BLANCO }, name: "Calibri" }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+    c.alignment = { vertical: "middle", indent: 1 }; ws.getRow(r).height = alto; };
+  let r = 1;
+  banda(r, "Reporte mensual de fees · España", CAFE, 18, 32); r++;
+  ws.mergeCells(r, 1, r, 6); ws.getCell(r, 1).value = `Inversiones Atrium Chile SpA · ${mesT} · montos netos (sin IVA) · generado el ${fecha(hoyISO())}`;
+  ws.getCell(r, 1).font = { italic: true, color: { argb: CAFE2 } }; r += 2;
+  // resumen (se completa con fórmulas al final)
+  const resIni = r;
+  banda(r, "Resumen", CAFE2, 13, 22); r++;
+  ["Fee", "Base neta", "% fee", "Fee a pagar", "", ""].forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h; c.font = { bold: true, color: { argb: CAFE } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ARENA2 } }; if (h) c.border = borde; });
+  r++;
+  const resFilas = {}; ESPM_SEC.forEach(sec => { resFilas[sec.k] = r; r++; });
+  const resTot = r; r += 3;
+  const refs = {};
+  for (const sec of ESPM_SEC) {
+    const L = sec.manual ? [] : (D[sec.k] || []);
+    banda(r, `${sec.t}${sec.manual ? " · completar a mano (no está en la app)" : ""}`, ACENTO, 13, 22); r++;
+    sec.cols.forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h || null; c.font = { bold: true, color: { argb: CAFE } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ARENA2 } }; c.border = borde; c.alignment = { vertical: "middle", wrapText: true, horizontal: i === 3 ? "right" : "left" }; });
+    r++;
+    const ini = r, filas = L.length ? L.map(sec.fila) : Array.from({ length: sec.manual ? 4 : 1 }, () => sec.manual ? ["", "", "", null, "", ""] : ["Sin movimientos este mes", "", "", 0, "", ""]);
+    filas.forEach((f, j) => { f.forEach((v, i) => { const c = ws.getCell(r, i + 1); c.value = v === "" ? null : v; c.border = borde;
+        c.alignment = { vertical: "top", wrapText: true, horizontal: i === 3 ? "right" : "left" }; if (i === 3) c.numFmt = pesos;
+        if (j % 2) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ARENA } }; if (!L.length && !sec.manual) c.font = { italic: true, color: { argb: "FF8A7A70" } }; });
+      r++; });
+    const fin = r - 1;
+    ws.getCell(r, 3).value = "Total neto"; ws.getCell(r, 3).font = { bold: true }; ws.getCell(r, 3).alignment = { horizontal: "right" };
+    ws.getCell(r, 4).value = { formula: `SUM(D${ini}:D${fin})` }; ws.getCell(r, 4).numFmt = pesos; ws.getCell(r, 4).font = { bold: true };
+    ws.getCell(r, 4).border = { top: { style: "medium", color: { argb: CAFE } } };
+    refs[sec.k] = r; r++;
+    ws.getCell(r, 3).value = `Fee ${sec.pctTxt}`; ws.getCell(r, 3).font = { bold: true, color: { argb: ACENTO } }; ws.getCell(r, 3).alignment = { horizontal: "right" };
+    ws.getCell(r, 4).value = { formula: `D${refs[sec.k]}*C${resFilas[sec.k]}` }; ws.getCell(r, 4).numFmt = pesos; ws.getCell(r, 4).font = { bold: true, color: { argb: ACENTO } };
+    r += 3;
+  }
+  // resumen con fórmulas (el % se puede cambiar ahí)
+  ESPM_SEC.forEach(sec => { const rr = resFilas[sec.k];
+    const v = [sec.t, { formula: `D${refs[sec.k]}` }, sec.pct, { formula: `B${rr}*C${rr}` }];
+    v.forEach((x, i) => { const c = ws.getCell(rr, i + 1); c.value = x; c.border = borde; if (i === 1 || i === 3) c.numFmt = pesos; if (i === 2) c.numFmt = "0.00%"; });
+    if (sec.manual) ws.getCell(rr, 5).value = "← completar Rebate abajo";
+    ws.getCell(rr, 5).font = { italic: true, color: { argb: "FF8A7A70" } }; });
+  const ct = ws.getCell(resTot, 1); ct.value = `Total fees ${mesT}`;
+  [1, 2, 3, 4].forEach(i => { const c = ws.getCell(resTot, i); c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CAFE } }; c.font = { bold: true, color: { argb: BLANCO }, size: 12 }; c.border = borde; });
+  ws.getCell(resTot, 4).value = { formula: `SUM(D${resFilas[ESPM_SEC[0].k]}:D${resFilas[ESPM_SEC[ESPM_SEC.length - 1].k]})` }; ws.getCell(resTot, 4).numFmt = pesos;
+  ws.getCell(resTot, 2).value = { formula: `SUM(B${resFilas[ESPM_SEC[0].k]}:B${resFilas[ESPM_SEC[ESPM_SEC.length - 1].k]})` }; ws.getCell(resTot, 2).numFmt = pesos;
+  ws.getRow(resTot).height = 22;
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  a.download = `Reporte España ${mes} - ${mesT}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("✓ Excel descargado.");
+}
+$("espm-mes").addEventListener("change", () => { ESPM.d = null; cargarEspm(); });
+$("espm-xlsx").onclick = () => espmExcel();
 /* ---------- v124/125 · Aquí Club › Cartelería digital: una factura Trade Media repartida por televisores (125_carteleria_reparto.sql) ---------- */
 const CAR = { d: null, sel: new Map(), q: "", total: "", fprov: "", mes: "", pdf: null, vtm: "", vcob: "", igual: true, ini: false };
 const carMesDef = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
