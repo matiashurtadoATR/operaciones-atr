@@ -11366,7 +11366,9 @@ function cobRedibujarDD(k){
 }
 async function cargarCobros(forzar){
   if (forzar || !COB.filas) {
-    if (await ufDiaria(forzar)) forzar = true;
+    // la UF del día se trae en segundo plano: ya no detiene la carga si mindicador.cl está lento
+    if (!COB.ufEnCurso) { COB.ufEnCurso = true;
+      ufDiaria(forzar).then(cambio => { COB.ufEnCurso = false; cobUfLinea(); if (cambio) { COB.filas = null; cargarCobros(); } }).catch(() => { COB.ufEnCurso = false; }); }
     $("cob-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
     const [a, b] = await Promise.all([todo(() => db.from("v_cobros_franquicia").select("*").order("id")),
                                       todo(() => db.from("v_canon_entrada").select("*").order("codigo_atr"))]);
@@ -16537,7 +16539,8 @@ function autoEnlaces(raiz){
 const UFD = { hecho: null, valor: null };
 async function ufDiaria(forzar){
   if (!puedeEditar()) return false;
-  const hoy = hoyISO(); if (UFD.hecho === hoy && !forzar) return false;
+  const hoy = hoyISO(); if ((UFD.hecho === hoy || UFD.intento === hoy) && !forzar) return false;
+  UFD.intento = hoy;                         // un intento automático por día (si falla, no se reintenta en cada carga)
   const [a, m, d] = hoy.split("-"); let v = null; UFD.error = null;
   const traer = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
     try { return await (await fetch(u, { signal: c.signal, cache: "no-store" })).json(); } finally { clearTimeout(t); } };
