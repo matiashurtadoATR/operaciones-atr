@@ -1470,7 +1470,7 @@
   .ag-pie span{margin:0 14px;opacity:.6}
   @media (max-width:900px){.ag-h1{font-size:32px}.barra{padding:10px 14px}.barra .usr .usr-mail,.barra .bar-sep,.barra .bar-ic{display:none}
     .barra .marca .mt b{font-size:18px}#vista-inicio .areas{grid-template-columns:1fr}}
-.cob-mes{font-size:12px;color:#7A4A12;background:#FFF4E5;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}.cob-mes.sin{color:#A1281F;background:#FDECEA}
+.cob-mes{cursor:pointer;font-size:12px;color:#7A4A12;background:#FFF4E5;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}.cob-mes.sin{color:#A1281F;background:#FDECEA}
 </style>
 </head>
 <body>
@@ -11348,7 +11348,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 135;
+const VERSION_PAGINA = 136;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11419,8 +11419,8 @@ const cobNeto = r => r.regla_factura === "Sin factura" ? Number(r.monto) : Math.
 const cobMesDe = r => r.mes_cobrado || String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
 const COB_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const cobMesTxt = m => m && /^\d{4}-\d{2}$/.test(m) ? COB_MES[+m.slice(5) - 1] + "-" + m.slice(0, 4) : "";
-const cobMesBadge = r => !r.mensual ? "" : r.mes_cobrado ? `<br><b class="cob-mes" title="Mes que se cobra · ${esc(r.mes_fuente || "")}">📅 Mes cobrado: ${cobMesTxt(r.mes_cobrado)}</b>`
-  : `<br><b class="cob-mes sin" title="Escribe el mes (MM-AAAA) en las observaciones del cobro">⚠ Sin mes cobrado</b>`;
+const cobMesBadge = r => !r.mensual ? "" : r.mes_cobrado ? `<br><b class="cob-mes" data-cobmes="${r.id}" title="Mes que se cobra · ${esc(r.mes_fuente || "")} · clic para corregir">📅 Mes cobrado: ${cobMesTxt(r.mes_cobrado)}</b>`
+  : `<br><b class="cob-mes sin" data-cobmes="${r.id}" title="Clic para indicar el mes que se cobra">⚠ Sin mes cobrado</b>`;
 function cobAlertas(){
   const A = COB.alertas || [], el = $("cob-alertas"); if (!el) return;
   if (!A.length) { el.innerHTML = ""; return; }
@@ -11674,6 +11674,15 @@ function modalNuevoCobro(){
       if (est === "cartola") invalidarPagos();
       COB.filas = null; await cargarCobros(); return true; } }]);
 }
+$("vista-cob").addEventListener("click", async e => {      // v136: corregir el mes cobrado
+  const b = e.target.closest("[data-cobmes]"); if (!b || !puedeEditar()) return;
+  const r = COB.filas.find(x => x.id === +b.dataset.cobmes); if (!r) return;
+  const v = prompt(`Mes que se cobra de ${r.id_pago} (${r.concepto}${r.folio ? ", F° " + r.folio : ""}).\nFormato AAAA-MM (ej. 2026-11). Vacío = quitar.`, r.mes_cobrado || "");
+  if (v === null) return;
+  const { error } = await db.rpc("cobro_mes_editar", { p: { id: r.id, mes: v.trim() } });
+  if (error) return toast("⚠ " + (/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 136_mes_cobrado_por_folio.sql en Supabase." : errorAmigable(error.message)), 8000);
+  toast("✓ Mes actualizado."); COB.filas = null; cargarCobros();
+});
 $("vista-cob").addEventListener("click", e => {
   const t = e.target, ch = t.closest("[data-cob-chip]");
   if (ch) { COB.chip = ch.dataset.cobChip; COB.sel.clear(); return dibujarCobros(); }
