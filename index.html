@@ -11383,7 +11383,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 138;
+const VERSION_PAGINA = 141;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11462,9 +11462,9 @@ function cobAlertas(){
   const falta = A.filter(a => a.tipo === "Falta el mensual"), dup = A.filter(a => a.tipo !== "Falta el mensual");
   const mesL = t => String(t || "").split(",").map(x => cobMesTxt(x.trim())).join(", ");
   el.innerHTML = `<div class="cf-aviso rojo" style="margin:0 0 10px"><b>⚠ Revisar cobros mensuales</b><ul style="margin:6px 0 0">
-    ${falta.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.franquiciado || "")} · ${esc(a.item)}: falta registrar <b>${mesL(a.meses)}</b> (último registrado: ${cobMesTxt(a.ultimo_mes)})</li>`).join("")}
-    ${dup.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} de <b>${cobMesTxt(a.ultimo_mes)}</b>: ${esc(a.tipo.toLowerCase())} → ${esc(a.cobros)}</li>`).join("")}
-    ${DU.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} · F° ${esc(a.folio)} · ${$$(a.monto)}: <b>${esc(a.tipo)}</b> → ${esc(a.cobros)}${a.detalle ? " (" + esc(a.detalle) + ")" : ""}${a.tipo.startsWith("Cobro pendiente") ? " · <i>no lo pagues de nuevo: elimina el cobro o une el pago</i>" : " · <i>uno sobra</i>"}</li>`).join("")}</ul></div>`;
+    ${falta.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.franquiciado || "")} · ${esc(a.item)}: falta registrar <b>${mesL(a.meses)}</b> (último registrado: ${cobMesTxt(a.ultimo_mes)})${a.clave ? ` <button class="cf-btn" data-alig="${esc(a.clave)}" title="Descartar esta alerta (con motivo)">No es error</button>` : ""}</li>`).join("")}
+    ${dup.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} de <b>${cobMesTxt(a.ultimo_mes)}</b>: ${esc(a.tipo.toLowerCase())} → ${esc(a.cobros)}${a.clave ? ` <button class="cf-btn" data-alig="${esc(a.clave)}" title="Descartar esta alerta (con motivo)">No es error</button>` : ""}</li>`).join("")}
+    ${DU.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} · F° ${esc(a.folio)} · ${$$(a.monto)}: <b>${esc(a.tipo)}</b> → ${esc(a.cobros)}${a.detalle ? " (" + esc(a.detalle) + ")" : ""}${a.tipo.startsWith("Cobro pendiente") ? " · <i>no lo pagues de nuevo: elimina el cobro o une el pago</i>" : " · <i>uno sobra, salvo que sean dos depósitos en la cartola</i>"}${a.clave ? ` <button class="cf-btn" data-alig="${esc(a.clave)}" title="Descartar esta alerta (con motivo)">No es error</button>` : ""}</li>`).join("")}</ul></div>`;
 }
 const cobOkMes = r => !COB.mes || cobMesDe(r) === COB.mes;
 const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
@@ -11711,6 +11711,14 @@ function modalNuevoCobro(){
       if (est === "cartola") invalidarPagos();
       COB.filas = null; await cargarCobros(); return true; } }]);
 }
+$("vista-cob").addEventListener("click", async e => {      // v141: descartar una alerta
+  const b = e.target.closest("[data-alig]"); if (!b || !puedeEditar()) return;
+  const m = prompt("¿Por qué no es un error? (queda registrado; ej. 'dos depósitos el mismo día en la cartola')", "");
+  if (!m || !m.trim()) return;
+  const { error } = await db.rpc("alerta_ignorar", { p: { clave: b.dataset.alig, motivo: m.trim() } });
+  if (error) return toast("⚠ " + (/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 141_alertas_cobros_precisas.sql en Supabase." : errorAmigable(error.message)), 8000);
+  toast("✓ Alerta descartada."); COB.filas = null; cargarCobros();
+});
 $("vista-cob").addEventListener("click", async e => {      // v136: corregir el mes cobrado
   const b = e.target.closest("[data-cobmes]"); if (!b || !puedeEditar()) return;
   const r = COB.filas.find(x => x.id === +b.dataset.cobmes); if (!r) return;
