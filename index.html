@@ -1471,6 +1471,8 @@
   @media (max-width:900px){.ag-h1{font-size:32px}.barra{padding:10px 14px}.barra .usr .usr-mail,.barra .bar-sep,.barra .bar-ic{display:none}
     .barra .marca .mt b{font-size:18px}#vista-inicio .areas{grid-template-columns:1fr}}
 .cob-mes{cursor:pointer;font-size:12px;color:#7A4A12;background:#FFF4E5;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}.cob-mes.sin{color:#A1281F;background:#FDECEA}
+.calm-t td,.calm-t th{font-size:12px}.calm-c{text-align:center;min-width:78px;line-height:1.25}.calm-c.ok{background:#E6F4EA;color:#1E5E34}.calm-c.pend{background:#FFF4D6;color:#6B4A00}
+.calm-c.falta{background:#FDECEA;color:#A1281F;font-weight:bold}.calm-c.curso{background:#F1F1F1;color:#888}.calm-c.dup{outline:2px solid #C25E00;outline-offset:-2px}.calm-f{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1600,6 +1602,7 @@
       <button data-rep="ccorp" data-area="operaciones" data-solo-supabase="1">Correos corporativos<small>En uso por franquicia · debidos · solicitudes a TI</small></button>
       <h5 data-area="operaciones">Cobros</h5>
       <button data-rep="cob" data-area="operaciones" data-solo-supabase="1">Cobros a franquiciados<small>Por cobrar · comprobantes · qué factura paga</small></button>
+      <button data-rep="calm" data-area="operaciones" data-solo-supabase="1">Calendario de cobros mensuales<small>Arriendo · plataforma · cartelería: mes a mes</small></button>
       <h5 data-area="operaciones">Tiendas y arriendos</h5>
       <button data-rep="ing" data-mod="arriendos" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Registro de arriendos<small>Facturas de arriendo · con validador</small></button>
       <button data-rep="ing" data-mod="tiendas" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto">Tiendas y arriendo<small>Condiciones de cada tienda</small></button>
@@ -1632,6 +1635,7 @@
       <button data-rep="rft" data-mod="min" data-area="operaciones" data-solo-supabase="1">Mínimo trimestral<small>Cobro trimestral a franquiciados</small></button>
       <button data-rep="rft" data-mod="canon" data-area="operaciones" data-solo-supabase="1">Canon de entrada<small>Canon y reserva</small></button>
       <button data-rep="rft" data-mod="arr" data-area="operaciones" data-solo-supabase="1">Arriendo<small>Subarriendo de tiendas</small></button>
+      <button data-rep="rft" data-mod="car" data-area="operaciones" data-solo-supabase="1">Cartelería digital<small>Pantallas Trade Media</small></button>
       <button data-rep="rft" data-mod="roy" data-area="operaciones" data-solo-supabase="1">Royalty<small>Canal y marketing por obra</small></button>
       <button data-rep="rft" data-mod="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobro del 20% del descuento</small></button>
       <button data-rep="rft" data-mod="cli" data-area="operaciones" data-solo-supabase="1">Clientes de obras<small>Venta de las obras al cliente</small></button>
@@ -2118,7 +2122,7 @@
      <section id="vista-rft" class="oculto">
       <button class="volver oculto" data-volver="1">← Volver</button>
       <div class="cp-head"><div><h1 id="rft-titulo">Registro de facturas</h1><p>Registro simple de cada tipo de factura de ATR: número, fecha, a quién, montos y estado. Mismo origen que el Mapa de facturación.</p></div>
-        <div class="acciones"><button class="btn sec" id="rft-xlsx">Descargar Excel</button><button class="btn sec" id="rft-act">Actualizar</button></div></div>
+        <div class="acciones"><label class="btn" title="Elige muchos PDF a la vez (carpeta Facturas - Contabilidad). El N° se toma del nombre: 'FACTURA 227 …' o 'NC 16 …'. Los que ya tienen PDF se saltan.">Subir PDFs (varios)<input type="file" id="rft-pdfs" accept="application/pdf" multiple hidden></label><button class="btn sec" id="rft-xlsx">Descargar Excel</button><button class="btn sec" id="rft-act">Actualizar</button></div></div>
       <div class="chips" id="rft-tipos" style="margin-bottom:8px"></div>
       <div class="controles"><div class="campo"><label>Estado</label><select id="rft-est"><option value="em">Emitidas</option><option value="noenv">Emitidas sin enviar al franquiciado</option><option value="pend">Pendientes / solicitadas</option><option value="">Todas</option></select></div>
         <div class="campo"><label>Franquicia</label><select id="rft-fr"><option value="">Todas</option></select></div>
@@ -2251,6 +2255,16 @@
       <div id="cont-cuerpo"></div>
      </section>
 
+     <section id="vista-calm" class="oculto">
+      <div class="cp-head">
+        <div><h1>Calendario de cobros mensuales</h1><p>Cada fila es una franquicia y un cobro mensual (<b>arriendo</b>, <b>plataforma tecnológica</b>, <b>cartelería digital</b>);
+          cada columna, el <b>mes que se cobra</b>. Verde = cobrado y pagado · amarillo = cobrado, por pagar · rojo = <b>falta registrar</b> · gris = mes en curso aún sin cobro.</p></div>
+        <div class="acciones"><label class="campo" style="margin:0">Año<select id="calm-anio"></select></label>
+          <label class="campo" style="margin:0">Concepto<select id="calm-item"><option value="">Todos</option><option>Canon arriendo</option><option>Plataforma tecnológica</option><option>Cartelería digital</option></select></label>
+          <button class="btn sec" id="calm-act">Actualizar</button></div>
+      </div>
+      <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
      <section id="vista-espm" class="oculto">
       <div class="cp-head">
         <div><h1>Reporte mensual España</h1><p>Los fees del mes para España, en un Excel ordenado: <b>Canon de entrada</b> (franquicias que firmaron ese mes, con su forma de pago),
@@ -2883,7 +2897,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2905,6 +2919,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "gnt") cargarGnt();
   if (rep === "carf") cargarCar();
   if (rep === "espm") cargarEspm();
+  if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
   if (rep === "rft") cargarRft(mod);
@@ -2951,7 +2966,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -9299,13 +9314,13 @@ $("vista-rmat").addEventListener("click", e => {
     XLSX.writeFile(wb, `Materiales por tipo de obra ${hoyISO()}.xlsx`); }
 });
 /* ---------- v105 · Control Facturación › Registro por tipo de factura (sobre v_cfx_facturas) ---------- */
-const RFT = { filas: null, tipo: "pt" }, RFT_TIPOS = [["pt", "Plataforma tecnológica"], ["min", "Mínimo trimestral"], ["canon", "Canon de entrada"], ["arr", "Arriendo"], ["roy", "Royalty"], ["aqc", "Aquí Club"], ["cli", "Clientes de obras"], ["mat", "Materiales"], ["otros", "Otros"]];
+const RFT = { filas: null, tipo: "pt" }, RFT_TIPOS = [["pt", "Plataforma tecnológica"], ["min", "Mínimo trimestral"], ["canon", "Canon de entrada"], ["arr", "Arriendo"], ["car", "Cartelería digital"], ["roy", "Royalty"], ["aqc", "Aquí Club"], ["cli", "Clientes de obras"], ["mat", "Materiales"], ["otros", "Otros"]];
 function rftTipo(r){
   const c = String(r.concepto || "");
   if (r.seccion === "Clientes") return "cli";
   if (r.seccion === "Materiales") return "mat";
   if (r.seccion === "Royalty y Aquí Club") return /aqu[ií] ?club/i.test(c) ? "aqc" : "roy";
-  if (/plataforma/i.test(c)) return "pt"; if (/m[ií]nimo/i.test(c)) return "min"; if (/canon|reserva/i.test(c)) return "canon"; if (/arriendo/i.test(c)) return "arr";
+  if (/plataforma/i.test(c)) return "pt"; if (/m[ií]nimo/i.test(c)) return "min"; if (/canon|reserva/i.test(c)) return "canon"; if (/arriendo/i.test(c)) return "arr"; if (/carteler/i.test(c)) return "car";
   return "otros";
 }
 async function cargarRft(mod, forzar){
@@ -9355,7 +9370,27 @@ $("vista-rft").addEventListener("click", e => { const c = e.target.closest("[dat
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° factura", "Fecha factura", "Franquicia", "Franquiciado", "Obra", "Cliente", "Concepto", "Período / referencia", "Neto", "IVA", "Total", "Estado", "Enviada al franquiciado", "Pagada (conciliada)", "Id pago"],
       ...L.map(r => [r.folio, fecha(r.fecha_factura), r.franquicia, r.franquiciado, r.obra, r.cliente, r.concepto, r.referencia, r.neto ?? "", r.iva ?? "", Number(r.monto) || 0, r.estado, r._env ? fecha(String(r._env.ultimo_envio).slice(0, 10)) : "", r.conciliado ? "sí" : "no", r.id_pago])]), nomT.slice(0, 31));
     XLSX.writeFile(wb, `Facturas ${nomT} ${hoyISO()}.xlsx`); } });
-["rft-est", "rft-fr", "rft-anio"].forEach(id => $(id).onchange = dibujarRft); $("rft-q").oninput = dibujarRft;
+["rft-est", "rft-fr", "rft-anio"].forEach(id => $(id).onchange = dibujarRft);
+// v138b: subir muchos PDF de facturas de una vez (N° desde el nombre del archivo)
+$("rft-pdfs").onchange = async e => {
+  const F = [...e.target.files]; e.target.value = ""; if (!F.length) return;
+  await fpdfCargar(true);
+  const ok = [], salto = [], sinN = [], err = [];
+  for (const f of F) {
+    const m = f.name.match(/^\s*(FACTURA|NC)\s*N?[°º]?\s*(\d+)\b/i);
+    if (!m) { sinN.push(f.name); continue; }
+    const tipo = /^NC/i.test(m[1]) ? "Nota Crédito" : "Factura", folio = String(+m[2]);
+    if (FPDF.map.has(`${tipo}|${folio}`)) { salto.push(`${tipo === "Factura" ? "F" : "NC"} ${folio}`); continue; }
+    toast(`Subiendo ${ok.length + err.length + 1} de ${F.length - salto.length - sinN.length}… (${f.name.slice(0, 40)})`, 2500);
+    try { await fpdfSubir(f, folio, tipo); ok.push(`${tipo === "Factura" ? "F" : "NC"} ${folio}`); }
+    catch (x) { err.push(`${f.name}: ${x.message}`); }
+  }
+  modal(`<h3>PDF de facturas</h3><p>✓ Subidos: <b>${ok.length}</b>${ok.length ? ` <small>(${esc(ok.join(", "))})</small>` : ""}</p>
+    <p>Ya tenían PDF (no se tocaron): <b>${salto.length}</b></p>
+    ${sinN.length ? `<p>Sin N° en el nombre (no se subieron): <b>${sinN.length}</b><br><small>${esc(sinN.join(" · "))}</small></p>` : ""}
+    ${err.length ? `<div class="cf-aviso rojo"><b>Con error (${err.length}):</b><ul>${err.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}`, [{ t: "Cerrar" }]);
+  cargarRft(null, true);
+}; $("rft-q").oninput = dibujarRft;
 /* ---------- v104 · V°B° Legal: documentos del franquiciado (104_onb_vb_legal_documentos.sql) ---------- */
 const ONB_DOCS = {
   JURIDICA: ["Ficha con datos personales (incluye resumen de experiencia técnica)", "Copia del rol único tributario entregado por el SII", "Cédula de identidad de representantes legales (ambos lados)",
@@ -11348,7 +11383,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 136;
+const VERSION_PAGINA = 138;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11419,16 +11454,17 @@ const cobNeto = r => r.regla_factura === "Sin factura" ? Number(r.monto) : Math.
 const cobMesDe = r => r.mes_cobrado || String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
 const COB_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const cobMesTxt = m => m && /^\d{4}-\d{2}$/.test(m) ? COB_MES[+m.slice(5) - 1] + "-" + m.slice(0, 4) : "";
-const cobMesBadge = r => !r.mensual ? "" : r.mes_cobrado ? `<br><b class="cob-mes" data-cobmes="${r.id}" title="Mes que se cobra · ${esc(r.mes_fuente || "")} · clic para corregir">📅 Mes cobrado: ${cobMesTxt(r.mes_cobrado)}</b>`
+const cobMesBadge = r => !r.mensual ? "" : r.mes_cobrado ? `<br><b class="cob-mes" data-cobmes="${r.id}" title="Mes que se cobra · ${esc(r.mes_fuente || "")} · clic para corregir">📅 Mes cobrado: ${cobMesTxt(r.mes_cobrado)}${r.mes_hasta && r.mes_hasta > r.mes_cobrado ? " a " + cobMesTxt(r.mes_hasta) : ""}</b>`
   : `<br><b class="cob-mes sin" data-cobmes="${r.id}" title="Clic para indicar el mes que se cobra">⚠ Sin mes cobrado</b>`;
 function cobAlertas(){
-  const A = COB.alertas || [], el = $("cob-alertas"); if (!el) return;
-  if (!A.length) { el.innerHTML = ""; return; }
+  const A = COB.alertas || [], DU = COB.dupl || [], el = $("cob-alertas"); if (!el) return;
+  if (!A.length && !DU.length) { el.innerHTML = ""; return; }
   const falta = A.filter(a => a.tipo === "Falta el mensual"), dup = A.filter(a => a.tipo !== "Falta el mensual");
   const mesL = t => String(t || "").split(",").map(x => cobMesTxt(x.trim())).join(", ");
   el.innerHTML = `<div class="cf-aviso rojo" style="margin:0 0 10px"><b>⚠ Revisar cobros mensuales</b><ul style="margin:6px 0 0">
     ${falta.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.franquiciado || "")} · ${esc(a.item)}: falta registrar <b>${mesL(a.meses)}</b> (último registrado: ${cobMesTxt(a.ultimo_mes)})</li>`).join("")}
-    ${dup.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} de <b>${cobMesTxt(a.ultimo_mes)}</b>: ${esc(a.tipo.toLowerCase())} → ${esc(a.cobros)}</li>`).join("")}</ul></div>`;
+    ${dup.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} de <b>${cobMesTxt(a.ultimo_mes)}</b>: ${esc(a.tipo.toLowerCase())} → ${esc(a.cobros)}</li>`).join("")}
+    ${DU.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} · F° ${esc(a.folio)} · ${$$(a.monto)}: <b>${esc(a.tipo)}</b> → ${esc(a.cobros)}${a.detalle ? " (" + esc(a.detalle) + ")" : ""}${a.tipo.startsWith("Cobro pendiente") ? " · <i>no lo pagues de nuevo: elimina el cobro o une el pago</i>" : " · <i>uno sobra</i>"}</li>`).join("")}</ul></div>`;
 }
 const cobOkMes = r => !COB.mes || cobMesDe(r) === COB.mes;
 const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
@@ -11467,10 +11503,11 @@ async function cargarCobros(forzar){
     if (a.error) { $("cob-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(a.error.message)}<br>¿Ejecutaste 18_pagos_reales.sql en Supabase?</td></tr></tbody>`; return; }
     COB.filas = a.data || []; COB.canon = b.data || []; COB.sel.clear();
     // v135: mes que se cobra (arriendo, plataforma, cartelería) y alertas de mensual faltante / duplicado
-    const [mm, al] = await Promise.all([todo(() => db.from("v_cobro_mes").select("id,mes,fuente")), todo(() => db.from("v_alerta_cobro_mensual").select("*"))]);
+    const [mm, al, du] = await Promise.all([todo(() => db.from("v_cobro_mes").select("*")), todo(() => db.from("v_alerta_cobro_mensual").select("*")),
+                                            todo(() => db.from("v_alerta_cobro_duplicado").select("*"))]);
     const MM = new Map((mm.error ? [] : mm.data || []).map(x => [x.id, x]));
-    COB.filas.forEach(r => { const x = MM.get(r.id); r.mensual = !!x; r.mes_cobrado = x ? x.mes : null; r.mes_fuente = x ? x.fuente : null; });
-    COB.alertas = al.error ? [] : (al.data || []);
+    COB.filas.forEach(r => { const x = MM.get(r.id); r.mensual = !!x; r.mes_cobrado = x ? x.mes : null; r.mes_hasta = x ? x.mes_hasta : null; r.mes_fuente = x ? x.fuente : null; });
+    COB.alertas = al.error ? [] : (al.data || []); COB.dupl = du.error ? [] : (du.data || []);
   }
   dibujarCobros(); cobUfLinea(); cobDesPend(); cobAlertas();
 }
@@ -13703,6 +13740,49 @@ const ESPM_SEC = [
   { k: "rebate", t: "Fee Rebate", pct: 0.25, pctTxt: "25%", cols: ["N° factura", "Fecha", "Proveedor", "Monto neto", "Detalle", ""], fila: () => [], manual: true },
 ];
 function espmMesDef(){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
+/* ---------- v136b · Calendario de cobros mensuales (v_cobro_mes + v_cobros_franquicia) ---------- */
+const CALM = { d: null };
+async function cargarCalm(forzar){
+  if (!CALM.d || forzar) {
+    $("calm-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+    const [m, c] = await Promise.all([todo(() => db.from("v_cobro_mes").select("*")), todo(() => db.from("v_cobros_franquicia").select("id,id_pago,franquicia,franquiciado,monto,estado_cobro,folio"))]);
+    if (m.error) { $("calm-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(m.error.message) ? "Falta ejecutar 135_mes_cobrado_y_alertas.sql y 136_mes_cobrado_por_folio.sql en Supabase." : esc(m.error.message)}</div>`; return; }
+    const C = new Map((c.data || []).map(x => [x.id, x]));
+    CALM.d = (m.data || []).map(x => ({ ...x, ...(C.get(x.id) || {}) })).filter(x => x.franquicia);
+    const anios = [...new Set(CALM.d.map(x => (x.mes || "").slice(0, 4)).filter(Boolean).concat([hoyISO().slice(0, 4)]))].sort().reverse();
+    $("calm-anio").innerHTML = anios.map(a => `<option>${a}</option>`).join("");
+  }
+  dibujarCalm();
+}
+function dibujarCalm(){
+  const anio = $("calm-anio").value || hoyISO().slice(0, 4), it = $("calm-item").value, hoyM = hoyISO().slice(0, 7);
+  const D = (CALM.d || []).filter(x => !it || x.item === it), sinMes = D.filter(x => !x.mes);
+  const rango = x => { const out = [x.mes]; if (x.mes_hasta && x.mes_hasta > x.mes) { let [a, m] = x.mes.split("-").map(Number);
+      for (let i = 0; i < 36; i++) { m++; if (m > 12) { m = 1; a++; } const k = `${a}-${String(m).padStart(2, "0")}`; if (k > x.mes_hasta) break; out.push(k); } } return out; };
+  const filas = new Map(); D.filter(x => x.mes).forEach(x => { const k = x.franquicia + "|" + x.item; const f = filas.get(k) || { fr: x.franquicia, nom: x.franquiciado, item: x.item, m: new Map() };
+    rango(x).forEach(mes => (f.m.get(mes) || f.m.set(mes, []).get(mes)).push(x)); filas.set(k, f); });
+  const meses = Array.from({ length: 12 }, (_, i) => `${anio}-${String(i + 1).padStart(2, "0")}`);
+  const L = [...filas.values()].sort((a, b) => a.item.localeCompare(b.item) || a.fr.localeCompare(b.fr));
+  let faltan = 0;
+  const celda = (f, mes) => {
+    const xs = f.m.get(mes), primero = [...f.m.keys()].sort()[0];
+    if (xs) { const pag = xs.every(x => x.estado_cobro === "Pagado"), tot = sumar(xs, x => +x.monto || 0), fol = [...new Set(xs.map(x => x.folio).filter(Boolean))];
+      const dup = new Set(xs.filter(x => !x.es_saldo).map(x => x.folio || x.id_pago)).size > 1;
+      return `<td class="calm-c ${pag ? "ok" : "pend"} ${dup ? "dup" : ""}" title="${esc(xs.map(x => `${x.id_pago} ${x.estado_cobro} $${Math.round(+x.monto || 0).toLocaleString("es-CL")}`).join("\n"))}">
+        ${fol.length ? "F° " + esc(fol.join(", ")) : "sin factura"}<br><b>${$$(tot)}</b>${dup ? "<br>⚠ 2 cobros" : ""}</td>`; }
+    if (mes < primero || mes > hoyM) return `<td class="calm-c vacio"></td>`;
+    if (mes === hoyM) return `<td class="calm-c curso">en curso</td>`;
+    faltan++; return `<td class="calm-c falta">FALTA</td>`;
+  };
+  const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const cuerpo = L.map(f => `<tr><td class="calm-f"><b>${esc(f.fr)}</b> · ${esc(f.item)}<br><small>${esc(f.nom || "")}</small></td>${meses.map(m => celda(f, m)).join("")}</tr>`).join("");
+  $("calm-cuerpo").innerHTML = `${faltan ? `<div class="cf-aviso rojo" style="margin-bottom:10px">⚠ <b>${faltan}</b> mes(es) sin cobro registrado en ${anio} (celdas rojas).</div>` : ""}
+    ${sinMes.length ? `<div class="cf-aviso" style="margin-bottom:10px">${sinMes.length} cobro(s) sin mes asignado no aparecen aquí: asígnalo en <b>Franquiciados › Cobros a franquiciados</b> haciendo clic en "⚠ Sin mes cobrado" (o corre 136_mes_cobrado_por_folio.sql).</div>` : ""}
+    <div class="tabla-wrap"><table class="cp calm-t"><thead><tr><th>Franquicia · cobro</th>${MES.map(x => `<th class="c">${x}</th>`).join("")}</tr></thead>
+    <tbody>${cuerpo || `<tr><td colspan="13" class="cp-vacio">No hay cobros mensuales con mes en ${anio}.</td></tr>`}</tbody></table></div>
+    <p class="nota-g">Una fila aparece desde el primer mes que esa franquicia tuvo ese cobro. Pasa el mouse sobre una celda para ver los Id de cobro y su estado.</p>`;
+}
+$("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
 async function cargarEspm(){
   if (!$("espm-mes").value) $("espm-mes").value = ESPM.mes || espmMesDef();
   const mes = $("espm-mes").value; if (!mes) return;
