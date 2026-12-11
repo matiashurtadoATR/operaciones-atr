@@ -2119,7 +2119,7 @@
       <div class="cp-head"><div><h1 id="rft-titulo">Registro de facturas</h1><p>Registro simple de cada tipo de factura de ATR: número, fecha, a quién, montos y estado. Mismo origen que el Mapa de facturación.</p></div>
         <div class="acciones"><button class="btn sec" id="rft-xlsx">Descargar Excel</button><button class="btn sec" id="rft-act">Actualizar</button></div></div>
       <div class="chips" id="rft-tipos" style="margin-bottom:8px"></div>
-      <div class="controles"><div class="campo"><label>Estado</label><select id="rft-est"><option value="em">Emitidas</option><option value="pend">Pendientes / solicitadas</option><option value="">Todas</option></select></div>
+      <div class="controles"><div class="campo"><label>Estado</label><select id="rft-est"><option value="em">Emitidas</option><option value="noenv">Emitidas sin enviar al franquiciado</option><option value="pend">Pendientes / solicitadas</option><option value="">Todas</option></select></div>
         <div class="campo"><label>Franquicia</label><select id="rft-fr"><option value="">Todas</option></select></div>
         <div class="campo"><label>Año</label><select id="rft-anio"><option value="">Todos</option></select></div>
         <div class="campo obra"><label>Buscar</label><input id="rft-q" placeholder="N° factura, franquicia, cliente, obra…" autocomplete="off"></div></div>
@@ -9258,15 +9258,22 @@ async function cargarRft(mod, forzar){
   if (!RFT.filas || forzar) { const { data, error } = await todo(() => db.from("v_cfx_facturas").select("*"));
     if (error) { $("rft-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">${/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 57_control_facturacion.sql en Supabase." : esc(error.message)}</td></tr></tbody>`; return; }
     const sf = await todo(() => db.from("v_cfx_sf_sin_cobro").select("*"));   // v129: solicitudes aprobadas que Contabilidad aún no toma
-    RFT.filas = [...(data || []), ...(sf.error ? [] : (sf.data || []))].map(r => ({ ...r, _t: rftTipo(r), _f: String(r.fecha_factura || r.fecha || "").slice(0, 10) }));
+    const env = await todo(() => db.from("v_factura_envio_resumen").select("*"));   // v130: registro de envíos al franquiciado
+    RFT.env = new Map((env.error ? [] : (env.data || [])).map(x => [String(x.folio), x]));
+    RFT.filas = [...(data || []), ...(sf.error ? [] : (sf.data || []))].map(r => ({ ...r, _t: rftTipo(r), _f: String(r.fecha_factura || r.fecha || "").slice(0, 10), _env: rftEnvio(r) }));
     const frs = [...new Map(RFT.filas.map(r => [r.franquicia, r.franquiciado])).entries()].filter(x => x[0]).sort();
     $("rft-fr").innerHTML = `<option value="">Todas</option>` + frs.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} · ${esc(n || "")}</option>`).join("");
     const an = [...new Set(RFT.filas.map(r => r._f.slice(0, 4)).filter(Boolean))].sort().reverse();
     $("rft-anio").innerHTML = `<option value="">Todos</option>` + an.map(a => `<option>${a}</option>`).join(""); }
   dibujarRft();
 }
+function rftEnvio(r){       // v130: ¿se envió al franquiciado? (cualquiera de sus N°, sin notas de crédito)
+  const fol = String(r.folio || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x)).map(x => x.replace(/^0+/, ""));
+  const xs = fol.map(f => RFT.env && RFT.env.get(f)).filter(Boolean);
+  return xs.length ? xs.sort((a, b) => String(b.ultimo_envio).localeCompare(String(a.ultimo_envio)))[0] : null;
+}
 const rftFiltrar = (conTipo = true) => { const est = $("rft-est").value, fr = $("rft-fr").value, an = $("rft-anio").value, q = $("rft-q").value.trim().toLowerCase();
-  return (RFT.filas || []).filter(r => (!conTipo || r._t === RFT.tipo) && (!est || (est === "em" ? r.estado === "Emitida" : ["Pendiente", "Solicitada", "Falta el cobro"].includes(r.estado)))
+  return (RFT.filas || []).filter(r => (!conTipo || r._t === RFT.tipo) && (!est || (est === "em" ? r.estado === "Emitida" : est === "noenv" ? r.estado === "Emitida" && !r._env && !["cli", "mat"].includes(r._t) : ["Pendiente", "Solicitada", "Falta el cobro"].includes(r.estado)))
     && (!fr || r.franquicia === fr) && (!an || r._f.startsWith(an))
     && (!q || [r.folio, r.franquicia, r.franquiciado, r.cliente, r.obra, r.concepto, r.id_pago, r.referencia, r.detalle].join(" ").toLowerCase().includes(q))); };
 function dibujarRft(){
@@ -9277,20 +9284,20 @@ function dibujarRft(){
   const ob = ["roy", "aqc", "cli", "mat"].includes(RFT.tipo);
   $("rft-res").innerHTML = `${L.length} factura(s) · total ${$$(sumar(L, r => r.monto))}${L.some(r => r.neto != null) ? ` · neto ${$$(sumar(L, r => r.neto))}` : ""}`;
   const pill = e => `<span class="pill ${e === "Emitida" ? "ok" : e === "No corresponde" || e === "Aún no corresponde" ? "sin" : "parcial"}">${esc(e || "")}</span>`;
-  $("rft-tabla").innerHTML = `<thead><tr><th>N° factura</th><th>Fecha factura</th><th>Franquicia</th>${ob ? "<th>Obra · cliente</th>" : ""}<th>Concepto · período</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>Estado</th><th>Pagada</th><th>Id pago</th></tr></thead><tbody>` +
+  $("rft-tabla").innerHTML = `<thead><tr><th>N° factura</th><th>Fecha factura</th><th>Franquicia</th>${ob ? "<th>Obra · cliente</th>" : ""}<th>Concepto · período</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>Estado</th><th>Enviada</th><th>Pagada</th><th>Id pago</th></tr></thead><tbody>` +
     (L.map(r => `<tr><td><b>${esc(r.folio || "—")}</b></td><td>${fecha(r.fecha_factura) || "—"}</td><td><b>${esc(r.franquicia || "")}</b><br><small>${esc(r.franquiciado || "")}</small></td>
       ${ob ? `<td><small>${esc(r.obra || "")}${r.cliente ? "<br>" + esc(r.cliente) : ""}</small></td>` : ""}
       <td><small>${esc(r.concepto || "")}${r.referencia ? " · " + esc(r.referencia) : ""}${r.detalle && RFT.tipo !== "cli" ? "<br>" + esc(r.detalle) : ""}</small></td>
       <td class="n">${r.neto != null ? $$(r.neto) : "—"}</td><td class="n">${r.iva != null ? $$(r.iva) : "—"}</td><td class="n"><b>${$$(r.monto)}</b></td>
-      <td>${pill(r.estado)}</td><td>${r.conciliado ? '<span class="onb-ok">✓</span>' : '<span class="cf-gris">no</span>'}</td><td><small>${esc(r.id_pago || "")}</small></td></tr>`).join("")
-     || `<tr><td colspan="${ob ? 11 : 10}" class="cp-vacio">Sin facturas con este filtro.</td></tr>`) + `</tbody>`;
+      <td>${pill(r.estado)}</td><td>${r._env ? `<span class="onb-ok" title="${esc((r._env.n_envios > 1 ? r._env.n_envios + " envíos · " : "") + (r._env.correo || ""))}">✓ ${fecha(String(r._env.ultimo_envio).slice(0, 10))}</span>` : r.estado === "Emitida" ? '<span class="cf-gris">no</span>' : ""}</td><td>${r.conciliado ? '<span class="onb-ok">✓</span>' : '<span class="cf-gris">no</span>'}</td><td><small>${esc(r.id_pago || "")}</small></td></tr>`).join("")
+     || `<tr><td colspan="${ob ? 12 : 11}" class="cp-vacio">Sin facturas con este filtro.</td></tr>`) + `</tbody>`;
 }
 $("vista-rft").addEventListener("click", e => { const c = e.target.closest("[data-rftt]"); if (c) { RFT.tipo = c.dataset.rftt;
     document.querySelectorAll('.menu button[data-rep="rft"]').forEach(b => b.classList.toggle("activo", b.dataset.mod === RFT.tipo)); return dibujarRft(); }
   if (e.target.id === "rft-act") return cargarRft(null, true);
   if (e.target.id === "rft-xlsx") { const L = rftFiltrar(), nomT = RFT_TIPOS.find(t => t[0] === RFT.tipo)[1], wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° factura", "Fecha factura", "Franquicia", "Franquiciado", "Obra", "Cliente", "Concepto", "Período / referencia", "Neto", "IVA", "Total", "Estado", "Pagada (conciliada)", "Id pago"],
-      ...L.map(r => [r.folio, fecha(r.fecha_factura), r.franquicia, r.franquiciado, r.obra, r.cliente, r.concepto, r.referencia, r.neto ?? "", r.iva ?? "", Number(r.monto) || 0, r.estado, r.conciliado ? "sí" : "no", r.id_pago])]), nomT.slice(0, 31));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° factura", "Fecha factura", "Franquicia", "Franquiciado", "Obra", "Cliente", "Concepto", "Período / referencia", "Neto", "IVA", "Total", "Estado", "Enviada al franquiciado", "Pagada (conciliada)", "Id pago"],
+      ...L.map(r => [r.folio, fecha(r.fecha_factura), r.franquicia, r.franquiciado, r.obra, r.cliente, r.concepto, r.referencia, r.neto ?? "", r.iva ?? "", Number(r.monto) || 0, r.estado, r._env ? fecha(String(r._env.ultimo_envio).slice(0, 10)) : "", r.conciliado ? "sí" : "no", r.id_pago])]), nomT.slice(0, 31));
     XLSX.writeFile(wb, `Facturas ${nomT} ${hoyISO()}.xlsx`); } });
 ["rft-est", "rft-fr", "rft-anio"].forEach(id => $(id).onchange = dibujarRft); $("rft-q").oninput = dibujarRft;
 /* ---------- v104 · V°B° Legal: documentos del franquiciado (104_onb_vb_legal_documentos.sql) ---------- */
@@ -11285,7 +11292,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 129;
+const VERSION_PAGINA = 130;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
