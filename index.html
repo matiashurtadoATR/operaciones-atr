@@ -11292,7 +11292,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 130;
+const VERSION_PAGINA = 131;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -15728,7 +15728,7 @@ const fdFiltro = x => (!FD.tipo || x.tipo === FD.tipo) &&
   (!FD.q || contQ([x.id_pago, x.id_pago_pendiente, x.franquicia, x.franquiciado, x.obra, x.cliente, x.item, x.folios, x.id_pago_conciliado, x.id_pago_fondo, x.nota].join(" ")).includes(contQ(FD.q)));
 function contDibujarFondos(){
   const L = FD.lista || [], U = FD.usos || [], ed = puedeEditar();
-  const disp = L.filter(x => +x.saldo > 0), cobrar = L.filter(x => x.estado === "Por cobrar"), usados = L.filter(x => +x.usado > 0);
+  const disp = L.filter(x => +x.saldo > 0), cobrar = L.filter(x => +x.por_cobrar > 0), usados = L.filter(x => +x.usado > 0);
   const vig = U.filter(x => !x.anulado_en);
   let h = `<div class="cpx-tabs">
       <button class="cpx-tab ${FD.tab === "por" ? "activo" : ""}" data-fdtab="por"><span class="t">Por usar</span><span class="v">${$$(sumar(disp, x => x.saldo))}</span>
@@ -15749,9 +15749,9 @@ function fdDibPor(disp, cobrar, ed){
   let h = `<div class="fd-kpis">
       <div class="fd-kpi total"><span>Disponible para usar</span><b>${$$(sumar(disp, x => x.saldo))}</b><small>${disp.length} fondo(s)</small></div>
       ${FD_TIPOS.map(([k, t]) => `<button class="fd-kpi ${FD.tipo === k ? "sel" : ""}" data-fdtipo="${FD.tipo === k ? "" : k}"><span>${fdPill(k)}</span><b>${$$(tot(k))}</b>
-        <small>${k === "Franquiciado" ? "Facturado y ya pagado por el franquiciado" : "Factura emitida"}</small></button>`).join("")}
+        <small>${k === "Franquiciado" ? "Facturado y pago conciliado" : "Factura emitida y obra con saldo conciliado"}</small></button>`).join("")}
       <button class="fd-kpi cobrar" data-fdcobrar="1"><span>Por cobrar · aún no disponible</span><b>${$$(sumar(cobrar, x => x.por_cobrar))}</b>
-        <small>${cobrar.length} factura(s) a franquiciados sin pagar · ${FD.verCobrar ? "ocultar" : "ver"}</small></button></div>`;
+        <small>${cobrar.length} sin respaldo en la conciliación · ${FD.verCobrar ? "ocultar" : "ver"}</small></button></div>`;
   const L = disp.filter(fdFiltro);
   if (ed && FD.sel.size) {
     const S = [...FD.sel].map(([id, m]) => ({ x: disp.find(f => f.id === id), m })).filter(s => s.x);
@@ -15766,18 +15766,18 @@ function fdDibPor(disp, cobrar, ed){
       ${L.map(x => { const s = FD.sel.has(x.id); return `<tr class="${s ? "sel" : ""}">${ed ? `<td><input type="checkbox" data-fdsel="${x.id}" ${s ? "checked" : ""}></td>` : ""}
         <td>${fdPill(x.tipo)}</td><td>${fdQuien(x)}</td>
         <td><small>${esc(x.item)}<br>${esc(x.id_pago_pendiente || x.id_pago)}</small></td><td>${esc(x.folios || "")}</td>
-        <td>${fecha(x.disponible_desde)}</td><td class="n">${$$(x.total)}</td><td class="n">${+x.usado ? $$(x.usado) : "—"}</td><td class="n"><b>${$$(x.saldo)}</b></td>
+        <td>${fecha(x.disponible_desde)}${x.validacion ? `<br><small class="cf-gris">${esc(x.validacion)}</small>` : ""}</td><td class="n">${$$(x.total)}</td><td class="n">${+x.usado ? $$(x.usado) : "—"}</td><td class="n"><b>${$$(x.saldo)}</b></td>
         ${ed ? `<td class="n">${s ? `<input class="fd-monto" data-fdmonto="${x.id}" value="${nf.format(FD.sel.get(x.id))}" inputmode="numeric">` : ""}</td>` : ""}</tr>`; }).join("")}
       </tbody></table></div>
       <p class="nota-g">Marca los fondos que vas a usar. El monto parte en el saldo completo; si usas una parte, cámbialo y el resto queda disponible.</p>`;
   }
   if (FD.verCobrar) {
     const C = cobrar.filter(fdFiltro);
-    h += `<h3 class="fd-h">Por cobrar · facturado a franquiciados y aún no pagado (no disponible)</h3>
-      <div class="tabla-wrap"><table class="cp fd-t"><thead><tr><th>Franquicia</th><th>Ítem · Id pago</th><th>Factura N°</th><th>Fecha factura</th><th class="n">Monto</th></tr></thead><tbody>
-      ${C.map(x => `<tr><td>${fdQuien(x)}</td><td><small>${esc(x.item)}<br>${esc(x.id_pago)}</small></td><td>${esc(x.folios || "")}</td><td>${fecha(x.fecha_factura)}</td><td class="n">${$$(x.por_cobrar || 0)}</td></tr>`).join("")
-        || '<tr><td colspan="5" class="cp-vacio">No hay facturas por cobrar.</td></tr>'}</tbody></table></div>
-      <p class="nota-g">Pasan a <b>Por usar</b> solas cuando el pago del franquiciado queda conciliado.</p>`;
+    h += `<h3 class="fd-h">Por cobrar · sin respaldo en la conciliación bancaria (no disponible)</h3>
+      <div class="tabla-wrap"><table class="cp fd-t"><thead><tr><th>Franquicia</th><th>Ítem · Id pago</th><th>Factura N°</th><th>Fecha factura</th><th>Por qué no está disponible</th><th class="n">Monto</th></tr></thead><tbody>
+      ${C.map(x => `<tr><td>${fdQuien(x)}</td><td><small>${esc(x.item)}<br>${esc(x.id_pago)}</small></td><td>${esc(x.folios || "")}</td><td>${fecha(x.fecha_factura)}</td><td><small>${esc(x.validacion || "")}</small></td><td class="n">${$$(x.por_cobrar || 0)}</td></tr>`).join("")
+        || '<tr><td colspan="6" class="cp-vacio">No hay montos sin respaldo.</td></tr>'}</tbody></table></div>
+      <p class="nota-g">Pasan a <b>Por usar</b> solas cuando se concilia el pago: del franquiciado (cobros a franquiciados) o del cliente en la obra (royalty / Aquí Club).</p>`;
   }
   return h;
 }
