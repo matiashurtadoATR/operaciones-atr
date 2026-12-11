@@ -11269,7 +11269,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 126;
+const VERSION_PAGINA = 127;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11330,10 +11330,15 @@ function aqcHTML(oc, mov){
 /* =====================================================================
    v18 · COBROS A FRANQUICIADOS (v_cobros_franquicia): por cobrar → registrar pago (cartola) → factura
    ===================================================================== */
-const COB = { filas: null, canon: [], frs: new Set(), tipos: new Set(), venc: "", dd: null, ddq: { fr: "", tipo: "" }, q: "", chip: "porcobrar", sel: new Set() };
+const COB = { filas: null, canon: [], frs: new Set(), tipos: new Set(), venc: "", mes: "", dd: null, ddq: { fr: "", tipo: "" }, q: "", chip: "porcobrar", sel: new Set() };
 // filtros tipo Excel (varias franquicias / varios tipos de documento; vacío = todos)
 const cobOkFr = r => !COB.frs.size || COB.frs.has(r.franquicia), cobOkTipo = r => !COB.tipos.size || COB.tipos.has(r.concepto);
 const cobVencida = r => r.estado_cobro !== "Pagado" && Number(r.dias_vencido) > 0;
+// neto: monto sin IVA (los que no se facturan, como garantías, no llevan IVA)
+const cobNeto = r => r.regla_factura === "Sin factura" ? Number(r.monto) : Math.round(Number(r.monto) / 1.19);
+// mes del cobro: fecha del cobro (o vencimiento si no tiene)
+const cobMes = r => String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
+const cobOkMes = r => !COB.mes || cobMes(r) === COB.mes;
 const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
 function cobDD(k, etq, opts){
   const S = k === "fr" ? COB.frs : COB.tipos, q = (COB.ddq[k] || "").toLowerCase(), sel = opts.filter(o => S.has(o[0]));
@@ -11370,12 +11375,12 @@ async function cargarCobros(forzar){
   }
   dibujarCobros(); cobUfLinea(); cobDesPend();
 }
-const cobVisibles = () => COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r)
+const cobVisibles = () => COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r) && cobOkMes(r)
   && (COB.chip === "todos" || (COB.chip === "porcobrar" ? r.estado_cobro !== "Pagado" : COB.chip === "informados" ? r.estado_cobro === "Informado" : COB.chip === "pagados" ? r.estado_cobro === "Pagado"
       : COB.chip === "sinfactura" ? r.estado_cobro === "Pagado" && !r.folio && r.regla_factura === "Al cobrar" : true))
   && (!COB.q || ["id_pago", "franquicia", "franquiciado", "concepto", "folio", "observaciones"].some(k => String(r[k] ?? "").toLowerCase().includes(COB.q))));
 function dibujarCobros(){
-  const ed = puedeEditar(), base = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r));
+  const ed = puedeEditar(), base = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r) && cobOkMes(r));
   const pc = base.filter(r => r.estado_cobro !== "Pagado"), venc = pc.filter(r => r.dias_vencido > 0 && r.estado_cobro !== "Informado"), inf = base.filter(r => r.estado_cobro === "Informado");
   const sinFac = base.filter(r => r.estado_cobro === "Pagado" && !r.folio && r.regla_factura === "Al cobrar");
   const mes = hoyISO().slice(0, 7), cobMes = base.filter(r => r.estado_cobro === "Pagado" && String(r.fecha_conciliacion || "").slice(0, 7) === mes);
@@ -11400,26 +11405,28 @@ function dibujarCobros(){
   const nVenc = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobVencida(r)).length;
   $("cob-filtros").innerHTML = cobDD("fr", "Franquicias", OD.fr) + cobDD("tipo", "Tipo de documento", OD.ti)
     + `<div class="campo"><label>Vencimiento</label><select id="cob-venc"><option value="">Todos</option><option value="si" ${COB.venc === "si" ? "selected" : ""}>Vencidos (${nVenc})</option><option value="no" ${COB.venc === "no" ? "selected" : ""}>No vencidos</option></select></div>`
-    + ((COB.frs.size || COB.tipos.size || COB.venc) ? `<div class="campo"><label>&nbsp;</label><button class="btn sec chico" id="cob-limpiar">Quitar filtros</button></div>` : "") + `
+    + (() => { const ms = [...new Set(COB.filas.map(cobMes).filter(Boolean))].sort().reverse(), MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+        return `<div class="campo"><label>Mes</label><select id="cob-mes"><option value="">Todos</option>${ms.map(m => `<option value="${m}" ${COB.mes === m ? "selected" : ""}>${MES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</option>`).join("")}</select></div>`; })()
+    + ((COB.frs.size || COB.tipos.size || COB.venc || COB.mes) ? `<div class="campo"><label>&nbsp;</label><button class="btn sec chico" id="cob-limpiar">Quitar filtros</button></div>` : "") + `
     <div class="campo obra"><label>Buscar</label><input id="cob-q" value="${esc(COB.q)}" placeholder="Id, concepto, folio…" autocomplete="off"></div>`;
   $("cob-chips").innerHTML = [["porcobrar", "Por cobrar", pc.length], ["informados", "Informados (falta cartola)", inf.length], ["pagados", "Pagados", base.filter(r => r.estado_cobro === "Pagado").length],
       ["sinfactura", "Pagados sin factura", sinFac.length], ["todos", "Todos", base.length]]
     .map(([k, t, n]) => `<button class="chip ${COB.chip === k ? "activo" : ""}" data-cob-chip="${k}">${t}<b>${n}</b></button>`).join("");
   const L = cobVisibles().sort((a, b) => String(a.franquicia).localeCompare(String(b.franquicia)) || String(a.vencimiento || a.fecha_pago || "9").localeCompare(String(b.vencimiento || b.fecha_pago || "9")));
-  $("cob-tabla").innerHTML = `<thead><tr>${ed ? '<th><input type="checkbox" id="cob-todos"></th>' : ""}<th>Cobro</th><th>Franquicia</th><th>Concepto</th><th class="n">Monto</th>
+  $("cob-tabla").innerHTML = `<thead><tr>${ed ? '<th><input type="checkbox" id="cob-todos"></th>' : ""}<th>Cobro</th><th>Franquicia</th><th>Concepto</th><th class="n">Neto</th><th class="n">Monto</th>
       <th>Vencimiento</th><th>Factura</th><th>Estado</th><th>Pago (cartola)</th>${ed ? "<th></th>" : ""}</tr></thead><tbody>` +
     (L.map(r => `<tr>${ed ? `<td><input type="checkbox" class="cob-ck" data-id="${r.id}" ${COB.sel.has(r.id) ? "checked" : ""}></td>` : ""}
       <td><b>${esc(r.id_pago)}</b>${r.observaciones ? `<br><small>${esc(r.observaciones)}</small>` : ""}</td>
       <td class="ob"><b>${esc(r.franquiciado)}</b><span>${esc(r.franquicia)}</span></td>
       <td>${esc(r.concepto)}<br><small style="color:var(--gris)">Factura: ${esc(r.regla_factura)}</small></td>
-      <td class="n"><b>${$$(r.monto)}</b>${r.monto_uf != null ? `<br><small title="${r.estado_cobro === "Pagado" ? "Calculado con la UF del día del pago" : "Se actualiza cada día con la UF del día hasta que se pague"}">${nf.format(Number(r.monto_uf))} UF${r.estado_cobro === "Pagado" ? "" : " · UF del día"}</small>` : ""}</td>
+      <td class="n">${$$(cobNeto(r))}</td><td class="n"><b>${$$(r.monto)}</b>${r.monto_uf != null ? `<br><small title="${r.estado_cobro === "Pagado" ? "Calculado con la UF del día del pago" : "Se actualiza cada día con la UF del día hasta que se pague"}">${nf.format(Number(r.monto_uf))} UF${r.estado_cobro === "Pagado" ? "" : " · UF del día"}</small>` : ""}</td>
       <td>${fecha(r.vencimiento) || "—"}${r.dias_vencido > 0 ? `<br><small class="rojo">vencido hace ${r.dias_vencido} días</small>` : ""}</td>
       <td>${r.folio ? `N° ${fpdfTxt(r.folio)}${r.fecha_factura ? `<br><small>${fecha(r.fecha_factura)}</small>` : ""}` : r.regla_factura === "Sin factura" ? "<small>No aplica</small>" : r.facturacion_estado ? `<small>${esc(r.facturacion_estado)}</small>` : "—"}</td>
       <td>${r.estado_cobro === "Pagado" ? '<span class="pill ok">Pagado</span>' : r.estado_cobro === "Informado" ? '<span class="pill transf">Informado · falta cartola</span>' : '<span class="pill parcial">Por cobrar</span>'}</td>
       <td>${r.estado_cobro === "Pagado" ? `${r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion)}<br><small>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`
           : r.estado_cobro === "Informado" ? (fqCheque(r) ? `<small><b>Cheque</b> al ${fecha(r.fecha_pago)}<br>${esc(r.banco || "")}</small>` : `<small>comprobante ${fecha(r.informado_en)}<br>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`) : ""}</td>
       ${ed ? `<td style="white-space:nowrap"><button class="cob-del" data-cob-edit="${r.id}" title="Editar este cobro (monto, UF, concepto, fechas, observaciones)">✎</button> <button class="cob-del" data-cob-del="${r.id}" title="Eliminar este cobro (ingresado por error o de prueba)">✕</button></td>` : ""}</tr>`).join("")
-     || `<tr><td colspan="10" class="cp-vacio">Sin cobros con este filtro.</td></tr>`) + `</tbody>`;
+     || `<tr><td colspan="11" class="cp-vacio">Sin cobros con este filtro.</td></tr>`) + `</tbody>`;
   actualizarSelCob();
 }
 function actualizarSelCob(){
@@ -11589,6 +11596,7 @@ $("vista-cob").addEventListener("click", e => {
 $("vista-cob").addEventListener("change", e => {
   const t = e.target;
   if (t.id === "cob-venc") { COB.venc = t.value; COB.sel.clear(); return dibujarCobros(); }
+  if (t.id === "cob-mes") { COB.mes = t.value; COB.sel.clear(); return dibujarCobros(); }
   if (t.dataset.cobddv) { const i = t.dataset.cobddv.indexOf("|"), k = t.dataset.cobddv.slice(0, i), v = t.dataset.cobddv.slice(i + 1), S = k === "fr" ? COB.frs : COB.tipos;
     t.checked ? S.add(v) : S.delete(v); COB.sel.clear(); return cobRedibujarDD(k); }
   if (t.classList.contains("cob-ck")) { t.checked ? COB.sel.add(+t.dataset.id) : COB.sel.delete(+t.dataset.id); return actualizarSelCob(); }
@@ -11604,7 +11612,7 @@ $("vista-cob").addEventListener("click", e => {
   if (a) { e.preventDefault(); const [k, v] = a.dataset.cobddall.split("|"), S = k === "fr" ? COB.frs : COB.tipos, OD = cobOpcionesDD(), q = (COB.ddq[k] || "").toLowerCase();
     if (v === "1") (k === "fr" ? OD.fr : OD.ti).filter(o => !q || o[1].toLowerCase().includes(q)).forEach(o => S.add(o[0])); else S.clear();
     COB.sel.clear(); return cobRedibujarDD(k); }
-  if (e.target.id === "cob-limpiar") { COB.frs.clear(); COB.tipos.clear(); COB.venc = ""; COB.sel.clear(); COB.dd = null; return dibujarCobros(); }
+  if (e.target.id === "cob-limpiar") { COB.frs.clear(); COB.tipos.clear(); COB.venc = ""; COB.mes = ""; COB.sel.clear(); COB.dd = null; return dibujarCobros(); }
 });
 document.addEventListener("click", e => {
   if (COB.dd && !e.target.closest("#vista-cob .cco-dd")) { COB.dd = null; document.querySelectorAll("#vista-cob .cco-dd[open]").forEach(d => d.open = false); }
@@ -11614,8 +11622,8 @@ $("cob-nuevo").onclick = () => modalNuevoCobro();
 $("cob-xlsx").onclick = () => {
   if (!COB.filas) return;
   const L = cobVisibles(), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id", "Franquicia", "Franquiciado", "Concepto", "Monto", "Vencimiento", "Días vencido", "Estado", "Fecha cartola", "Folio", "Regla factura", "Observaciones"],
-    ...L.map(r => [r.id_pago, r.franquicia, r.franquiciado, r.concepto, +r.monto, fecha(r.vencimiento), r.dias_vencido || "", r.estado_cobro,
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id", "Franquicia", "Franquiciado", "Concepto", "Mes", "Neto", "Monto", "Vencimiento", "Días vencido", "Estado", "Fecha cartola", "Folio", "Regla factura", "Observaciones"],
+    ...L.map(r => [r.id_pago, r.franquicia, r.franquiciado, r.concepto, cobMes(r), cobNeto(r), +r.monto, fecha(r.vencimiento), r.dias_vencido || "", r.estado_cobro,
                    r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion), r.folio || "", r.regla_factura, r.observaciones || ""])]), "Cobros");
   XLSX.writeFile(wb, `Cobros a franquiciados ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
 };
@@ -13571,7 +13579,7 @@ function cfxTabla(mod){
     ${L.length > 600 ? `<p class="nota-g">Se muestran 600 de ${L.length}: usa los filtros o descarga el Excel.</p>` : ""}`;
 }
 /* ---------- v124/125 · Aquí Club › Cartelería digital: una factura Trade Media repartida por televisores (125_carteleria_reparto.sql) ---------- */
-const CAR = { d: null, sel: new Map(), q: "", total: "", fprov: "", mes: "", pdf: null, ini: false };
+const CAR = { d: null, sel: new Map(), q: "", total: "", fprov: "", mes: "", pdf: null, vtm: "", vcob: "", igual: true, ini: false };
 const carMesDef = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 async function cargarCar(forzar){
   if (CAR.d && !forzar) return dibujarCar();
@@ -13607,6 +13615,9 @@ function dibujarCar(){
         <label class="m-campo">Monto total factura Trade Media (con IVA)<input id="carf-total" inputmode="numeric" placeholder="$" value="${esc(CAR.total)}" autocomplete="off"></label>
         <label class="m-campo">N° factura Trade Media<input id="carf-fprov" inputmode="numeric" value="${esc(CAR.fprov)}" autocomplete="off"></label>
         <label class="m-campo">Mes que se cobra<input id="carf-mes" type="month" value="${esc(CAR.mes || carMesDef())}"></label>
+        <label class="m-campo">Vence factura Trade Media<input id="carf-vtm" type="date" value="${esc(CAR.vtm)}"></label>
+        <label class="m-campo">Vence el cobro a franquiciados<input id="carf-vcob" type="date" value="${esc(CAR.igual ? CAR.vtm : CAR.vcob)}" ${CAR.igual ? "disabled" : ""}></label>
+        <label style="align-self:center;font-size:14px"><input type="checkbox" id="carf-igual" ${CAR.igual ? "checked" : ""}> Igual a Trade Media</label>
         <label class="m-campo" style="grid-column:1/4">PDF de la factura de Trade Media<input id="carf-pdf" type="file" accept="application/pdf"></label>
       </div>
       <p class="nota-g" style="margin:10px 0 6px">Marca las franquicias y revisa sus televisores (quedan guardados para la próxima vez). El total se reparte en proporción a los televisores.</p>
@@ -13621,8 +13632,8 @@ function dibujarCar(){
       <button class="btn" id="carf-pedir">Solicitar facturas a Contabilidad</button>
     </div>
     ${(CAR.d.facturas_tm || []).length ? `<h3 style="margin:22px 0 8px">Facturas de Trade Media ingresadas</h3>
-    <div class="tabla-wrap"><table class="cp"><thead><tr><th>N° factura</th><th>Mes</th><th class="n">Total</th><th class="n">Televisores</th><th>Solicitud</th><th>PDF</th></tr></thead><tbody>
-    ${CAR.d.facturas_tm.map(x => `<tr><td><b>${esc(x.folio)}</b></td><td>${esc(String(x.mes || "").slice(0, 7).split("-").reverse().join("-"))}</td><td class="n">${$$(x.total)}</td><td class="n">${esc(String(x.televisores ?? ""))}</td><td><small>${esc(x.solicitud || "")}</small></td>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>N° factura</th><th>Mes</th><th>Vence</th><th class="n">Total</th><th class="n">Televisores</th><th>Solicitud</th><th>PDF</th></tr></thead><tbody>
+    ${CAR.d.facturas_tm.map(x => `<tr><td><b>${esc(x.folio)}</b></td><td>${esc(String(x.mes || "").slice(0, 7).split("-").reverse().join("-"))}</td><td>${fecha(x.vencimiento) || "—"}${x.vencimiento_cobro && x.vencimiento_cobro !== x.vencimiento ? `<br><small>cobro ${fecha(x.vencimiento_cobro)}</small>` : ""}</td><td class="n">${$$(x.total)}</td><td class="n">${esc(String(x.televisores ?? ""))}</td><td><small>${esc(x.solicitud || "")}</small></td>
       <td><a href="#" class="cf-btn" data-carpdf="${esc(x.ruta)}">📄 PDF</a></td></tr>`).join("")}</tbody></table></div>` : ""}
     <h3 style="margin:22px 0 8px">Últimas solicitudes de Cartelería digital</h3>
     <div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Cobro</th><th>Franquicia</th><th>Detalle</th><th class="n">Monto</th><th>Solicitud</th><th>Factura</th><th>Pagado</th></tr></thead><tbody>
@@ -13644,6 +13655,9 @@ $("vista-carf").addEventListener("input", e => {
 $("vista-carf").addEventListener("change", e => {
   const t = e.target;
   if (t.id === "carf-pdf") { CAR.pdf = t.files[0] || null; return; }
+  if (t.id === "carf-vtm") { CAR.vtm = t.value; if (CAR.igual) $("carf-vcob").value = t.value; return; }
+  if (t.id === "carf-vcob") { CAR.vcob = t.value; return; }
+  if (t.id === "carf-igual") { CAR.igual = t.checked; const v = $("carf-vcob"); v.disabled = t.checked; v.value = t.checked ? CAR.vtm : CAR.vcob; return; }
   if (t.id === "carf-mes") { CAR.mes = t.value; return; }
   if (t.dataset.carck) { const fr = t.dataset.carck, inp = document.querySelector(`#vista-carf [data-cartv="${CSS.escape(fr)}"]`);
     if (t.checked) { CAR.sel.set(fr, inp.value || ""); inp.disabled = false; if (!inp.value) inp.focus(); } else { CAR.sel.delete(fr); inp.disabled = true; }
@@ -13662,24 +13676,27 @@ $("vista-carf").addEventListener("click", async e => {
   if (!folio) return toast("Escribe el N° de la factura de Trade Media.");
   if (!/^\d{4}-\d{2}$/.test(mes)) return toast("Indica el mes que se está cobrando.");
   if (!pdf) return toast("Sube el PDF de la factura de Trade Media.");
+  if (!CAR.vtm) return toast("Indica cuándo vence la factura de Trade Media.");
+  const vcob = CAR.igual ? CAR.vtm : CAR.vcob;
+  if (!vcob) return toast("Indica cuándo vence el cobro a los franquiciados (o marca «Igual a Trade Media»).");
   if (!/pdf$/i.test(pdf.type || pdf.name)) return toast("La factura debe ser un PDF.");
   if (pdf.size > 10 * 1024 * 1024) return toast("El PDF pesa más de 10 MB.");
   const sinTv = [...CAR.sel].filter(([, tv]) => !(parseInt(tv, 10) > 0)).map(([fr]) => fr);
   if (sinTv.length) return toast(`Indica los televisores de: ${esc(sinTv.join(", "))}.`);
   if (!R.L.length) return toast("Marca al menos una franquicia.");
   const det = R.L.map(x => `• ${x.fr}: ${x.tv} TV → ${$$(R.out.get(x.fr))}`).join("\n");
-  if (!confirm(`Factura Trade Media N° ${folio} · ${mes.split("-").reverse().join("-")} · ${$$(R.T)} · ${R.tvTot} televisores\n\n${det}\n\nSe crea un cobro por franquicia y la solicitud de factura llega a Contabilidad. ¿Seguir?`)) return;
+  if (!confirm(`Factura Trade Media N° ${folio} · ${mes.split("-").reverse().join("-")} · ${$$(R.T)} · ${R.tvTot} televisores\nVence Trade Media: ${fecha(CAR.vtm)} · vence el cobro: ${fecha(vcob)}\n\n${det}\n\nSe crea un cobro por franquicia y la solicitud de factura llega a Contabilidad. ¿Seguir?`)) return;
   t.disabled = true;
   const ruta = `carteleria/trade_media/${mes}_F${folio}_${Date.now()}.pdf`;
   const up = await db.storage.from("respaldos").upload(ruta, pdf, { contentType: "application/pdf", upsert: false });
   if (up.error) { t.disabled = false; return toast("⚠ No pude subir el PDF: " + esc(up.error.message), 10000); }
-  const { data, error } = await db.rpc("car_solicitar_reparto", { p: { total: String(R.T), factura_proveedor: folio, mes, ruta, detalle: null,
+  const { data, error } = await db.rpc("car_solicitar_reparto", { p: { total: String(R.T), factura_proveedor: folio, mes, ruta, detalle: null, vencimiento_tm: CAR.vtm, vencimiento: vcob,
     items: R.L.map(x => ({ franquicia: x.fr, televisores: String(x.tv) })) } });
   t.disabled = false;
   if (error) { await db.storage.from("respaldos").remove([ruta]); return toast("⚠ " + esc(/car_solicitar_reparto|carteleria_factura|schema cache/i.test(error.message) && /does not exist|schema cache|Could not find/i.test(error.message) ? "Falta ejecutar 126_carteleria_factura_trade_media.sql en Supabase." : errorAmigable(error.message)), 10000); }
   toast(`✓ Solicitud <b>${esc(data.solicitud)}</b> (${esc(data.estado || "")}) · ${(data.cobros || []).map(c => `${esc(c.franquicia)} ${$$(c.monto)}`).join(" · ")}.`, 12000);
   if (typeof COB !== "undefined") COB.filas = null;
-  CAR.total = CAR.fprov = CAR.mes = ""; CAR.pdf = null; cargarCar(true);
+  CAR.total = CAR.fprov = CAR.mes = CAR.vtm = CAR.vcob = ""; CAR.igual = true; CAR.pdf = null; cargarCar(true);
 });
 /* ---------- v121 · Obras › Información Getnet (121_informacion_getnet.sql · la llena el Panel) ---------- */
 const GNT = { d: null, est: "Pendiente", q: "", sel: new Set() };
