@@ -1470,6 +1470,7 @@
   .ag-pie span{margin:0 14px;opacity:.6}
   @media (max-width:900px){.ag-h1{font-size:32px}.barra{padding:10px 14px}.barra .usr .usr-mail,.barra .bar-sep,.barra .bar-ic{display:none}
     .barra .marca .mt b{font-size:18px}#vista-inicio .areas{grid-template-columns:1fr}}
+.cob-mes{font-size:12px;color:#7A4A12;background:#FFF4E5;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}.cob-mes.sin{color:#A1281F;background:#FDECEA}
 </style>
 </head>
 <body>
@@ -2317,6 +2318,7 @@
         <div class="acciones"><button class="btn sec" id="cob-actualizar">Actualizar</button><button class="btn sec" id="cob-xlsx">Descargar Excel</button>
           <button class="btn" id="cob-nuevo">+ Nuevo cobro</button></div>
       </div>
+      <div id="cob-alertas"></div>
       <div class="kpis" id="cob-kpis"></div>
       <p class="nota-g" id="cob-uf" style="margin:-4px 0 10px"></p>
       <div class="cob-canon" id="cob-canon"></div>
@@ -11346,7 +11348,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 133;
+const VERSION_PAGINA = 135;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11414,7 +11416,20 @@ const cobVencida = r => r.estado_cobro !== "Pagado" && Number(r.dias_vencido) > 
 // neto: monto sin IVA (los que no se facturan, como garantías, no llevan IVA)
 const cobNeto = r => r.regla_factura === "Sin factura" ? Number(r.monto) : Math.round(Number(r.monto) / 1.19);
 // mes del cobro: fecha del cobro (o vencimiento si no tiene)
-const cobMesDe = r => String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
+const cobMesDe = r => r.mes_cobrado || String(r.fecha_pago || r.vencimiento || "").slice(0, 7);
+const COB_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const cobMesTxt = m => m && /^\d{4}-\d{2}$/.test(m) ? COB_MES[+m.slice(5) - 1] + "-" + m.slice(0, 4) : "";
+const cobMesBadge = r => !r.mensual ? "" : r.mes_cobrado ? `<br><b class="cob-mes" title="Mes que se cobra · ${esc(r.mes_fuente || "")}">📅 Mes cobrado: ${cobMesTxt(r.mes_cobrado)}</b>`
+  : `<br><b class="cob-mes sin" title="Escribe el mes (MM-AAAA) en las observaciones del cobro">⚠ Sin mes cobrado</b>`;
+function cobAlertas(){
+  const A = COB.alertas || [], el = $("cob-alertas"); if (!el) return;
+  if (!A.length) { el.innerHTML = ""; return; }
+  const falta = A.filter(a => a.tipo === "Falta el mensual"), dup = A.filter(a => a.tipo !== "Falta el mensual");
+  const mesL = t => String(t || "").split(",").map(x => cobMesTxt(x.trim())).join(", ");
+  el.innerHTML = `<div class="cf-aviso rojo" style="margin:0 0 10px"><b>⚠ Revisar cobros mensuales</b><ul style="margin:6px 0 0">
+    ${falta.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.franquiciado || "")} · ${esc(a.item)}: falta registrar <b>${mesL(a.meses)}</b> (último registrado: ${cobMesTxt(a.ultimo_mes)})</li>`).join("")}
+    ${dup.map(a => `<li><b>${esc(a.franquicia)}</b> · ${esc(a.item)} de <b>${cobMesTxt(a.ultimo_mes)}</b>: ${esc(a.tipo.toLowerCase())} → ${esc(a.cobros)}</li>`).join("")}</ul></div>`;
+}
 const cobOkMes = r => !COB.mes || cobMesDe(r) === COB.mes;
 const cobOkVenc = r => !COB.venc || (COB.venc === "si" ? cobVencida(r) : !cobVencida(r));
 function cobDD(k, etq, opts){
@@ -11451,8 +11466,13 @@ async function cargarCobros(forzar){
                                       todo(() => db.from("v_canon_entrada").select("*").order("codigo_atr"))]);
     if (a.error) { $("cob-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(a.error.message)}<br>¿Ejecutaste 18_pagos_reales.sql en Supabase?</td></tr></tbody>`; return; }
     COB.filas = a.data || []; COB.canon = b.data || []; COB.sel.clear();
+    // v135: mes que se cobra (arriendo, plataforma, cartelería) y alertas de mensual faltante / duplicado
+    const [mm, al] = await Promise.all([todo(() => db.from("v_cobro_mes").select("id,mes,fuente")), todo(() => db.from("v_alerta_cobro_mensual").select("*"))]);
+    const MM = new Map((mm.error ? [] : mm.data || []).map(x => [x.id, x]));
+    COB.filas.forEach(r => { const x = MM.get(r.id); r.mensual = !!x; r.mes_cobrado = x ? x.mes : null; r.mes_fuente = x ? x.fuente : null; });
+    COB.alertas = al.error ? [] : (al.data || []);
   }
-  dibujarCobros(); cobUfLinea(); cobDesPend();
+  dibujarCobros(); cobUfLinea(); cobDesPend(); cobAlertas();
 }
 const cobVisibles = () => COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r) && cobOkMes(r)
   && (COB.chip === "todos" || (COB.chip === "porcobrar" ? r.estado_cobro !== "Pagado" : COB.chip === "informados" ? r.estado_cobro === "Informado" : COB.chip === "pagados" ? r.estado_cobro === "Pagado"
@@ -11497,7 +11517,7 @@ function dibujarCobros(){
     (L.map(r => `<tr>${ed ? `<td><input type="checkbox" class="cob-ck" data-id="${r.id}" ${COB.sel.has(r.id) ? "checked" : ""}></td>` : ""}
       <td><b>${esc(r.id_pago)}</b>${r.observaciones ? `<br><small>${esc(r.observaciones)}</small>` : ""}</td>
       <td class="ob"><b>${esc(r.franquiciado)}</b><span>${esc(r.franquicia)}</span></td>
-      <td>${esc(r.concepto)}<br><small style="color:var(--gris)">Factura: ${esc(r.regla_factura)}</small></td>
+      <td>${esc(r.concepto)}${cobMesBadge(r)}<br><small style="color:var(--gris)">Factura: ${esc(r.regla_factura)}</small></td>
       <td class="n">${$$(cobNeto(r))}</td><td class="n"><b>${$$(r.monto)}</b>${r.monto_uf != null ? `<br><small title="${r.estado_cobro === "Pagado" ? "Calculado con la UF del día del pago" : "Se actualiza cada día con la UF del día hasta que se pague"}">${nf.format(Number(r.monto_uf))} UF${r.estado_cobro === "Pagado" ? "" : " · UF del día"}</small>` : ""}</td>
       <td>${fecha(r.vencimiento) || "—"}${r.dias_vencido > 0 ? `<br><small class="rojo">vencido hace ${r.dias_vencido} días</small>` : ""}</td>
       <td>${r.folio ? `N° ${fpdfTxt(r.folio)}${r.fecha_factura ? `<br><small>${fecha(r.fecha_factura)}</small>` : ""}` : r.regla_factura === "Sin factura" ? "<small>No aplica</small>" : r.facturacion_estado ? `<small>${esc(r.facturacion_estado)}</small>` : "—"}</td>
@@ -11523,9 +11543,9 @@ function actualizarSelCob(){
 function modalPagoCobro(){
   const L = COB.filas.filter(r => COB.sel.has(r.id) && r.estado_cobro !== "Pagado");
   const medios = (LISTAS.medio || []).map(o => o.valor), bancos = (LISTAS.banco_propio || []).map(o => o.valor).filter(v => v !== "N/A");
-  const uno = L.length === 1;
+  const uno = L.length === 1, conFolio = L.every(r => r.folio);     // v133d: si ya tienen factura no se pide folio ni fecha
   return modal(`<h3>Registrar pago · ${L.length} cobro(s) · ${$$(sumar(L, r => r.monto))}</h3>
-    <p class="nota-sol">${L.map(r => `${esc(r.id_pago)} ${esc(r.concepto)} ${$$(r.monto)}`).join(" · ")}<br>Se actualiza el mismo registro y pasa a Pagos.</p>
+    <p class="nota-sol">${L.map(r => `${esc(r.id_pago)} ${esc(r.concepto)}${r.mes_cobrado ? " <b>" + cobMesTxt(r.mes_cobrado) + "</b>" : ""} ${$$(r.monto)}${r.folio ? " · F° " + esc(r.folio) : ""}`).join(" · ")}<br>Se actualiza el mismo registro y pasa a Pagos.</p>
     <div class="m-grid">
       <label class="m-campo">Fecha en la cartola<input type="date" id="cb-conc" value="${hoyISO()}"></label>
       <label class="m-campo"><span><input type="checkbox" id="cb-na"> N/A: no es movimiento bancario</span></label>
@@ -11533,14 +11553,14 @@ function modalPagoCobro(){
       <label class="m-campo">Banco (cuenta de Atrium)<select id="cb-banco"><option value=""></option>${bancos.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
       <label class="m-campo">N° abono / referencia<input id="cb-ref"></label>
       ${uno ? `<label class="m-campo">Monto pagado (si es parcial)<input id="cb-monto" placeholder="${esc(String(Math.round(L[0].monto)))}"></label>` : ""}
-      <label class="m-campo">Folio de la factura que paga (opcional)<input id="cb-folio"></label>
-      <label class="m-campo">Fecha de la factura<input type="date" id="cb-ffact"></label>
+      ${conFolio ? "" : `<label class="m-campo">Folio de la factura que paga (opcional)<input id="cb-folio"></label>
+      <label class="m-campo">Fecha de la factura<input type="date" id="cb-ffact"></label>`}
     </div><div class="error" id="cb-error"></div>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Registrar pago", fn: async () => {
       const na = $("cb-na").checked;
       if (!na && !$("cb-conc").value) { $("cb-error").textContent = "Escribe la fecha en que aparece en la cartola."; return false; }
       const p = { ids: L.map(r => r.id), fecha_conciliacion: na ? "N/A" : $("cb-conc").value, medio: $("cb-medio").value || null, banco: $("cb-banco").value || null,
-                  referencia_banco: $("cb-ref").value.trim() || null, folio: $("cb-folio").value.trim() || null, fecha_factura: $("cb-ffact").value || null };
+                  referencia_banco: $("cb-ref").value.trim() || null, folio: conFolio ? null : $("cb-folio").value.trim() || null, fecha_factura: conFolio ? null : $("cb-ffact").value || null };
       if (uno && $("cb-monto").value.trim()) p.monto = $("cb-monto").value.trim();
       const { data, error } = await db.rpc("registrar_cobro", { p });
       if (error) { $("cb-error").textContent = errorAmigable(error.message); return false; }
@@ -11662,7 +11682,7 @@ $("vista-cob").addEventListener("click", e => {
     if (!L.length) return toast("Elige cobros por cobrar (los informados o pagados no se descuentan).");
     if (new Set(L.map(r => r.franquicia)).size > 1) return toast("Elige cobros de una sola franquicia.");
     return abrirDescuentoObras({ franquicia: L[0].franquicia, franquiciado: L[0].franquiciado,
-      cobros: L.map(r => ({ id: r.id, id_pago: r.id_pago, concepto: r.concepto, folio: r.folio, vencimiento: r.vencimiento, monto: Number(r.monto) })) },
+      cobros: L.map(r => ({ id: r.id, id_pago: r.id_pago, concepto: r.concepto, folio: r.folio, vencimiento: r.vencimiento, monto: Number(r.monto), mes: r.mes_cobrado || null })) },
       async () => { COB.sel.clear(); COB.filas = null; invalidarPagos(); await cargarCobros(); }); }
   if (t.id === "cob-informar") return modalInformarCobro();
   if (t.dataset.cobDel) return eliminarCobro(COB.filas.find(r => r.id === +t.dataset.cobDel));
@@ -12233,7 +12253,7 @@ async function abrirDescuentoObras(info, alListo){
       <td class="n">${Number(o.disponible) > 0 ? `<input class="des-m" data-i="${i}" inputmode="numeric" placeholder="0">` : "<small>sin disponible</small>"}</td></tr>`;
   const clave = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
   const p = modal(`<h3>Pagar con fondos de otras obras · ${esc(info.franquicia)}${info.franquiciado ? " · " + esc(info.franquiciado) : ""}</h3>
-    <p class="nota-sol"><b>${cobros.length} cobro(s) por ${$$(pend)}</b>: ${cobros.map(c => `${esc(c.id_pago || "")} ${esc(c.concepto || "")}${c.folio ? " F° " + esc(c.folio) : ""} ${$$(c.monto)}`).join(" · ")}</p>
+    <p class="nota-sol"><b>${cobros.length} cobro(s) por ${$$(pend)}</b>: ${cobros.map(c => `${esc(c.id_pago || "")} ${esc(c.concepto || "")}${c.mes ? " <b>" + cobMesTxt(c.mes) + "</b>" : ""}${c.folio ? " F° " + esc(c.folio) : ""} ${$$(c.monto)}`).join(" · ")}</p>
     <p class="nota-g" style="margin:4px 0">Disponible = lo que la obra puede entregar sin afectar su flujo: saldo menos pagos programados, facturas de proveedor por pagar, reservas y la transferencia ya sugerida al franquiciado. Se proponen primero las obras cerradas o finalizadas.</p>
     ${obras.length ? `<div style="max-height:46vh;overflow:auto"><table class="des-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Saldo</th><th class="n">Disponible</th><th class="n">Descontar</th></tr></thead>
       <tbody>${obras.map(fila).join("")}</tbody></table></div>` : `<div class="cf-aviso">La franquicia no tiene obras.</div>`}
