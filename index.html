@@ -7712,7 +7712,7 @@ async function contCargarMovs(){
       <label>Desde<br><input type="date" id="mv-desde" value="${MV.desde}"></label><label>Hasta<br><input type="date" id="mv-hasta" value="${MV.hasta}"></label>
       <label style="padding-bottom:6px"><input type="checkbox" id="mv-cart" ${MV.cart ? "checked" : ""}> Sólo cartola (sin N/A)</label>
       <button class="btn" id="mv-ver">Consultar</button>
-      <button class="btn sec" id="mv-hist" title="Todo lo pagado con saldo de obras (descuentos DES y obligaciones) y los traspasos TRA, por centro de costo. Usa Desde/Hasta si los pones.">Histórico pagado con saldo de obras (Excel)</button></div><div id="mv-res"><p class="nota-g">${MV.tipo === "registrar" ? "Presiona Consultar para ver lo nuevo por registrar." : "Elige el franquiciado u obra y presiona Consultar."}</p></div>`;
+      <button class="btn sec" id="mv-hist" title="Todo lo pagado con saldo de obras (descuentos DES y obligaciones) y los traspasos TRA, por centro de costo. Usa Desde/Hasta si los pones.">Movimientos N/A de obras (histórico)</button></div><div id="mv-res"><p class="nota-g">${MV.tipo === "registrar" ? "Presiona Consultar para ver lo nuevo por registrar." : "Elige el franquiciado u obra y presiona Consultar."}</p></div>`;
   $("mv-tipo").value = MV.tipo;
   if (MV.datos) mvDibujar();
 }
@@ -7749,25 +7749,57 @@ function mvDibujar(){
         <td>${x.registrado_en ? `<small>✓ ${fecha(String(x.registrado_en).slice(0, 10))} ${esc(String(x.registrado_por || "").split("@")[0])}${x.nota_contabilidad ? "<br>" + esc(x.nota_contabilidad) : ""}</small>` : `<small style="color:#a1281f">Por registrar</small>`}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="nota-g">Sin movimientos para este filtro.</p>`}`;
 }
-async function mvHistoricoObras(){       // v133: para descontar del centro de costo contable
+async function mvHistoricoObras(){       // v133c: vista filtrable (franquicia / cliente) + Excel · sólo movimientos NO bancarios (N/A)
   const desde = $("mv-desde").value || null, hasta = $("mv-hasta").value || null;
-  toast("Preparando el histórico…");
+  $("mv-res").innerHTML = `<p class="nota-g">Cargando histórico…</p>`;
   const { data, error } = await db.rpc("contab_pagado_con_obras", { p: { desde, hasta } });
-  if (error) return toast("⚠ " + (/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 133_historico_pagado_con_obras.sql en Supabase." : errorAmigable(error.message)), 9000);
-  const L = data || []; if (!L.length) return toast("No hay movimientos pagados con saldo de obras en ese rango.");
-  const pag = L.filter(x => !/^Traspaso/.test(x.tipo)), tra = L.filter(x => /^Traspaso/.test(x.tipo));
-  const cab = ["Fecha", "Centro de costo", "Obra", "Cliente", "Id franquicia", "Franquiciado", "Id pago (obra)", "Código", "Monto", "Qué pagó / detalle", "Factura(s)", "Estado descuento", "Observaciones"];
-  const fila = x => [fecha(x.fecha), x.centro_costo || "", x.obra, x.cliente || "", x.franquicia, x.franquiciado || "", x.id_pago, x.codigo || "", +x.monto,
-                     x.pago_de || x.tipo, x.facturas || "", x.estado_descuento || "", x.observaciones || ""];
-  const cc = new Map(); L.forEach(x => { const k = x.centro_costo || x.obra; const a = cc.get(k) || { cc: k, obra: x.obra, cli: x.cliente || "", fr: x.franquicia, pag: 0, sale: 0, entra: 0 };
-    if (!/^Traspaso/.test(x.tipo)) a.pag += +x.monto; else if (+x.monto < 0) a.sale += +x.monto; else a.entra += +x.monto; cc.set(k, a); });
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...pag.map(fila)]), "Pagado con saldo de obras");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tipo", ...cab], ...tra.map(x => [x.tipo, ...fila(x)])]), "Traspasos entre obras");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Centro de costo", "Obra", "Cliente", "Id franquicia", "Pagado de cobros/facturas", "Traspasos que salen", "Traspasos que entran", "Neto a descontar"],
-    ...[...cc.values()].sort((a, b) => String(a.cc).localeCompare(String(b.cc))).map(a => [a.cc, a.obra, a.cli, a.fr, a.pag, a.sale, a.entra, a.pag + a.sale + a.entra])]), "Por centro de costo");
-  XLSX.writeFile(wb, `Pagado con saldo de obras ${desde ? fecha(desde) : "histórico"}${hasta ? " a " + fecha(hasta) : ""}.xlsx`);
-  toast(`✓ ${pag.length} pago(s) con saldo de obras y ${tra.length} movimiento(s) de traspaso.`);
+  if (error) { $("mv-res").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 133_historico_pagado_con_obras.sql en Supabase." : esc(errorAmigable(error.message))}</div>`; return; }
+  // una fila por salida de dinero de una obra: pagos de cobros/facturas y traspasos (origen → destino juntos)
+  const L = data || [], dest = new Map();
+  L.filter(x => /^Traspaso/.test(x.tipo) && +x.monto > 0).forEach(x => { const a = dest.get(x.codigo) || []; a.push(x); dest.set(x.codigo, a); });
+  MVH.filas = L.filter(x => +x.monto < 0).map(x => { const tra = /^Traspaso/.test(x.tipo), d = tra ? (dest.get(x.codigo) || []) : [];
+    return { ...x, clase: tra ? "Traspaso a otra obra" : "Pago de cobro / factura", monto: -x.monto,
+             destino: tra ? d.map(y => `${y.centro_costo || ""} · ${y.obra}${y.cliente ? " · " + y.cliente : ""}`).join(" / ") || "(obra destino no encontrada)"
+                          : (x.pago_de || x.observaciones || "Cobro del franquiciado"),
+             cc_destino: tra ? d.map(y => y.centro_costo || y.obra).join(", ") : "Franquiciado " + x.franquicia,
+             motivo: tra ? ((String(x.observaciones || "").match(/\(([^)]*)\)\s*$/) || [])[1] || "") : (x.facturas ? "F° " + x.facturas : "") };
+  });
+  MVH.rango = [desde, hasta];
+  const frs = [...new Map(MVH.filas.map(x => [x.franquicia, x.franquiciado])).entries()].sort();
+  $("mv-res").innerHTML = `<div class="controles" style="flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0">
+      <label>Franquicia<br><select id="mvh-fr"><option value="">Todas</option>${frs.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} · ${esc(n || "")}</option>`).join("")}</select></label>
+      <label>Tipo<br><select id="mvh-tipo"><option value="">Todo</option><option>Pago de cobro / factura</option><option>Traspaso a otra obra</option></select></label>
+      <label>Buscar cliente, obra, centro de costo o factura<br><input id="mvh-q" style="width:300px" placeholder="ej. Pérez · 4-02-001 · 227"></label>
+      <button class="btn sec" id="mvh-xlsx">Descargar Excel (lo filtrado)</button></div>
+    <p class="nota-g">Sólo movimientos <b>no bancarios (N/A)</b>: dinero que salió del saldo de una obra para pagar cobros/facturas del franquiciado o para pasar a otra obra. Para descontar del centro de costo contable.</p>
+    <div id="mvh-tabla"></div>`;
+  ["mvh-fr", "mvh-tipo"].forEach(id => $(id).onchange = mvhDibujar); $("mvh-q").oninput = mvhDibujar; $("mvh-xlsx").onclick = mvhXlsx;
+  mvhDibujar();
+}
+const MVH = { filas: [], rango: [null, null] };
+const mvhFiltrar = () => { const fr = $("mvh-fr").value, tp = $("mvh-tipo").value, q = contQ($("mvh-q").value.trim());
+  return MVH.filas.filter(x => (!fr || x.franquicia === fr) && (!tp || x.clase === tp)
+    && (!q || contQ([x.cliente, x.obra, x.centro_costo, x.destino, x.facturas, x.codigo, x.id_pago, x.motivo].join(" ")).includes(q))); };
+function mvhDibujar(){
+  const L = mvhFiltrar();
+  $("mvh-tabla").innerHTML = `<p><b>${L.length}</b> movimiento(s) · total <b>${$$(sumar(L, x => x.monto))}</b></p>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Código</th><th>Tipo</th><th>Sale de (centro de costo · obra · cliente)</th><th>Va a</th><th>Detalle</th><th class="n">Monto</th></tr></thead><tbody>
+    ${L.map(x => `<tr><td>${fecha(x.fecha)}</td><td><b>${esc(x.codigo || "")}</b><br><small>${esc(x.id_pago)}</small></td><td><small>${esc(x.clase)}</small></td>
+      <td><b>${esc(x.centro_costo || "")}</b><br><small>${esc(x.obra)}${x.cliente ? "<br>" + esc(x.cliente) : ""}</small></td>
+      <td><small>${esc(x.destino)}</small></td><td><small>${esc(x.motivo || "")}${x.estado_descuento ? " · " + esc(x.estado_descuento) : ""}</small></td>
+      <td class="n"><b>${$$(x.monto)}</b></td></tr>`).join("") || `<tr><td colspan="7" class="cp-vacio">Sin movimientos con ese filtro.</td></tr>`}</tbody></table></div>`;
+}
+function mvhXlsx(){
+  const L = mvhFiltrar(); if (!L.length) return toast("No hay movimientos con ese filtro.");
+  const wb = XLSX.utils.book_new(), [d, h] = MVH.rango;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Código", "Tipo", "Centro de costo (sale)", "Obra (sale)", "Cliente", "Id franquicia", "Franquiciado",
+      "Va a (centro de costo / cobro)", "Destino / qué pagó", "Detalle", "Monto", "Id pago"],
+    ...L.map(x => [fecha(x.fecha), x.codigo || "", x.clase, x.centro_costo || "", x.obra, x.cliente || "", x.franquicia, x.franquiciado || "", x.cc_destino, x.destino, x.motivo || "", +x.monto, x.id_pago])]), "Movimientos N/A");
+  const cc = new Map(); L.forEach(x => { const a = cc.get(x.centro_costo || x.obra) || { cc: x.centro_costo || x.obra, obra: x.obra, cli: x.cliente || "", fr: x.franquicia, pag: 0, tra: 0 };
+    x.clase === "Traspaso a otra obra" ? a.tra += +x.monto : a.pag += +x.monto; cc.set(a.cc, a); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Centro de costo", "Obra", "Cliente", "Id franquicia", "Pagó cobros/facturas", "Traspasó a otras obras", "Total que sale"],
+    ...[...cc.values()].sort((a, b) => String(a.cc).localeCompare(String(b.cc))).map(a => [a.cc, a.obra, a.cli, a.fr, a.pag, a.tra, a.pag + a.tra])]), "Por centro de costo");
+  XLSX.writeFile(wb, `Movimientos N-A de obras ${d ? fecha(d) : "histórico"}${h ? " a " + fecha(h) : ""}.xlsx`);
 }
 function mvXlsx(){
   const wb = XLSX.utils.book_new();
@@ -15315,8 +15347,10 @@ async function cargarConcResumen(forzar){
 function dibujarConcResumen(){
   const D = CRES.d; if (!D || PORC.mod !== "RESUMEN") return;
   const al = CRES.al || hoyISO(), hasta = L => L.filter(x => !x.f || x.f <= al);
-  const ob = hasta(D.ob), fr = hasta(D.fr), si = hasta(D.si);
-  const bancos = [...new Set([...ob, ...fr, ...si].map(x => x.b))].sort((a, b) => a === "Banco no indicado" ? 1 : b === "Banco no indicado" ? -1 : a.localeCompare(b));
+  // v133b: estructura FIJA (siempre las mismas filas y en el mismo orden) para pegar en la cuadratura
+  const fijo = L => L.map(x => ({ ...x, b: cresBanco(x.b) }));
+  const ob = fijo(hasta(D.ob)), fr = fijo(hasta(D.fr)), si = fijo(hasta(D.si));
+  const bancos = CRES_BANCOS;
   const porB = (L, b) => sumar(L.filter(x => x.b === b), x => x.m);
   const tOb = sumar(ob, x => x.m), tFr = sumar(fr, x => x.m), tSi = sumar(si, x => x.m), tCN = tOb + tFr + tSi;
   const saldo = b => { const v = cresLeer(cresSaldoKey(b)); return v === "" ? null : Number(v); };
@@ -15334,7 +15368,7 @@ function dibujarConcResumen(){
     <div class="cres-grid">
       ${tablaBanco("Clientes Obras", ob, tOb)}
       ${tablaBanco("Franquicias", fr, tFr)}
-      ${si.length ? tablaBanco("Sin identificar", si, tSi) : ""}
+      ${tablaBanco("Sin identificar", si, tSi)}
     </div>
     <div class="cres-caja"><h3 class="cz-h">Banco</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Banco</th><th class="n">Según CN</th><th class="n">Saldo según cartola</th><th class="n">Diferencia (cartola − CN)</th></tr></thead><tbody>
       ${bancos.map(b => { const cn = porB(ob, b) + porB(fr, b) + porB(si, b), sv = saldo(b);
@@ -15363,15 +15397,29 @@ async function porcDescargarDatos(bt){
     toast(`✓ Descargado: ${(o.data || []).length} pagos de obras y ${(f.data || []).length} de franquiciados.`);
   } finally { bt.disabled = false; bt.textContent = tx; }
 }
-// copiar el Resumen completo para pegarlo en Excel (columnas separadas, montos como número)
+// copiar el Resumen para pegarlo en Excel: v133b · FORMATO FIJO (31 filas × 4 columnas, siempre en las mismas celdas;
+// cambian sólo los números). Bancos fijos: SANTANDER, SECURITY, Otros / no indicado. Sin saldo de cartola = celda vacía.
+const CRES_BANCOS = ["SANTANDER", "SECURITY", "Otros / no indicado"];
+const cresBanco = b => { const t = String(b || "").toUpperCase(); return t.includes("SANTANDER") ? "SANTANDER" : t.includes("SECURITY") ? "SECURITY" : "Otros / no indicado"; };
 async function cresCopiar(){
-  const num = v => { const t = String(v).replace(/\s+/g, " ").trim(); return /^[-−]?\s*\$\s*[-−]?[\d.]+(,\d+)?$/.test(t) ? (/[-−]/.test(t) ? "-" : "") + t.replace(/[^\d,]/g, "") : t; };
-  const out = [`Conciliación · Resumen al ${fecha(CRES.al || hoyISO())}`, ""];
-  document.querySelectorAll("#porc-cuerpo .cres-caja").forEach(c => {
-    const tb = c.querySelector("table"); if (!tb) return;
-    tb.querySelectorAll("tr").forEach(tr => out.push([...tr.children].map(td => { const i = td.querySelector("input"); return i ? i.value : num(td.textContent); }).join("\t")));
-    out.push("");
-  });
+  const D = CRES.d; if (!D) return toast("Espera a que cargue el resumen.");
+  const al = CRES.al || hoyISO(), hasta = L => L.filter(x => !x.f || x.f <= al).map(x => ({ ...x, b: cresBanco(x.b) }));
+  const ob = hasta(D.ob), fr = hasta(D.fr), si = hasta(D.si), B = CRES_BANCOS;
+  const r0 = v => String(Math.round(Number(v) || 0)), porB = (L, b) => sumar(L.filter(x => x.b === b), x => x.m);
+  const tOb = sumar(ob, x => x.m), tFr = sumar(fr, x => x.m), tSi = sumar(si, x => x.m), tCN = tOb + tFr + tSi;
+  const saldo = b => { const v = cresLeer(cresSaldoKey(b)); return v === "" ? null : Number(v); };
+  const sv = B.map(saldo), tCart = sv.some(v => v != null) ? sumar(sv.filter(v => v != null), v => v) : null;
+  const fila = (...c) => [...c, "", "", "", ""].slice(0, 4).join("\t");
+  const bloque = (tit, L, tot) => [fila(tit, "Monto en pesos"), ...B.map(b => fila("Saldo " + b, r0(porB(L, b)))), fila("Total", r0(tot)), fila()];
+  const out = [
+    fila("Conciliación · Resumen al", fecha(al)), fila(),
+    fila("Origen", "Abonado según CN", "Diferencia vs cartola"),
+    fila("Franquiciados", r0(tFr)), fila("Clientes Obras", r0(tOb)), fila("Sin identificar", r0(tSi)),
+    fila("Total", r0(tCN), tCart == null ? "" : r0(tCart - tCN)), fila(),
+    ...bloque("Clientes Obras", ob, tOb), ...bloque("Franquicias", fr, tFr), ...bloque("Sin identificar", si, tSi),
+    fila("Banco", "Según CN", "Saldo según cartola", "Diferencia (cartola − CN)"),
+    ...B.map((b, i) => { const cn = porB(ob, b) + porB(fr, b) + porB(si, b); return fila("Saldo " + b, r0(cn), sv[i] == null ? "" : r0(sv[i]), sv[i] == null ? "" : r0(sv[i] - cn)); }),
+    fila("Total", r0(tCN), tCart == null ? "" : r0(tCart), tCart == null ? "" : r0(tCart - tCN))];
   try { await navigator.clipboard.writeText(out.join("\n")); toast("✓ Resumen copiado: pégalo en una celda de Excel."); } catch (_) { toast("No pude copiar."); }
 }
 /* ---------- pestañas ---------- */
