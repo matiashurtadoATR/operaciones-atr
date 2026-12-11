@@ -7711,7 +7711,8 @@ async function contCargarMovs(){
                                                    : L.franq.map(x => `<option value="${esc(x.id)}">${esc(x.n || "")}</option>`).join("")}</datalist>
       <label>Desde<br><input type="date" id="mv-desde" value="${MV.desde}"></label><label>Hasta<br><input type="date" id="mv-hasta" value="${MV.hasta}"></label>
       <label style="padding-bottom:6px"><input type="checkbox" id="mv-cart" ${MV.cart ? "checked" : ""}> Sólo cartola (sin N/A)</label>
-      <button class="btn" id="mv-ver">Consultar</button></div><div id="mv-res"><p class="nota-g">${MV.tipo === "registrar" ? "Presiona Consultar para ver lo nuevo por registrar." : "Elige el franquiciado u obra y presiona Consultar."}</p></div>`;
+      <button class="btn" id="mv-ver">Consultar</button>
+      <button class="btn sec" id="mv-hist" title="Todo lo pagado con saldo de obras (descuentos DES y obligaciones) y los traspasos TRA, por centro de costo. Usa Desde/Hasta si los pones.">Histórico pagado con saldo de obras (Excel)</button></div><div id="mv-res"><p class="nota-g">${MV.tipo === "registrar" ? "Presiona Consultar para ver lo nuevo por registrar." : "Elige el franquiciado u obra y presiona Consultar."}</p></div>`;
   $("mv-tipo").value = MV.tipo;
   if (MV.datos) mvDibujar();
 }
@@ -7748,6 +7749,26 @@ function mvDibujar(){
         <td>${x.registrado_en ? `<small>✓ ${fecha(String(x.registrado_en).slice(0, 10))} ${esc(String(x.registrado_por || "").split("@")[0])}${x.nota_contabilidad ? "<br>" + esc(x.nota_contabilidad) : ""}</small>` : `<small style="color:#a1281f">Por registrar</small>`}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="nota-g">Sin movimientos para este filtro.</p>`}`;
 }
+async function mvHistoricoObras(){       // v133: para descontar del centro de costo contable
+  const desde = $("mv-desde").value || null, hasta = $("mv-hasta").value || null;
+  toast("Preparando el histórico…");
+  const { data, error } = await db.rpc("contab_pagado_con_obras", { p: { desde, hasta } });
+  if (error) return toast("⚠ " + (/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 133_historico_pagado_con_obras.sql en Supabase." : errorAmigable(error.message)), 9000);
+  const L = data || []; if (!L.length) return toast("No hay movimientos pagados con saldo de obras en ese rango.");
+  const pag = L.filter(x => !/^Traspaso/.test(x.tipo)), tra = L.filter(x => /^Traspaso/.test(x.tipo));
+  const cab = ["Fecha", "Centro de costo", "Obra", "Cliente", "Id franquicia", "Franquiciado", "Id pago (obra)", "Código", "Monto", "Qué pagó / detalle", "Factura(s)", "Estado descuento", "Observaciones"];
+  const fila = x => [fecha(x.fecha), x.centro_costo || "", x.obra, x.cliente || "", x.franquicia, x.franquiciado || "", x.id_pago, x.codigo || "", +x.monto,
+                     x.pago_de || x.tipo, x.facturas || "", x.estado_descuento || "", x.observaciones || ""];
+  const cc = new Map(); L.forEach(x => { const k = x.centro_costo || x.obra; const a = cc.get(k) || { cc: k, obra: x.obra, cli: x.cliente || "", fr: x.franquicia, pag: 0, sale: 0, entra: 0 };
+    if (!/^Traspaso/.test(x.tipo)) a.pag += +x.monto; else if (+x.monto < 0) a.sale += +x.monto; else a.entra += +x.monto; cc.set(k, a); });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...pag.map(fila)]), "Pagado con saldo de obras");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tipo", ...cab], ...tra.map(x => [x.tipo, ...fila(x)])]), "Traspasos entre obras");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Centro de costo", "Obra", "Cliente", "Id franquicia", "Pagado de cobros/facturas", "Traspasos que salen", "Traspasos que entran", "Neto a descontar"],
+    ...[...cc.values()].sort((a, b) => String(a.cc).localeCompare(String(b.cc))).map(a => [a.cc, a.obra, a.cli, a.fr, a.pag, a.sale, a.entra, a.pag + a.sale + a.entra])]), "Por centro de costo");
+  XLSX.writeFile(wb, `Pagado con saldo de obras ${desde ? fecha(desde) : "histórico"}${hasta ? " a " + fecha(hasta) : ""}.xlsx`);
+  toast(`✓ ${pag.length} pago(s) con saldo de obras y ${tra.length} movimiento(s) de traspaso.`);
+}
 function mvXlsx(){
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id pago", "Centro de costo", "Id franquicia", "Franquiciado", "Obra", "Cliente", "Fecha registro", "Fecha pago", "Fecha conciliación", "Banco", "Medio", "Referencia", "Tipo", "Monto",
@@ -7765,6 +7786,7 @@ $("vista-cont").addEventListener("click", async e => { if (CONT.mod !== "movs") 
   const t = e.target;
   if (t.id === "cont-act" || t.id === "mv-ver") return mvConsultar();
   if (t.id === "cont-xlsx" || t.id === "mv-xlsx") return MV.datos ? mvXlsx() : toast("Primero consulta.");
+  if (t.id === "mv-hist") return mvHistoricoObras();
   if (t.id === "mv-reg" || t.id === "mv-quitar") {
     if (!MV.sel.size) return toast("Marca los movimientos.");
     const quitar = t.id === "mv-quitar", nota = quitar ? null : prompt(`Marcar ${MV.sel.size} movimiento(s) como registrados en Contabilidad.\nNota (opcional):`, "");
@@ -11292,7 +11314,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 132;
+const VERSION_PAGINA = 133;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
