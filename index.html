@@ -11383,7 +11383,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 141;
+const VERSION_PAGINA = 143;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11508,6 +11508,9 @@ async function cargarCobros(forzar){
     const MM = new Map((mm.error ? [] : mm.data || []).map(x => [x.id, x]));
     COB.filas.forEach(r => { const x = MM.get(r.id); r.mensual = !!x; r.mes_cobrado = x ? x.mes : null; r.mes_hasta = x ? x.mes_hasta : null; r.mes_fuente = x ? x.fuente : null; });
     COB.alertas = al.error ? [] : (al.data || []); COB.dupl = du.error ? [] : (du.data || []);
+    const ap = await todo(() => db.from("v_cobro_aplazado").select("franquicia"));          // v143: empresas de ATR, deuda aplazada
+    const AP = new Set((ap.error ? [] : ap.data || []).map(x => x.franquicia));
+    COB.filas.forEach(r => { r.aplazado = AP.has(r.franquicia) && r.estado_cobro !== "Pagado"; });
   }
   dibujarCobros(); cobUfLinea(); cobDesPend(); cobAlertas();
 }
@@ -11517,7 +11520,7 @@ const cobVisibles = () => COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && co
   && (!COB.q || ["id_pago", "franquicia", "franquiciado", "concepto", "folio", "observaciones"].some(k => String(r[k] ?? "").toLowerCase().includes(COB.q))));
 function dibujarCobros(){
   const ed = puedeEditar(), base = COB.filas.filter(r => cobOkFr(r) && cobOkTipo(r) && cobOkVenc(r) && cobOkMes(r));
-  const pc = base.filter(r => r.estado_cobro !== "Pagado"), venc = pc.filter(r => r.dias_vencido > 0 && r.estado_cobro !== "Informado"), inf = base.filter(r => r.estado_cobro === "Informado");
+  const pc = base.filter(r => r.estado_cobro !== "Pagado"), venc = pc.filter(r => r.dias_vencido > 0 && r.estado_cobro !== "Informado" && !r.aplazado), inf = base.filter(r => r.estado_cobro === "Informado");
   const sinFac = base.filter(r => r.estado_cobro === "Pagado" && !r.folio && r.regla_factura === "Al cobrar");
   const mes = hoyISO().slice(0, 7), cobMes = base.filter(r => r.estado_cobro === "Pagado" && String(r.fecha_conciliacion || "").slice(0, 7) === mes);
   $("cob-kpis").innerHTML = `
@@ -11556,7 +11559,7 @@ function dibujarCobros(){
       <td class="ob"><b>${esc(r.franquiciado)}</b><span>${esc(r.franquicia)}</span></td>
       <td>${esc(r.concepto)}${cobMesBadge(r)}<br><small style="color:var(--gris)">Factura: ${esc(r.regla_factura)}</small></td>
       <td class="n">${$$(cobNeto(r))}</td><td class="n"><b>${$$(r.monto)}</b>${r.monto_uf != null ? `<br><small title="${r.estado_cobro === "Pagado" ? "Calculado con la UF del día del pago" : "Se actualiza cada día con la UF del día hasta que se pague"}">${nf.format(Number(r.monto_uf))} UF${r.estado_cobro === "Pagado" ? "" : " · UF del día"}</small>` : ""}</td>
-      <td>${fecha(r.vencimiento) || "—"}${r.dias_vencido > 0 ? `<br><small class="rojo">vencido hace ${r.dias_vencido} días</small>` : ""}</td>
+      <td>${fecha(r.vencimiento) || "—"}${r.aplazado ? `<br><span class="pill sin" title="Empresa de ATR: deuda aplazada (no cuenta como vencida ni va al ultimátum)">Aplazado</span>` : r.dias_vencido > 0 ? `<br><small class="rojo">vencido hace ${r.dias_vencido} días</small>` : ""}</td>
       <td>${r.folio ? `N° ${fpdfTxt(r.folio)}${r.fecha_factura ? `<br><small>${fecha(r.fecha_factura)}</small>` : ""}` : r.regla_factura === "Sin factura" ? "<small>No aplica</small>" : r.facturacion_estado ? `<small>${esc(r.facturacion_estado)}</small>` : "—"}</td>
       <td>${r.estado_cobro === "Pagado" ? '<span class="pill ok">Pagado</span>' : r.estado_cobro === "Informado" ? '<span class="pill transf">Informado · falta cartola</span>' : '<span class="pill parcial">Por cobrar</span>'}</td>
       <td>${r.estado_cobro === "Pagado" ? `${r.no_bancario ? (r.por_transferir ? "Por conciliar" : "N/A") : fecha(r.fecha_conciliacion)}<br><small>${esc(r.medio || "")} ${esc(r.banco || "")}</small>`
@@ -11743,7 +11746,7 @@ $("vista-cob").addEventListener("click", e => {
   if (t.dataset.cobEdit) return modalEditarCobro(COB.filas.find(r => r.id === +t.dataset.cobEdit));
   if (t.id === "cob-factura") return modalFacturaCobro();
   if (t.id === "cob-solfact") return modalSolicitarFacturaCobros();
-  if (t.id === "cob-ultimatum") { const ids = COB.filas.filter(r => COB.sel.has(r.id) && r.estado_cobro !== "Pagado").map(r => r.id);
+  if (t.id === "cob-ultimatum") { const ids = COB.filas.filter(r => COB.sel.has(r.id) && r.estado_cobro !== "Pagado" && !r.aplazado).map(r => r.id);
     if (ids.length) return abrirPanel({ tarea: "ultimatum", cobros: ids.join(","), prueba: 1 }); }
 });
 $("vista-cob").addEventListener("change", e => {
