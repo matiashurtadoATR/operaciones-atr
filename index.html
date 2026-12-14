@@ -1701,6 +1701,11 @@
       <button data-rep="cont" data-mod="movs" data-area="contabilidad" data-solo-supabase="1">Movimientos de obras / franquiciados<small>Por franquiciado u obra · traspasos · saldo · registrar<span class="n-ctrl" id="cont-n-movs"></span></small></button>
       <h5 data-area="contabilidad">Fondos</h5>
       <button data-rep="cont" data-mod="fondos" data-area="contabilidad" data-solo-supabase="1">Fondos<small>Por usar · usados<span class="n-ctrl" id="cont-n-fondos"></span></small></button>
+      <h5 data-area="cont_movimientos">Ingreso de datos (consulta)</h5>
+      <button data-rep="ing" data-mod="cmov_pagos_obra" data-area="cont_movimientos" data-solo-supabase="1">Pagos obras<small>Movimientos de obras · sólo lectura</small></button>
+      <button data-rep="ing" data-mod="cmov_obras" data-area="cont_movimientos" data-solo-supabase="1">Obras<small>Hoja Negocios · sólo lectura</small></button>
+      <button data-rep="ing" data-mod="cmov_pagos_franquicia" data-area="cont_movimientos" data-solo-supabase="1">Pagos franquiciados<small>Movimientos de franquicias · sólo lectura</small></button>
+      <button data-rep="ing" data-mod="cmov_franquicias" data-area="cont_movimientos" data-solo-supabase="1">Franquicias<small>Hoja Franquicias · sólo lectura</small></button>
       <h5 data-area="contabilidad">Centros de costo</h5>
       <button data-rep="cc" data-mod="cobras" data-area="contabilidad" data-solo-supabase="1">Centros de costo · Obras<small>Id franquicia, Id OPP, CC y cliente</small></button>
       <button data-rep="cc" data-mod="cfranq" data-area="contabilidad" data-solo-supabase="1">Centros de costo · Franquiciados<small>Cada ítem de cobro (PT, arriendo, canon…)</small></button>
@@ -2724,13 +2729,14 @@ async function entrarApp(){
     $("menu-admin").classList.toggle("oculto", SESION.rol !== "admin");
     document.querySelectorAll(".menu .req-ses").forEach(x => x.classList.remove("oculto"));
     document.querySelectorAll(".menu .solo-admin").forEach(x => x.classList.toggle("oculto", SESION.rol !== "admin"));
-    $("usuario").textContent += " · " + SESION.rol + (SESION.areas ? " (" + SESION.areas.map(a => a === "facturacion" ? "facturación" : a === "contabilidad" ? "Contabilidad" : a).join(", ") + ")" : "");
+    $("usuario").textContent += " · " + SESION.rol + (SESION.areas ? " (" + SESION.areas.map(a => a === "facturacion" ? "facturación" : a === "contabilidad" ? "Contabilidad" : a === "cont_movimientos" ? "Contabilidad · consulta" : a).join(", ") + ")" : "");
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
+      else if (puedeArea("cont_movimientos")) { revisarVersion(); irA("ing", "cmov_pagos_obra"); }
       if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
       return; }
     if (puedeArea("contabilidad")) contContadores();
@@ -4181,6 +4187,10 @@ const MODULOS = {
     ],
   },
 };
+// v148 · Contabilidad › Ingreso de datos (consulta): las mismas 4 hojas, sólo lectura, desde vistas v_cmov_* (área cont_movimientos)
+[["cmov_pagos_obra", "pagos_obra", "v_cmov_pagos_obra"], ["cmov_obras", "obras", "v_cmov_obras"],
+ ["cmov_pagos_franquicia", "pagos_franquicia", "v_cmov_pagos_franquicia"], ["cmov_franquicias", "franquicias", "v_cmov_franquicias"]]
+  .forEach(([k, base, vista]) => { MODULOS[k] = { ...MODULOS[base], vista, soloLectura: 1, guardar: null, eliminar: null, recargaListas: 0 }; });
 
 /* ---------------- sesión, listas y modo ---------------- */
 async function cargarSesion(){
@@ -4189,7 +4199,8 @@ async function cargarSesion(){
   Object.assign(SESION, { ok: true, rol: data.rol, fuente: data.fuente_datos, email: data.email, areas: data.areas || null, aprueba: !!data.aprueba, suple: !!data.suple, aprueba_arriendo: !!data.aprueba_arriendo, retira_pagos: !!data.retira_pagos });
 }
 async function cargarListas(){
-  const { data, error } = await todo(() => db.from("v_ing_listas").select("lista,valor,etiqueta").order("lista").order("valor"));
+  const vl = SESION.areas && !SESION.areas.includes("operaciones") && SESION.areas.includes("cont_movimientos") ? "v_cmov_listas" : "v_ing_listas";
+  const { data, error } = await todo(() => db.from(vl).select("lista,valor,etiqueta").order("lista").order("valor"));
   if (error) return;
   Object.keys(LISTAS).forEach(k => delete LISTAS[k]);
   (data || []).forEach(r => (LISTAS[r.lista] = LISTAS[r.lista] || []).push({ valor: r.valor, etiqueta: r.etiqueta }));
@@ -4208,7 +4219,7 @@ async function cargarListas(){
 const G = { mod: null, cfg: null, filas: [], cambios: new Map(), nuevas: [], errores: new Map(), sel: null,
             editando: null, orden: null, desc: false, seq: 0, limite: 400 };
 const puedeArea = a => !SESION.areas || SESION.areas.includes(a);
-const puedeEditar = () => !enExcel() && ["editor", "admin"].includes(SESION.rol);
+const puedeEditar = () => !enExcel() && ["editor", "admin"].includes(SESION.rol) && !(G.mod && G.cfg && G.cfg.soloLectura);
 const pendientes = () => G.cambios.size + G.nuevas.filter(n => Object.keys(n.datos).length).length;
 
 async function abrirModulo(mod){
@@ -4226,6 +4237,7 @@ async function abrirModulo(mod){
   ["ing-nueva", "ing-guardar", "ing-descartar"].forEach(id => $(id).classList.toggle("oculto", ro));
   $("ing-hab").classList.toggle("oculto", ro || mod !== "obras");
   $("ing-modo").innerHTML = enExcel() ? `<div class="aviso-modo lect"><b>Modo EXCEL</b>: estás viendo las filas del Excel (sólo lectura). Para ingresar o modificar, cambia a SUPABASE.</div>`
+    : G.cfg.soloLectura ? `<div class="aviso-modo lect"><b>Consulta</b> (sólo lectura): mismos datos que Ingreso de datos › ${esc(G.cfg.titulo)}. Usa el buscador, los filtros y Formulario / Planilla.</div>`
     : ro ? `<div class="aviso-modo lect">Tu usuario es de <b>sólo lectura</b>. Para ingresar datos pide el rol "editor".</div>`
     : SESION.fuente === "excel" ? `<div class="aviso-modo">
       <b>Modo transición:</b> los Excel siguen siendo la fuente oficial y se cargan cada día. Lo que ingreses aquí queda guardado con un Id provisorio (T…) y la carga no lo borra,
@@ -11383,7 +11395,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 143;
+const VERSION_PAGINA = 148;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -12293,7 +12305,9 @@ $("aqc-xlsx").onclick = () => {
    v87 · PAGAR COBROS CON FONDOS DE OTRAS OBRAS (87_descuento_obras.sql)
    Lo usan Cobros a franquiciados (barra de selección) y Cobranza › Vista del franquiciado (Pagar › Descontar de fondos de otras obras).
    ===================================================================== */
-const DES = { ord: o => (["Cerrada", "Finalizada"].includes(o.estado) ? 0 : 1) };
+const DES = { ord: o => (["Cerrada", "Finalizada"].includes(o.estado) ? 0 : 1),
+  libre: o => o.libre == null ? Number(o.disponible) : Math.min(Number(o.libre), Number(o.disponible)),   // v147: sin tocar lo comprometido en OC
+  conOC: o => Number(o.reserva_oc || 0) > 0 };
 function desObrasDesdePortal(info, listo){ return abrirDescuentoObras(info, listo); }
 async function abrirDescuentoObras(info, alListo){
   if (!puedeEditar()) return toast("Tu usuario no puede registrar pagos.");
@@ -12301,24 +12315,32 @@ async function abrirDescuentoObras(info, alListo){
   if (!cobros.length) return toast("No hay cobros pendientes elegidos.");
   const { data, error } = await db.rpc("descuento_obras_disponible", { p_franquicia: info.franquicia });
   if (error) return toast("⚠ " + esc(/does not exist|schema cache|Could not find/i.test(error.message) ? "Falta ejecutar 87_descuento_obras.sql en Supabase." : errorAmigable(error.message)), 9000);
-  const obras = (data || []).slice().sort((a, b) => DES.ord(a) - DES.ord(b) || Number(b.disponible) - Number(a.disponible));
+  // v147: orden = 1° Cerradas, 2° Finalizadas, 3° obras con libre y sin OC pendientes, 4° con libre y OC pendientes, 5° el resto
+  const rango = o => o.estado === "Cerrada" ? 0 : o.estado === "Finalizada" ? 1 : DES.libre(o) > 0 ? (DES.conOC(o) ? 3 : 2) : 4;
+  const obras = (data || []).slice().sort((a, b) => rango(a) - rango(b) || DES.conOC(a) - DES.conOC(b)
+    || DES.libre(b) - DES.libre(a) || Number(b.disponible) - Number(a.disponible));
+  const libreTot = obras.reduce((a, o) => a + Math.max(DES.libre(o), 0), 0);
   const pend = Math.round(cobros.reduce((a, c) => a + Number(c.monto), 0));
   const dispTot = obras.reduce((a, o) => a + Number(o.disponible), 0);
   const fila = (o, i) => `<tr class="${Number(o.disponible) > 0 ? "" : "sin"}"><td><b>${esc(o.obra)}</b><br><small>${esc(o.cliente || "")} · ${esc(o.centro_costo || "")}</small></td>
       <td>${esc(o.estado || "")}</td><td class="n">${$$(o.saldo)}</td>
+      <td class="n" title="${esc(o.oc_detalle || "Sin OC pendientes")}">${Number(o.oc_pendiente || 0) ? `<span style="color:#a1281f">${$$(o.oc_pendiente)}</span>` : "—"}</td>
       <td class="n" title="Saldo − programado − facturas por pagar − reservas − transferencia sugerida al franquiciado">${$$(o.disponible)}</td>
+      <td class="n" title="Disponible sin tocar lo que falta pagar de sus OC"><b>${$$(DES.libre(o))}</b>${DES.conOC(o) ? ` <span title="Tiene OC pendientes: lo que pase de ${esc($$(DES.libre(o)))} sale de plata comprometida">⚠</span>` : ""}</td>
       <td class="n">${Number(o.disponible) > 0 ? `<input class="des-m" data-i="${i}" inputmode="numeric" placeholder="0">` : "<small>sin disponible</small>"}</td></tr>`;
   const clave = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
   const p = modal(`<h3>Pagar con fondos de otras obras · ${esc(info.franquicia)}${info.franquiciado ? " · " + esc(info.franquiciado) : ""}</h3>
     <p class="nota-sol"><b>${cobros.length} cobro(s) por ${$$(pend)}</b>: ${cobros.map(c => `${esc(c.id_pago || "")} ${esc(c.concepto || "")}${c.mes ? " <b>" + cobMesTxt(c.mes) + "</b>" : ""}${c.folio ? " F° " + esc(c.folio) : ""} ${$$(c.monto)}`).join(" · ")}</p>
-    <p class="nota-g" style="margin:4px 0">Disponible = lo que la obra puede entregar sin afectar su flujo: saldo menos pagos programados, facturas de proveedor por pagar, reservas y la transferencia ya sugerida al franquiciado. Se proponen primero las obras cerradas o finalizadas.</p>
-    ${obras.length ? `<div style="max-height:46vh;overflow:auto"><table class="des-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Saldo</th><th class="n">Disponible</th><th class="n">Descontar</th></tr></thead>
+    <p class="nota-g" style="margin:4px 0">Disponible = lo que la obra puede entregar sin afectar su flujo: saldo menos pagos programados, facturas de proveedor por pagar, reservas y la transferencia ya sugerida al franquiciado.
+      <b>Libre</b> = disponible sin tocar lo que falta pagar de sus <b>órdenes de compra</b> (OC por pagar). Orden: obras <b>cerradas</b>, luego <b>finalizadas</b>, luego las que tienen libre <b>sin OC pendientes</b> y al final el resto; lo que se tome sobre el libre queda advertido.</p>
+    ${obras.length ? `<div style="max-height:46vh;overflow:auto"><table class="des-t"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Saldo</th><th class="n">OC por pagar</th><th class="n">Disponible</th><th class="n">Libre</th><th class="n">Descontar</th></tr></thead>
       <tbody>${obras.map(fila).join("")}</tbody></table></div>` : `<div class="cf-aviso">La franquicia no tiene obras.</div>`}
-    <div class="des-tot"><span>Pendiente: <b>${$$(pend)}</b></span><span>Disponible total: <b>${$$(dispTot)}</b></span><span id="des-suma">A descontar: <b>$ 0</b></span>
+    <div class="des-tot"><span>Pendiente: <b>${$$(pend)}</b></span><span>Disponible total: <b>${$$(dispTot)}</b></span><span>Libre total: <b>${$$(libreTot)}</b></span><span id="des-suma">A descontar: <b>$ 0</b></span>
       <button class="btn sec" type="button" id="des-sugerir" ${dispTot > 0 ? "" : "disabled"}>Sugerir reparto</button></div>
+    <div id="des-oc"></div>
     <div class="m-grid"><label class="m-campo">Fecha del descuento<input type="date" id="des-fecha" value="${hoyISO()}" max="${hoyISO()}"></label>
       <label class="m-campo">Nota (opcional, queda en el registro)<input id="des-nota" maxlength="300" placeholder="Ej.: acordado con el gerente"></label></div>
-    <p class="nota-g">Se registra como <b>Obligaciones franquiciado (egreso)</b> N/A en cada obra y los cobros quedan <b>pagados</b> (si no alcanza, el último queda con el saldo por cobrar). Después avisa al franquiciado desde <b>Cobranza › Descuentos de obras</b> (Panel) y, si no objeta, <b>confirma</b> el descuento: hasta entonces no es definitivo.</p>
+    <p class="nota-g">Se registra como <b>Obligaciones franquiciado - mov. interno (egreso)</b> N/A en cada obra y los cobros quedan <b>pagados</b> (si no alcanza, el último queda con el saldo por cobrar). Después avisa al franquiciado desde <b>Cobranza › Descuentos de obras</b> (Panel) y, si no objeta, <b>confirma</b> el descuento: hasta entonces no es definitivo.</p>
     <div class="error" id="des-error"></div>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Registrar descuento", fn: async fondo => {
       const err = fondo.querySelector("#des-error"); err.textContent = "";
@@ -12330,7 +12352,11 @@ async function abrirDescuentoObras(info, alListo){
       if (tot > pend) { err.textContent = `El total (${$$(tot)}) supera lo pendiente (${$$(pend)}).`; return false; }
       const fdes = fondo.querySelector("#des-fecha").value;
       if (!fdes) { err.textContent = "Indica la fecha."; return false; }
-      if (!confirm(`¿Descontar ${$$(tot)} de ${items.length} obra(s) para pagar ${cobros.length} cobro(s)${tot < pend ? ` (queda ${$$(pend - tot)} por cobrar)` : ""}?`)) return false;
+      const sobre = items.map(x => ({ o: x.o, m: Math.max(x.m - DES.libre(x.o), 0) })).filter(x => x.m > 0);
+      const avisoOC = sobre.length ? `\n\n⚠ ATENCIÓN: ${$$(sobre.reduce((a, x) => a + x.m, 0))} salen de plata comprometida en OC por pagar:\n` +
+        sobre.map(x => `• ${x.o.obra}: ${$$(x.m)} sobre su libre (OC por pagar ${$$(x.o.oc_pendiente)})`).join("\n") +
+        `\nEsas obras podrían no alcanzar a pagar esas facturas después.` : "";
+      if (!confirm(`¿Descontar ${$$(tot)} de ${items.length} obra(s) para pagar ${cobros.length} cobro(s)${tot < pend ? ` (queda ${$$(pend - tot)} por cobrar)` : ""}?${avisoOC}`)) return false;
       const r = await db.rpc("descuento_obras_aplicar", { p: { franquicia: info.franquicia, cobros: cobros.map(c => c.id), fecha: fdes, nota: fondo.querySelector("#des-nota").value.trim() || null,
         obras: items.map(x => ({ obra: x.o.obra, monto: x.m })), clave } });
       if (r.error) { err.textContent = errorAmigable(r.error.message); return false; }
@@ -12343,12 +12369,20 @@ async function abrirDescuentoObras(info, alListo){
   fondo.querySelector(".modal").classList.add("des-obras");
   const suma = () => { const tot = [...fondo.querySelectorAll(".des-m")].reduce((a, x) => a + (Number(String(x.value).replace(/[^\d]/g, "")) || 0), 0);
     const mal = tot > pend || [...fondo.querySelectorAll(".des-m")].some(x => (Number(String(x.value).replace(/[^\d]/g, "")) || 0) > Number(obras[+x.dataset.i].disponible) + 1);
-    fondo.querySelector("#des-suma").innerHTML = `A descontar: <b class="${mal ? "mal" : tot === pend ? "ok" : ""}">${$$(tot)}</b>${tot && tot < pend ? ` · queda ${$$(pend - tot)} por cobrar` : tot > pend ? " · supera lo pendiente" : ""}`; };
+    fondo.querySelector("#des-suma").innerHTML = `A descontar: <b class="${mal ? "mal" : tot === pend ? "ok" : ""}">${$$(tot)}</b>${tot && tot < pend ? ` · queda ${$$(pend - tot)} por cobrar` : tot > pend ? " · supera lo pendiente" : ""}`;
+    const sobre = [...fondo.querySelectorAll(".des-m")].map(x => { const o = obras[+x.dataset.i], m = Number(String(x.value).replace(/[^\d]/g, "")) || 0; return { o, m: Math.max(m - DES.libre(o), 0) }; }).filter(x => x.m > 0);
+    fondo.querySelector("#des-oc").innerHTML = sobre.length ? `<div class="cf-aviso rojo" style="margin:6px 0">⚠ Se toman <b>${$$(sobre.reduce((a, x) => a + x.m, 0))}</b> de plata comprometida en OC por pagar:
+      ${sobre.map(x => `${esc(x.o.obra)} <b>${$$(x.m)}</b> sobre su libre (OC por pagar ${$$(x.o.oc_pendiente)})`).join(" · ")}. Esas obras podrían quedar sin fondos para pagar esas facturas.</div>` : ""; };
   fondo.addEventListener("input", e => { if (e.target.classList.contains("des-m")) suma(); });
   fondo.addEventListener("focusout", e => { if (e.target.classList.contains("des-m")) { const v = Number(String(e.target.value).replace(/[^\d]/g, "")) || 0; e.target.value = v ? nf.format(v) : ""; suma(); } });
   fondo.querySelector("#des-sugerir")?.addEventListener("click", () => {
-    let rest = pend;
-    fondo.querySelectorAll(".des-m").forEach(x => { const d = Math.floor(Number(obras[+x.dataset.i].disponible)); const v = Math.min(rest, d); x.value = v > 0 ? nf.format(v) : ""; rest -= Math.max(v, 0); });
+    // v147: 1° sólo lo libre (sin tocar OC), en el orden de la tabla; 2° si falta, lo comprometido, de la obra con menos OC por pagar primero
+    let rest = pend; const val = new Map();
+    const ins = [...fondo.querySelectorAll(".des-m")];
+    ins.forEach(x => { const v = Math.max(Math.min(rest, Math.floor(DES.libre(obras[+x.dataset.i]))), 0); val.set(x, v); rest -= v; });
+    if (rest > 0) ins.slice().sort((a, b) => Number(obras[+a.dataset.i].reserva_oc || 0) - Number(obras[+b.dataset.i].reserva_oc || 0)).forEach(x => {
+      const o = obras[+x.dataset.i], extra = Math.max(Math.min(rest, Math.floor(Number(o.disponible)) - val.get(x)), 0); val.set(x, val.get(x) + extra); rest -= extra; });
+    ins.forEach(x => { const v = val.get(x); x.value = v > 0 ? nf.format(v) : ""; });
     suma(); });
   return p;
 }
@@ -13197,6 +13231,7 @@ const FORM_CFG = {
                ["Asignar", ["asignar_obra", "asignar_franquicia", "item", "id_pago"]], ["Observaciones", ["observaciones"]]] },
   usuarios: { lista: ["email", "nombre", "rol", "areas", "creado"], secc: [["Usuario", ["email", "nombre", "rol", "areas", "creado"]]] },
 };
+["pagos_obra", "obras", "pagos_franquicia", "franquicias"].forEach(k => { if (FORM_CFG[k]) FORM_CFG["cmov_" + k] = FORM_CFG[k]; });
 const formCfg = () => FORM_CFG[G.mod] || {};
 const formCols = () => { const c = formCfg(); const cols = G.cfg.cols;
   return c.lista ? c.lista.map(k => cols.find(x => x.k === k)).filter(Boolean) : cols.slice(0, 7); };
@@ -14005,13 +14040,16 @@ $("vista-carf").addEventListener("click", async e => {
   CAR.total = CAR.fprov = CAR.mes = CAR.vtm = CAR.vcob = ""; CAR.igual = true; CAR.pdf = null; cargarCar(true);
 });
 /* ---------- v121 · Obras › Información Getnet (121_informacion_getnet.sql · la llena el Panel) ---------- */
-const GNT = { d: null, est: "Pendiente", q: "", sel: new Set() };
+const GNT = { d: null, est: "Pendiente", q: "", sel: new Set(), srv: null, sest: "Pendiente" };
 async function cargarGnt(forzar){
   if (GNT.d && !forzar) return dibujarGnt();
   $("gnt-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
   const { data, error } = await db.rpc("gnt_datos");
   if (error) { $("gnt-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/gnt_datos|schema cache|does not exist|Could not find/i.test(error.message) ? "Falta ejecutar <b>121_informacion_getnet.sql</b> en Supabase." : esc(error.message)}</div>`; return; }
-  GNT.d = data || { trx: [] }; GNT.sel.clear(); dibujarGnt();
+  GNT.d = data || { trx: [] }; GNT.sel.clear();
+  const s2 = await db.rpc("gnt_servicios");
+  GNT.srv = s2.error ? { err: /gnt_servicios|schema cache|does not exist|Could not find/i.test(s2.error.message) ? "Falta ejecutar <b>145_getnet_cargos_servicio.sql</b> en Supabase." : esc(s2.error.message) } : (s2.data || []);
+  dibujarGnt();
 }
 const gntTxt = t => [t.id, t.boleta, t.obra, t.cliente, t.pagos, t.nota, t.marca, t.ult4, t.cod_autoriza, String(Math.round(t.monto || 0))].join(" ").toLowerCase();
 function gntLista(){
@@ -14033,8 +14071,67 @@ function dibujarGnt(){
       <input id="gnt-q" placeholder="Buscar: monto, boleta, obra, cliente, Id pago…" value="${esc(GNT.q)}" style="margin-left:8px;min-width:280px"></div>
     <div id="gnt-acc" style="margin:4px 0 8px"></div>
     <div class="tabla-wrap" id="gnt-tabla"></div>
+    <div id="gnt-srv" style="margin-top:24px"></div>
     <p class="nota-g">Para registrar una venta: <b>Ingreso de datos › Pagos obras</b> → <i>Pago cliente (ingreso)</i>, medio Tarjeta, con la fecha y el monto de la venta (y su comisión Getnet). Después vuelve a correr el Panel (se vincula solo) o márcala aquí con <b>Vincular a pago</b>. Si la obra no existe, créala primero en <b>Ingreso de datos › Obras</b> (OPP que termine en los dígitos de la boleta).</p>`;
-  dibujarGntTabla();
+  dibujarGntTabla(); dibujarGntSrv();
+}
+/* v145 · Cargos de servicio Getnet (arriendo POS, etc.): Getnet los descuenta del abono */
+function dibujarGntSrv(){
+  const el = $("gnt-srv"); if (!el) return;
+  const S = GNT.srv; if (!S) { el.innerHTML = ""; return; }
+  if (S.err) { el.innerHTML = `<h3>Cargos de servicio</h3><div class="cf-aviso rojo">${S.err}</div>`; return; }
+  const ed = puedeEditar(), n = e => S.filter(x => x.estado === e), pend = n("Pendiente");
+  const L = S.filter(x => GNT.sest === "todos" || x.estado === GNT.sest);
+  const chip = (k, et, A) => `<button class="chip ${GNT.sest === k ? "activo" : ""}" data-gsest="${k}">${et}<b>${A.length}</b></button>`;
+  const k = x => `${x.fecha_abono}|${x.comercio}`;
+  const acc = x => {
+    if (x.estado === "Registrado") return `<span class="pill ok">${esc(x.pagos || "")}</span>${ed ? ` <a href="#" class="link-chico" data-gspend="${esc(k(x))}">Volver a por registrar</a>` : ""}`;
+    if (x.estado === "Ignorado") return `<span class="pill sin">Sin efecto</span>${ed ? ` <a href="#" class="link-chico" data-gspend="${esc(k(x))}">Volver a por registrar</a>` : ""}`;
+    if (!ed) return `<span class="pill no">Por registrar</span>`;
+    if (+x.neto === 0) return `<button class="btn sec" style="padding:2px 8px;font-size:12px" data-gsreg="${esc(k(x))}">Marcar sin efecto (neto 0)</button>`;
+    return (x.candidatos || []).slice(0, 2).map(c => `<button class="btn sec" style="padding:2px 8px;font-size:12px" data-gsvinc="${esc(k(x))}|${esc(c.cod)}" title="${esc(c.obra || "")}">¿Es ${esc(c.cod)}? ${$$(c.monto)} · ${fecha(c.fecha)}</button> `).join("")
+      + `<button class="btn" style="padding:2px 8px;font-size:12px" data-gsreg="${esc(k(x))}">Registrar egreso</button> <a href="#" class="link-chico" data-gsign="${esc(k(x))}">Ignorar…</a>`;
+  };
+  el.innerHTML = `<h3 style="margin:0 0 4px">Cargos de servicio</h3>
+    <p class="nota-g" style="margin:0 0 8px">Getnet descuenta estos cargos (arriendo del POS, etc.) del abono, por eso el abono de la cartola es <b>ventas − comisiones − cargos</b>.
+      Van agrupados por fecha de abono y comercio (los + y − se anulan). <b>Registrar egreso</b> crea “Servicios de adquirencia (egreso)” por el neto, con la fecha del abono, y queda <b>por conciliar</b> junto con las ventas de ese abono.</p>
+    <div class="chips" style="margin-bottom:8px">${chip("Pendiente", "Por registrar", pend)}${chip("Registrado", "Registrados", n("Registrado"))}${chip("Ignorado", "Sin efecto", n("Ignorado"))}${chip("todos", "Todos", S)}
+      ${pend.length ? `<span class="nota-g" style="margin-left:8px">Neto por registrar: <b>${$$(pend.reduce((a, x) => a + Number(x.neto || 0), 0))}</b></span>` : ""}</div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Abono</th><th>Comercio</th><th>Cargos</th><th class="n">Neto</th><th>Obra donde se registra</th><th>Estado</th></tr></thead><tbody>
+    ${L.slice(0, 400).map(x => `<tr><td>${fecha(x.fecha_abono)}</td><td>${esc(x.comercio || "—")}${x.franquicia ? `<br><small class="nota-g">${esc(x.franquicia)}</small>` : ""}</td>
+      <td><small title="${esc((x.cargos || []).map(c => c.id + ": " + c.monto).join("\n"))}">${x.n} cargo(s): ${(x.cargos || []).map(c => $$(c.monto)).join(" · ")}</small></td>
+      <td class="n ${+x.neto < 0 ? "neg" : ""}"><b>${$$(x.neto)}</b></td>
+      <td>${x.estado === "Pendiente" && ed && +x.neto !== 0 ? `<input class="gs-obra" data-k="${esc(k(x))}" value="${esc(x.obra || "")}" placeholder="R75701-OPP-…" style="width:240px">` : `<small>${esc(x.obra || "")}</small>`}</td>
+      <td>${acc(x)}${x.nota ? `<br><small class="nota-g">${esc(x.nota)}</small>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="cp-vacio">${GNT.sest === "Pendiente" ? "✓ No hay cargos de servicio por registrar." : "Sin cargos con este filtro."}</td></tr>`}</tbody></table></div>`;
+}
+async function gntSrvClick(t){
+  const ch = t.closest("[data-gsest]"); if (ch) { GNT.sest = ch.dataset.gsest; dibujarGntSrv(); return true; }
+  const grupo = v => { const [f, c] = v.split("|"); return (GNT.srv || []).find(x => x.fecha_abono === f && x.comercio === c); };
+  const b = t.closest("[data-gsreg],[data-gsvinc],[data-gsign],[data-gspend]"); if (!b) return false;
+  const d = b.dataset, x = grupo((d.gsreg || d.gsvinc || d.gsign || d.gspend).split("|").slice(0, 2).join("|")); if (!x) return true;
+  const ids = (x.cargos || []).filter(c => d.gspend ? c.estado !== "Pendiente" : c.estado === "Pendiente").map(c => c.id);
+  const txt = `abono ${fecha(x.fecha_abono)} · comercio ${x.comercio}`;
+  let r;
+  if (d.gsreg) {
+    if (+x.neto === 0) { if (!confirm(`Los ${x.n} cargos del ${txt} se anulan entre sí (neto $0). ¿Marcarlos sin efecto?`)) return true;
+      r = await db.rpc("gnt_registrar_servicio", { p: { fecha_abono: x.fecha_abono, comercio: x.comercio } }); }
+    else {
+      const inp = document.querySelector(`.gs-obra[data-k="${CSS.escape(x.fecha_abono + "|" + x.comercio)}"]`), obra = (inp && inp.value.trim()) || "";
+      if (!obra) { toast("Escribe la obra donde se registra el cargo."); return true; }
+      if (!confirm(`Registrar "Servicios de adquirencia (egreso)" por ${$$(x.neto)} con fecha ${fecha(x.fecha_abono)} en ${obra} (banco Santander).\nQueda POR CONCILIAR con el abono de la cartola. ¿Seguir?`)) return true;
+      r = await db.rpc("gnt_registrar_servicio", { p: { fecha_abono: x.fecha_abono, comercio: x.comercio, obra } }); }
+    if (r.error) { toast("⚠ " + esc(errorAmigable(r.error.message)), 9000); return true; }
+    toast(r.data.pago ? `✓ Registrado ${esc(r.data.pago)} por ${$$(r.data.neto)}. Queda por conciliar.` : `✓ ${r.data.cargos} cargo(s) marcados sin efecto.`, 8000);
+    invalidarPagos?.(); cargarGnt(true); return true;
+  }
+  let p;
+  if (d.gsvinc) { const cod = d.gsvinc.split("|")[2]; if (!confirm(`¿Vincular los cargos del ${txt} al egreso ya registrado ${cod}?`)) return true; p = { ids, accion: "vincular", pagos: cod }; }
+  if (d.gsign) { const v = prompt(`Motivo para ignorar los cargos del ${txt}:`, "No corresponde"); if (v === null) return true; p = { ids, accion: "ignorar", nota: v }; }
+  if (d.gspend) { if (!confirm(`¿Volver a "por registrar" los cargos del ${txt}?${x.pagos ? `\nOjo: el egreso ${x.pagos} NO se borra; si sobra, elimínalo en Conciliación › Por conciliar.` : ""}`)) return true; p = { ids, accion: "pendiente" }; }
+  r = await db.rpc("gnt_marcar", { p });
+  if (r.error) { toast("⚠ " + esc(r.error.message), 9000); return true; }
+  toast(`✓ ${r.data.actualizadas} cargo(s) actualizado(s).`); cargarGnt(true); return true;
 }
 function dibujarGntTabla(){
   const L = gntLista();
@@ -14083,6 +14180,7 @@ async function gntRegistrar(ids){
 }
 $("vista-gnt").addEventListener("click", async e => {
   const t = e.target;
+  if (t.closest("#gnt-srv")) { if (t.closest("a[href='#']")) e.preventDefault(); if (await gntSrvClick(t)) return; }
   const vb = t.closest("[data-gntvinc]");
   if (vb) { const [id, cod] = vb.dataset.gntvinc.split("|");
     if (!confirm(`¿Vincular esta venta Getnet al pago ${cod} (ya registrado)?`)) return;
@@ -15736,7 +15834,7 @@ function dibujarPend(){
   h += `<div class="tabla-wrap"><table class="cp"><thead><tr>${ed ? `<th><input type="checkbox" id="porc-todos" ${todos ? "checked" : ""}></th>` : ""}<th>Id pago</th>
       <th>${ob ? "Obra · cliente" : "Franquicia"}</th><th>Ítem</th><th class="n">Monto</th><th>Fecha pago</th><th>Medio · banco</th><th>Estado</th><th>En la cartola</th>${ed ? "<th>Fecha cartola</th>" : ""}</tr></thead><tbody>
     ${L.map(x => `<tr>${ed ? `<td><input type="checkbox" data-porcsel="${x.id}" ${PORC.sel.has(x.id) ? "checked" : ""}></td>` : ""}
-      <td><b>${esc(x.id_pago)}</b>${x.pago_unido ? `<br><small title="Tarjeta ↔ comisión Getnet: se concilian juntas">unido a ${esc(x.pago_unido)}</small>` : ""}</td>
+      <td><b>${esc(x.id_pago)}</b>${x.pago_unido ? `<br><small title="Tarjeta ↔ comisión Getnet: se concilian juntas">unido a ${esc(x.pago_unido)}</small>` : ""}${ed && SESION.rol === "admin" && !x.pago_unido ? `<br><a href="#" class="link-chico" data-porcdel="${x.id}" title="Eliminar un pago duplicado (queda respaldo y se puede restaurar)">Eliminar…</a>` : ""}</td>
       <td><small>${ob ? `${esc(x.obra || "")}<br>${esc(x.cliente || "")}` : `${esc(x.franquicia)} · ${esc(x.franquiciado || "")}`}</small></td>
       <td><small>${esc(x.item)}</small></td><td class="n ${+x.monto < 0 ? "neg" : ""}">${$$(x.monto)}</td>
       <td>${fecha(x.fecha_pago) || "—"}<br><small>${x.dias != null ? x.dias + " días" : ""}</small></td>
@@ -15800,6 +15898,20 @@ $("vista-porc").addEventListener("click", async e => {
   if (t.id === "cc-cambiar") { const f = $("cc-fecha").value; if (!f) return toast("Escribe la nueva fecha (al lado de “Cambiar fecha”).");
     if (!confirm(`¿Cambiar la fecha de conciliación de ${PORC.ccSel.size} pago(s) a ${fecha(f)}?`)) return;
     return ccRevisar([...PORC.ccSel], "cambiar", f, $("cc-banco").value); }
+  if (t.dataset.porcdel) { e.preventDefault();
+    const x = PORC.filas.find(y => y.id === +t.dataset.porcdel); if (!x) return;
+    const gem = PORC.filas.find(y => y.id !== x.id && +y.monto === +x.monto && (y.obra || y.franquicia) === (x.obra || x.franquicia));
+    const motivo = prompt(`Eliminar ${x.id_pago} · ${x.item} · ${$$(x.monto)} (${fecha(x.fecha_pago) || "sin fecha"}).\n\n` +
+      `Queda un respaldo completo y se puede restaurar (Pagos eliminados con respaldo). Escribe el motivo:`,
+      gem ? `Duplicado: ya está como ${gem.id_pago}` : "Duplicado");
+    if (motivo === null) return; if (!motivo.trim()) return toast("Escribe el motivo.");
+    let gemelo = (motivo.match(/T?P(?:ATR|FRA)\d{6}/i) || [])[0] || "";
+    if (gemelo.toUpperCase() === String(x.id_pago).toUpperCase()) gemelo = "";
+    if (!confirm(`¿Eliminar ${x.id_pago} (${$$(x.monto)})${gemelo ? ` y dejar ${gemelo} como el pago válido` : ""}?`)) return;
+    const { data, error } = await db.rpc("pago_eliminar_duplicado", { p: { id: x.id, motivo: motivo.trim(), gemelo } });
+    if (error) return toast("⚠ " + esc(/pago_eliminar_duplicado|schema cache/i.test(error.message) ? "Falta ejecutar 144_eliminar_pago_duplicado.sql en Supabase." : errorAmigable(error.message)), 10000);
+    toast(`✓ ${esc(data.codigo)} eliminado con respaldo (${esc(data.lote)}).`, 8000);
+    PORC.sel.delete(x.id); invalidarPagos(); return cargarPorc(PORC.mod); }
   if (t.dataset.porcok) { const f = document.querySelector(`.porc-f[data-id="${t.dataset.porcok}"]`).value;
     if (!f) return toast("Escribe la fecha de la cartola.");
     return porcGuardar([{ id: +t.dataset.porcok, fecha_conciliacion: f }]); }
