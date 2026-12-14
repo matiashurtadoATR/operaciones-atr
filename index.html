@@ -4282,8 +4282,12 @@ function mostrarValor(col, v){
   }
 }
 
+// v149 · filtro por fecha en las 4 hojas (y sus copias de consulta de Contabilidad): cualquier columna de fecha de la hoja
+const ING_FECHA_MODS = ["pagos_obra", "pagos_franquicia", "obras", "franquicias"];
+const ingFechaMod = () => ING_FECHA_MODS.includes(String(G.mod || "").replace(/^cmov_/, ""));
+const ingFechaCols = () => (G.cfg?.cols || []).filter(c => c.tipo === "fecha" || c.tipo === "fecha_na");
 function ingFechaOk(r){
-  if (!["pagos_obra", "pagos_franquicia"].includes(G.mod) || !$("ing-fdesde")) return true;
+  if (!ingFechaMod() || !$("ing-fdesde")) return true;
   const d = $("ing-fdesde").value, h = $("ing-fhasta").value; if (!d && !h) return true;
   const v = String(r[$("ing-fcampo").value] || ""), iso = /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : /^(\d{2})-(\d{2})-(\d{4})/.test(v) ? v.replace(/^(\d{2})-(\d{2})-(\d{4}).*/, "$3-$2-$1") : "";
   if (!iso) return false;                            // sin fecha (o N/A) no entra al filtro
@@ -13302,12 +13306,19 @@ function formBarra(){
   bv.classList.toggle("oculto", plan || !ed || G.mod !== "pagos_obra");
   let ff = $("ing-ffecha");                        // v90b · filtro por fecha de pago o de conciliación
   if (!ff) { ff = document.createElement("span"); ff.id = "ing-ffecha"; ff.style.cssText = "display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:8px";
-    ff.innerHTML = `<select id="ing-fcampo" title="¿Qué fecha filtrar?"><option value="fecha_pago">Fecha pago</option><option value="fecha_conciliacion">Fecha conciliación</option></select>
-      <input type="date" id="ing-fdesde" title="Desde"> → <input type="date" id="ing-fhasta" title="Hasta"> <a href="#" id="ing-flimpiar" style="font-size:12px">quitar</a>`;
+    ff.innerHTML = `<select id="ing-fcampo" title="¿Qué fecha filtrar?"></select>
+      <label style="font-size:12.5px">desde <input type="date" id="ing-fdesde" title="Desde (elige en el calendario o escríbela)"></label>
+      <label style="font-size:12.5px">hasta <input type="date" id="ing-fhasta" title="Hasta (elige en el calendario o escríbela)"></label> <a href="#" id="ing-flimpiar" style="font-size:12px">quitar</a>`;
     $("ing-buscar").insertAdjacentElement("afterend", ff);
     ff.addEventListener("change", () => dibujarGrilla());
     ff.querySelector("#ing-flimpiar").onclick = e => { e.preventDefault(); $("ing-fdesde").value = ""; $("ing-fhasta").value = ""; dibujarGrilla(); }; }
-  ff.style.display = ["pagos_obra", "pagos_franquicia"].includes(G.mod) ? "inline-flex" : "none";
+  const fcols = ingFechaCols(), fsel = $("ing-fcampo");
+  if (fsel.dataset.mod !== G.mod) {                  // opciones = columnas de fecha de esta hoja (al cambiar de hoja se limpian desde/hasta)
+    const prev = fsel.value;
+    fsel.innerHTML = fcols.map(c => `<option value="${esc(c.k)}">${esc(c.t)}</option>`).join("");
+    if (fcols.some(c => c.k === prev)) fsel.value = prev;
+    fsel.dataset.mod = G.mod || ""; $("ing-fdesde").value = ""; $("ing-fhasta").value = ""; }
+  ff.style.display = ingFechaMod() && fcols.length ? "inline-flex" : "none";
   ["ing-guardar", "ing-descartar"].forEach(id => $(id).classList.toggle("oculto", !plan || !ed));
   document.querySelector("#vista-ing .fx").classList.toggle("oculto", !plan);
   document.querySelector("#vista-ing .leyenda").classList.toggle("oculto", !plan);
