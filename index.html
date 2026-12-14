@@ -12389,7 +12389,8 @@ document.addEventListener("click", async e => { const a = e.target.closest("[dat
   toast(`✓ ${esc(d.codigo)} ${d.confirmado_en ? "anulado" : "cancelado"}: no se considera traspaso efectuado.`); invalidarPagos(); COB.filas = null; desRefrescar(); });
 function desBotones(d){
   if (d.anulado_en) return "";
-  return (d.notificado_en && !d.confirmado_en ? `<button class="btn" style="padding:3px 10px;font-size:12px" data-des-confirmar="${d.id}">Confirmar</button> ` : "")
+  return (d.notificado_en && !d.confirmado_en ? `<button class="btn" style="padding:3px 10px;font-size:12px" data-des-confirmar="${d.id}">Confirmar</button> `
+          : !d.confirmado_en ? `<button class="btn sec" style="padding:3px 10px;font-size:12px" data-des-confirmar="${d.id}" data-sin-aviso="1" title="Confirmar ahora y avisar después (o no avisar)">Confirmar sin avisar</button> ` : "")
     + `<a href="#" class="link-chico" data-des-anular="${d.id}">${d.confirmado_en ? "Anular…" : "Cancelar…"}</a>`;
 }
 function desRefrescar(){
@@ -12410,8 +12411,10 @@ async function cobDesPend(){
 document.addEventListener("click", async e => { const b = e.target.closest("[data-des-confirmar]"); if (!b) return;
   e.preventDefault();
   const d = (COBZ.des || []).concat(COBZ.desPend || []).find(x => x.id === +b.dataset.desConfirmar); if (!d) return;
-  if (!confirm(`Confirmar ${d.codigo} (${$$(d.total)}): el traspaso queda EJECUTADO y Contabilidad lo verá como fondo y en Movimientos. ¿El franquiciado no objetó el descuento?`)) return;
-  const { error } = await db.rpc("descuento_obras_confirmar", { p: { id: d.id } });
+  const sinAviso = b.dataset.sinAviso === "1";
+  if (!confirm(sinAviso ? `Confirmar ${d.codigo} (${$$(d.total)}) SIN avisar al franquiciado: el traspaso queda EJECUTADO y Contabilidad lo verá como fondo y en Movimientos. Queda como no avisado: puedes avisarle después desde el Panel (Descuentos de obras).`
+                        : `Confirmar ${d.codigo} (${$$(d.total)}): el traspaso queda EJECUTADO y Contabilidad lo verá como fondo y en Movimientos. ¿El franquiciado no objetó el descuento?`)) return;
+  const { error } = await db.rpc("descuento_obras_confirmar", { p: { id: d.id, sin_aviso: sinAviso } });
   if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 9000);
   toast(`✓ ${esc(d.codigo)} confirmado: traspaso ejecutado.`); invalidarPagos(); COB.filas = null; desRefrescar(); });
 
