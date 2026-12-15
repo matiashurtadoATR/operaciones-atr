@@ -3192,6 +3192,36 @@ const pillTexto = d => ({"Pagar saldo final":"Saldo final","Pagar anticipo 20%":
 const pillClase = d => d === "Pagar anticipo parcial" ? "parcial" : d.startsWith("Pagar") ? "ok" : d === "Sin monto disponible" ? "sin" : "no";
 const $$ = v => (Number(v) < 0 ? "-$ " : "$ ") + nf.format(Math.abs(Math.round(Number(v) || 0)));
 
+/* v153b · Dominicos (regla especial) en Control de Pagos: ¿lo que pagó el cliente alcanza para esta factura?
+   Cliente (conciliado) − comisión y servicios Getnet − royalty − Aquí Club − obligaciones − pagos a proveedor ya registrados
+   (pagados o por pagar). No se resta lo transferido a Dominicos. incluido = el pago ya está registrado (Por pagar). */
+function domFondos(obra, monto, incluido){
+  const o = (CP.filas || []).find(x => x.codigo_atr === obra && x.regla_especial); if (!o) return null;
+  const n = v => Number(v || 0);
+  const base = n(o.pago_cliente_conc) - n(o.getnet) - n(o.royalty_cobrado) - n(o.aquiclub_cobrado) - n(o.obligaciones) - n(o.pagado_proveedores) + (incluido ? n(monto) : 0);
+  return { o, base: Math.round(base), monto: n(monto), queda: Math.round(base - n(monto)), incluido };
+}
+function domFondosHtml(obra, monto, incluido){
+  const d = domFondos(obra, monto, incluido); if (!d) return "";
+  return `<br><a href="#" class="link-chico ${d.queda < 0 ? "rojo" : ""}" data-domf="${esc(obra)}|${d.monto}|${incluido ? 1 : 0}" title="Lo pagado por el cliente − comisiones − royalty − Aquí Club − pagos a proveedor (sin restar transferencias a Dominicos)">${d.queda < 0 ? `✕ Cliente no alcanza: excede ${$$(-d.queda)}` : `✓ Cliente alcanza · queda ${$$(d.queda)}`}</a>`;
+}
+document.addEventListener("click", e => { const a = e.target.closest("[data-domf]"); if (!a) return; e.preventDefault(); e.stopPropagation();
+  const [obra, m, inc] = a.dataset.domf.split("|"), d = domFondos(obra, +m, inc === "1"); if (!d) return;
+  const o = d.o, fila = (t, v, cls = "") => `<tr class="${cls}"><td>${t}</td><td class="n">${$$(v)}</td></tr>`;
+  modal(`<h3>¿Lo que pagó el cliente alcanza? · ${esc(obra)}</h3>
+    <p class="nota-sol">${esc(o.cliente || "")}. Regla especial (Dominicos): no se resta lo transferido a Dominicos.</p>
+    <table class="calc" style="width:100%">
+      ${fila("Pagado por el cliente (conciliado)", o.pago_cliente_conc)}
+      ${fila("− Comisión y servicios Getnet (conciliados)", -o.getnet, "sub")}${fila("− Royalty", -o.royalty_cobrado, "sub")}${fila("− Aquí Club cobrado", -o.aquiclub_cobrado, "sub")}
+      ${fila("− Obligaciones del franquiciado", -o.obligaciones, "sub")}
+      ${fila(d.incluido ? "− Otros pagos a proveedor ya registrados (pagados o por pagar)" : "− Pagos a proveedor ya registrados (pagados o por pagar)", -(Number(o.pagado_proveedores || 0) - (d.incluido ? d.monto : 0)), "sub")}
+      ${fila("= Disponible del cliente para esta factura", d.base, "tot")}
+      ${fila("− Esta factura", -d.monto, "sub")}
+      ${fila(d.queda < 0 ? "= Excede lo pagado por el cliente" : "= Queda del cliente", d.queda, "tot")}
+      <tr><td colspan="2" style="border:0;height:6px"></td></tr>${fila("Informativo: transferido a Dominicos (no se resta)", o.transferido)}</table>
+    ${d.queda < 0 ? `<div class="cf-aviso rojo" style="margin-top:8px">Con esta factura, Atrium pagaría a proveedores <b>${$$(-d.queda)}</b> más de lo que pagó el cliente (neto): queda por regularizar con Nostradomus.</div>` : ""}`,
+    [{ t: "Cerrar" }]);
+}, true);
 async function cargarPagos(){
   $("cp-tabla").innerHTML = `<tr><td class="cp-vacio">Cargando…</td></tr>`;
   const [a, b, c] = await Promise.all([
@@ -3419,9 +3449,12 @@ async function cpxCargar(){
     const ids = new Set(CPX.sinBanco.map(x => x.id)); [...CPX.sbSel].forEach(id => { if (!ids.has(id)) CPX.sbSel.delete(id); }); }
   const cob = await todo(() => db.from("v_sug_facturas_obras_ui").select("*").order("obra"));
   const [rp, rf] = await Promise.all([todo(() => db.from("v_pago_respaldo").select("*")),
-    todo(() => db.from("v_respaldo_facturas").select("id_factura,n_factura,ruta,archivo").eq("por_pagar_atrium", true))]);
+    todo(() => db.from("v_respaldo_facturas").select("id_factura,n_factura,ruta,archivo,tipo_documento,monto_total,factura_relacionada").eq("por_pagar_atrium", true))]);
   CPX.respPago = Object.fromEntries((rp.data || []).map(x => [x.pago_id, x]));
-  CPX.respFac = Object.fromEntries((rf.data || []).map(x => [x.id_factura, x]));
+  CPX.respFac = Object.fromEntries((rf.data || []).filter(x => x.tipo_documento !== "Nota Crédito").map(x => [x.id_factura, x]));
+  CPX.respNC = {};                       // v154b · notas de crédito de cada factura (para ver los 2 PDF al revisar)
+  (rf.data || []).filter(x => x.tipo_documento === "Nota Crédito" && x.factura_relacionada)
+    .forEach(x => (CPX.respNC[x.factura_relacionada] = CPX.respNC[x.factura_relacionada] || []).push({ ...x, nc: true, monto: x.monto_total }));
   CPX.cobros = cob.error ? [] : (cob.data || []);
   const err = [r, pp, reg, sp].find(x => x.error);
   if (err) { CPX.error = err.error.message; CPX.cargado = true; return; }
@@ -3522,15 +3555,16 @@ function cpxDibRev(sug){
       <div><h3>${titulo} <small>${items.length} · ${$$(sumar(items, a => a.monto))}</small></h3><p>${sub}</p></div>${extra}</div>
       <div class="tabla-wrap" style="margin:0;border:0"><table class="cp"><thead><tr>${cab}</tr></thead><tbody>${filas.join("") || `<tr><td colspan="9" class="cp-vacio">Nada por revisar.</td></tr>`}</tbody></table></div></div>`;
   const filaA = a => {
-    const f = CP.prov.find(x => "prov:" + x.id_factura === a.key) || {}, s = (CP.saldos || []).find(x => x.codigo_atr === a.obra) || {};
+    const f = CP.prov.find(x => "prov:" + x.id_factura === a.key) || {}, s = (CP.saldos || []).find(x => x.codigo_atr === a.obra) || {}, dm = domFondosHtml(a.obra, a.monto, false);
     const libre = Math.round(Number(s.saldo_en_obra) - Number(s.programado)), alcanza = !(libre < Number(a.monto) - TOL_ACC);
     return `<tr><td class="ob"><b>${esc(a.cliente || "")}</b><span>${obraLink(a.obra)} · ${esc(a.franquicia)}</span></td>
       <td><b>${esc(f.proveedor || "")}</b><br><small>Factura ${esc(f.n_factura || "")} · ${esc(f.id_factura || "")}${f.numero_oc ? " · OC " + esc(f.numero_oc) : ""} · ${fecha(f.fecha_factura)}</small>
-        <br>${respLinks([{ id_factura: f.id_factura, n_factura: f.n_factura, ...((CPX.respFac || {})[f.id_factura] || {}) }])}${cpxNotaRech(a)}</td>
+        <br>${respLinks([{ id_factura: f.id_factura, n_factura: f.n_factura, ...((CPX.respFac || {})[f.id_factura] || {}) }, ...((CPX.respNC || {})[f.id_factura] || [])])}
+        ${((CPX.respNC || {})[f.id_factura] || []).length ? `<br><small class="nc-aviso" style="display:inline-block;margin-top:3px">Con nota de crédito: ${((CPX.respNC || {})[f.id_factura]).map(n => `NC F° ${esc(n.n_factura)} ${$$(n.monto_total)}`).join(" + ")} · se paga la diferencia</small>` : ""}${cpxNotaRech(a)}</td>
       <td class="n"><b>${$$(a.monto)}</b></td>
       <td class="n ${libre < 0 ? "neg" : ""}">${isNaN(libre) ? "—" : $$(libre)}</td>
       <td>${alcanza ? '<span class="pill ok">Tiene saldo</span>' : `<span class="pill no">Requiere traspaso</span>${traObra.has(a.obra) ? '<br><small>Ver sugerencia en C</small>' : traRech.has(a.obra) ? '<br><small>Traspaso rechazado (pestaña Rechazadas › Volver a proponer)</small>' : '<br><small>Ninguna obra puede prestar</small>'}`}
-        ${a.nota && !a.rojo ? `<span class="acc-nota">${esc(a.nota)}</span>` : ""}</td>${cpxBotones(a)}</tr>`;
+        ${a.nota && !a.rojo ? `<span class="acc-nota">${esc(a.nota)}</span>` : ""}${dm}</td>${cpxBotones(a)}</tr>`;
   };
   const filaB = a => { const o = CP.filas.find(x => x.codigo_atr === a.obra), ab = CPX.calc.has(a.obra);
     return `<tr><td class="ob"><b>${esc(a.cliente || "")}</b><span>${obraLink(a.obra)} · ${esc(a.franquicia)}</span></td>
@@ -3574,7 +3608,7 @@ function cpxDibPP(_, pp){
       <td><small>${x.n_factura_compra ? "F° " + esc(x.n_factura_compra) : ""}${x.n_oc ? `<br>OC ${esc(x.n_oc)}` : ""}</small>${x.tipo_solicitud === "Pago proveedores" ? `<br>${respLinks(((CPX.respPago || {})[x.id] || {}).facturas)}` : ""}</td>
       <td class="n">${ed ? `<input class="monto-acc" data-cpxmonto="${x.id}" value="${nf.format(cpxN(x.monto_total))}" title="Edita y presiona Enter">` : `<b>${$$(x.monto_total)}</b>`}</td>
       <td class="n"><small>${x.monto_neto == null ? "—" : $$(x.monto_neto) + "<br>" + $$(x.iva)}</small></td>
-      <td class="n ${Number(x.saldo_disponible) < 0 ? "neg" : ""}">${x.saldo_disponible == null ? "—" : $$(x.saldo_disponible)}</td>
+      <td class="n ${Number(x.saldo_disponible) < 0 ? "neg" : ""}">${x.saldo_disponible == null ? "—" : $$(x.saldo_disponible)}${x.tipo_solicitud === "Pago proveedores" ? domFondosHtml(x.obra, x.monto_total, true) : ""}</td>
       <td style="min-width:170px"><b>${esc(x.razon_social_destinatario || "")}</b><br><small>${esc(rut(x.rut_destinatario))}</small></td>
       <td>${x.numero_cuenta ? `<small>${esc(x.banco || "")} · ${esc(x.cuenta_destinatario || "")}<br><b>${esc(x.numero_cuenta)}</b></small>` : '<span class="ct-falta">Sin datos bancarios</span>'}</td>
       <td><small>${esc(x.telefono || "")}${x.correo ? "<br>" + esc(x.correo) : ""}</small></td>
@@ -11512,7 +11546,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 153;
+const VERSION_PAGINA = 154;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
