@@ -1592,6 +1592,7 @@
       <button data-rep="ctrl" data-mod="sinfact" data-area="operaciones">Pagos sin factura<small>Bandeja · pedir la factura de venta<span class="n-ctrl" data-ctrl-n="sinfact"></span></small></button>
       <button data-rep="ctrl" data-mod="royalty" data-area="operaciones">Alerta de royalties<small>Esperado vs cobrado<span class="n-ctrl" data-ctrl-n="royalty"></span></small></button>
       <button data-rep="ctrl" data-mod="negativo" data-area="operaciones">Alerta de saldo negativo<small>Obras bajo cero y por qué<span class="n-ctrl" data-ctrl-n="negativo"></span></small></button>
+      <button data-rep="ocf" data-area="operaciones" data-solo-supabase="1">Fondos vs compras comprometidas<small>Obras con menos dinero que sus OC y facturas por pagar</small></button>
       <h5 data-area="operaciones" class="req-ses oculto">Ingreso de datos</h5>
       <button data-rep="ing" data-mod="pagos_obra" data-area="operaciones" class="req-ses oculto">Pagos obras<small>Hoja Pagos · Clientes Obras</small></button>
       <button data-rep="ing" data-mod="obras" data-area="operaciones" class="req-ses oculto">Obras<small>Hoja Negocios</small></button>
@@ -2272,6 +2273,20 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-ocf" class="oculto">
+      <div class="cp-head">
+        <div><h1>Fondos vs compras comprometidas</h1><p>Obras cuyo dinero no alcanza para lo que falta pagar de sus <b>órdenes de compra</b> y <b>facturas de proveedor</b>.
+          <b>Disponible</b> = saldo en obra − pagos programados (sin cartola) − compras comprometidas (lo que falta pagar de las OC, incluidas sus facturas).</p></div>
+        <div class="acciones"><button class="btn sec" id="ocf-act">Actualizar</button><button class="btn sec" id="ocf-xlsx">Descargar Excel</button></div>
+      </div>
+      <div class="kpis" id="ocf-kpis"></div>
+      <div class="controles"><div class="campo obra"><label>Buscar</label><input id="ocf-q" placeholder="Obra, cliente, OC…" autocomplete="off"></div></div>
+      <div class="chips" id="ocf-chips" style="margin-bottom:6px"></div>
+      <div class="chips" id="ocf-frs" style="margin-bottom:12px"></div>
+      <div class="tabla-wrap"><table class="cp" id="ocf-tabla"></table></div>
+      <p class="nota-g">Compras comprometidas = lo que falta pagar de las OC vigentes (monto OC − pagado de sus facturas) y las facturas sin pagar de OC cerradas; si es mayor, las facturas de proveedor por pagar.
+        Dominicos (regla especial) puede quedar negativo por diseño: lo regulariza Nostradomus.</p>
+     </section>
      <section id="vista-espm" class="oculto">
       <div class="cp-head">
         <div><h1>Reporte mensual España</h1><p>Los fees del mes para España, en un Excel ordenado: <b>Canon de entrada</b> (franquicias que firmaron ese mes, con su forma de pago),
@@ -2905,7 +2920,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2927,6 +2942,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "gnt") cargarGnt();
   if (rep === "carf") cargarCar();
   if (rep === "espm") cargarEspm();
+  if (rep === "ocf") cargarOcf();
   if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
@@ -2974,7 +2990,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -3277,7 +3293,7 @@ function detallePago(o){
   const calc = especial ? `
     <h5>Cálculo · regla especial Dominicos</h5><table class="calc">
       <tr><td>Pagado por el cliente (conciliado)</td><td class="n">${$$(o.pago_cliente_conc)}</td></tr>
-      <tr class="sub"><td>− Comisión Getnet</td><td class="n">${$$(-o.getnet)}</td></tr>
+      <tr class="sub"><td>− Comisión y servicios Getnet</td><td class="n">${$$(-o.getnet)}</td></tr>
       <tr class="sub"><td>− Royalty</td><td class="n">${$$(-o.royalty_cobrado)}</td></tr>
       <tr class="sub"><td>− Aquí Club cobrado</td><td class="n">${$$(-o.aquiclub_cobrado)}</td></tr>
       <tr class="sub"><td>− Obligaciones del franquiciado</td><td class="n">${$$(-o.obligaciones)}</td></tr>
@@ -3341,7 +3357,8 @@ function cpPreventivo(o){
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-ficha]"); if (!a) return;
   e.preventDefault();
-  const o = OBRAS.find(x => x.codigo_atr === a.dataset.ficha); if (!o) return;
+  const o = puedeArea("operaciones") && OBRAS.find(x => x.codigo_atr === a.dataset.ficha);
+  if (!o) return fichaBasicaObra(a.dataset.ficha);          // v153 · Facturación / Contabilidad: ficha básica (sin pagos ni cobros)
   irDetalle("negocio").then(() => elegirObra(o));
 });
 $("cp-franquicia").onchange = dibujarPagos;
@@ -6632,6 +6649,9 @@ async function cargarRegistro(forzar){
     const { data, error } = await todo(() => db.from("v_registro_pagos").select("*").order("id"));
     if (error) { $("reg-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(error.message)}<br>¿Ejecutaste 13_registro_pagos_y_control.sql en Supabase?</td></tr></tbody>`; return; }
     REG.filas = data || []; REG.cargado = true; REG.sel.clear();
+    const ce = await db.from("v_control_pagos").select("codigo_atr,regla_especial,pago_cliente_conc,getnet,royalty_cobrado,aquiclub_cobrado,obligaciones,pagado_proveedores,transferido").eq("regla_especial", true);
+    REG.esp = new Map((ce.error ? [] : ce.data || []).map(o => [o.codigo_atr, o]));
+    await prioCargar();
     const y = await db.from("v_pagos_en_cartola").select("*");      // pagos que ya salieron del banco (28_conciliacion_bancaria.sql)
     REG.ya = new Map((y.error ? [] : y.data || []).map(r => [r.pago_id, r]));
   }
@@ -6645,6 +6665,23 @@ function regVisibles(){
     (!REG.q || [r.id_pago, r.obra, r.cliente, r.destinatario, r.id_factura, r.n_factura_compra, r.solicitud, r.observaciones].some(x => String(x ?? "").toLowerCase().includes(REG.q))));
 }
 const solicitable = r => r.estado_pago === "Pendiente" && r.va_en_solicitud && !(REG.ya && REG.ya.has(r.id));
+// v153 · Dominicos (regla especial): ¿lo que pagó el cliente, menos royalty, comisiones y egresos de la obra, alcanza para esta factura?
+//   (sin restar lo transferido al franquiciado). Los otros egresos pendientes de la misma obra registrados antes se restan primero.
+function regCliente(r){
+  const o = REG.esp && REG.esp.get(r.obra); if (!o || r.es_ingreso || r.tipo !== "Pago a proveedor") return null;
+  const n = v => Number(v || 0);
+  // pagado_proveedores (v_control_pagos) incluye también los pagos a proveedor aún pendientes: se separan los del Registro
+  const provReg = REG.filas.filter(x => x.obra === r.obra && !x.es_ingreso && x.tipo === "Pago a proveedor");
+  const pagados = n(o.pagado_proveedores) - provReg.reduce((s, x) => s + n(x.monto), 0);
+  const antes = provReg.filter(x => x.id < r.id);
+  const base = n(o.pago_cliente_conc) - n(o.getnet) - n(o.royalty_cobrado) - n(o.aquiclub_cobrado) - n(o.obligaciones) - pagados;
+  const prev = antes.reduce((s, x) => s + n(x.monto), 0), queda = Math.round(base - prev - n(r.monto));
+  return { o, pagados: Math.round(pagados), base: Math.round(base), prev: Math.round(prev), antes: antes.length, queda };
+}
+function regClienteHtml(r){
+  const c = regCliente(r); if (!c) return "";
+  return `<br><a href="#" class="link-chico ${c.queda < 0 ? "rojo" : ""}" data-reg-cli="${r.id}" title="Lo pagado por el cliente − comisiones − royalty − Aquí Club − egresos de la obra (sin restar transferencias a Dominicos)">${c.queda < 0 ? `✕ Cliente no alcanza: excede ${$$(-c.queda)}` : `✓ Cliente alcanza · queda ${$$(c.queda)}`}</a>`;
+}
 
 function dibujarRegistro(){
   const ed = puedeEditar();
@@ -6684,8 +6721,8 @@ function dibujarRegistro(){
       <td>${esc(r.destinatario || "—")}${r.rut_destinatario ? `<br><small>${esc(rut(r.rut_destinatario))}</small>` : ""}
         ${r.cuenta_destinatario ? `<br><small>${esc(r.banco_destinatario || "")} ${esc(r.tipo_cuenta_destinatario || "")} ${esc(r.cuenta_destinatario)}</small>`
           : r.va_en_solicitud ? `<br><small class="rojo">sin datos bancarios</small>` : ""}</td>
-      <td>${r.id_factura ? `${esc(r.id_factura)}<br><small>N° ${esc(r.n_factura_compra || "")}${r.n_oc ? " · OC " + esc(r.n_oc) : ""}</small>` : "—"}</td>
-      <td class="n"><b>${r.es_ingreso ? "+" : ""}${$$(r.monto)}</b>${r.es_ingreso ? "<br><small>ingreso</small>" : ""}${r.saldo_en_obra != null && Number(r.saldo_en_obra) < Number(r.monto) - 10 ? `<br><small class="rojo">saldo obra ${$$(r.saldo_en_obra)}</small>` : ""}</td>
+      <td>${r.id_factura ? `${prioIcono(prioDe(null, r.id_factura))} ${esc(r.id_factura)}<br><small>N° ${esc(r.n_factura_compra || "")}${r.n_oc ? " · OC " + esc(r.n_oc) : ""}</small>` : "—"}</td>
+      <td class="n"><b>${r.es_ingreso ? "+" : ""}${$$(r.monto)}</b>${r.es_ingreso ? "<br><small>ingreso</small>" : ""}${regClienteHtml(r)}${r.saldo_en_obra != null && Number(r.saldo_en_obra) < Number(r.monto) - 10 ? `<br><small class="rojo">saldo obra ${$$(r.saldo_en_obra)}</small>` : ""}</td>
       <td>${fecha(r.fecha_pago) || "—"}</td>
       <td><small>${esc(r.origen_registro || "")}${r.observaciones ? `<br>${esc(r.observaciones)}` : ""}</small></td>
       ${ed && r.estado_pago === "Pagado" ? `<td><div class="conc-inline"><input type="date" class="reg-conc" data-id="${r.id}" value="${hoyISO()}">
@@ -8708,7 +8745,7 @@ function dibujarCprechV48(){
     <div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Factura</th><th>Proveedor</th><th>Obra</th><th class="n">Monto</th><th>Motivo del rechazo</th><th>Rechazó</th><th>Estado</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr class="${x.visto_en ? "hecha" : ""}"><td style="white-space:nowrap">${fecha(x.rechazado_en)}</td>
       <td><b>${esc(x.id_factura || "")}</b>${x.n_factura ? `<br><small>F° ${esc(x.n_factura)}${x.numero_oc ? " · OC " + esc(x.numero_oc) : ""}</small>` : ""}</td>
-      <td>${esc(x.proveedor || "")}</td><td class="ob"><b>${esc(x.obra || "")}</b><span>${esc(x.franquicia || "")}</span></td>
+      <td>${esc(x.proveedor || "")}</td><td class="ob">${x.obra ? `<a href="#" data-ficha="${esc(x.obra)}" style="color:inherit"><b>${esc(x.obra)}</b></a>` : ""}<span>${esc(x.franquicia || "")}</span></td>
       <td class="n">${$$(x.monto)}</td><td><b>${esc(x.motivo)}</b></td><td><small>${esc(String(x.rechazado_por || "").split("@")[0])}</small></td>
       <td>${!x.vigente ? `<span class="pill ok">Se volvió a proponer</span>` : x.visto_en ? `<span class="pill ok">Visto ${fecha(x.visto_en)}</span>` : '<span class="pill parcial">Sin ver</span>'}</td>
       <td>${!x.visto_en && x.vigente ? `<button class="btn-acc" data-cprvisto="${x.id}">Visto</button>` : ""}</td></tr>`).join("")
@@ -8722,6 +8759,24 @@ $("vista-cprech").addEventListener("click", async e => {
     if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 8000); await cargarCprech(); }
 });
 
+/* v153 · ficha básica de obra (cliente, representante legal, franquicia, fechas), sin pagos ni cobros: fac_ficha_obra */
+async function fichaBasicaObra(cod){
+  if (!cod) return;
+  const { data, error } = await db.rpc("fac_ficha_obra", { p_obra: cod });
+  if (error) return toast("⚠ " + esc(/fac_ficha_obra|schema cache|does not exist/i.test(error.message) ? "Falta ejecutar 153_factura_prioridad.sql en Supabase." : errorAmigable(error.message)), 9000);
+  if (!data) return toast("No encontré la obra " + esc(cod) + ".");
+  const d = data, f = (t, v) => v == null || v === "" ? "" : `<div><span>${t}</span>${v}</div>`;
+  modal(`<div class="cont-ficha"><h3>${esc(d.cliente || "")} <small style="color:var(--gris)">${esc(d.obra)}</small></h3>
+    <h5 style="margin:10px 0 4px">Obra</h5><div class="ct-rec">${f("Centro de costo", esc(d.id_umb || ""))}${f("Estado", esc(d.estado || ""))}${f("Tipo", esc(d.tipo_remodelacion || d.tipo_obra || ""))}
+      ${f("Canal", esc(d.canal || ""))}${f("Fecha reserva", fecha(d.fecha_reserva))}${f("Fecha contrato", fecha(d.fecha_contrato))}${f("Inicio obra", fecha(d.fecha_inicio))}
+      ${f("Término obra", fecha(d.fecha_termino))}${f("Avance", d.avance_pct == null ? "" : pct(100 * d.avance_pct, 0))}${f("Monto contrato (IVA incl.)", d.monto_total_contrato == null ? "" : $$(d.monto_total_contrato))}</div>
+    <h5 style="margin:10px 0 4px">Cliente</h5><div class="ct-rec">${f("Nombre / razón social", esc(d.cliente || ""))}${f("RUT", d.rut_cliente ? esc(rut(d.rut_cliente)) : "")}
+      ${f("Correo", esc(d.correo_cliente || ""))}${f("Teléfono", esc(d.telefono_cliente || ""))}${f("Dirección", esc(d.direccion_cliente || ""))}</div>
+    ${d.representante ? `<h5 style="margin:10px 0 4px">Representante legal</h5><div class="ct-rec">${f("Nombre", esc(d.representante))}${f("RUT", d.rut_representante ? esc(rut(d.rut_representante)) : "")}
+      ${f("Correo", esc(d.correo_representante || ""))}${f("Teléfono", esc(d.telefono_representante || ""))}</div>` : ""}
+    <h5 style="margin:10px 0 4px">Franquicia</h5><div class="ct-rec">${f("Franquicia", esc(d.franquicia || ""))}${f("Franquiciado", esc(d.franquiciado || ""))}${f("Correo", esc(d.correo_franquiciado || ""))}</div></div>`,
+    [{ t: "Cerrar" }]);
+}
 /* ---------------- Contabilidad: ficha resumida de obra y franquicia ---------------- */
 async function contFicha(tipo, cod){
   const { data, error } = await db.rpc(tipo === "obra" ? "cont_ficha_obra" : "cont_ficha_franquicia", tipo === "obra" ? { p_obra: cod } : { p_fr: cod });
@@ -11457,7 +11512,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 151;
+const VERSION_PAGINA = 153;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13459,7 +13514,15 @@ async function abrirFormulario(key){
   const resto = cols.filter(c => !usadas.has(c.k));
   if (resto.length) secc.push([secc.length ? "Otros datos" : "Datos", resto]);
   const titulo = nueva ? `Nuevo · ${cfg.titulo}` : `${cfg.titulo} · ${esc(base[cfg.codigo] || "")}`;
+  if (G.mod === "facturas") await prioCargar();
+  const prAct = G.mod === "facturas" && !nueva ? prioDe(base.id, base.codigo) : "";
+  const facExtra = G.mod === "facturas" && ed && (nueva || !/pagad/i.test(String(base.estado_pago || base.estado || ""))) ? `<fieldset class="f-secc"><legend>Urgencia de pago${nueva ? " y PDF" : ""}</legend>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:${nueva ? "10px" : "0"}">${[["", "⚪ Sin marcar"], ...Object.entries(PRIO).map(([k, [e, t]]) => [k, `${e} ${t}`])].map(([k, t]) =>
+        `<label class="odoc-op ${prAct === k ? "on ok" : ""}" style="cursor:pointer"><input type="radio" name="ff-prio" value="${k}" ${prAct === k ? "checked" : ""}> ${esc(t)}</label>`).join("")}</div>
+      ${nueva ? `<label class="m-campo">PDF de la factura (opcional)<input type="file" id="ff-pdf" accept="application/pdf,.pdf"></label>` : ""}
+      ${PRIOM.err ? `<small class="rojo">${esc(PRIOM.err)}</small>` : ""}</fieldset>` : "";
   const html = `<h3>${titulo}</h3>${!ed ? '<p class="nota-g">Sólo lectura.</p>' : ""}
+    ${facExtra}
     ${secc.map(([t, cs]) => `<fieldset class="f-secc"><legend>${esc(t)}</legend><div class="m-grid">${cs.map(c => formCampo(c, base[c.k], !ed)).join("")}</div></fieldset>`).join("")}
     <div class="error" id="ff-error"></div>`;
   const botones = [{ t: ed ? "Cancelar" : "Cerrar", sec: 1 }];
@@ -13498,6 +13561,11 @@ async function abrirFormulario(key){
     const { data, error } = await db.rpc(cfg.guardar, { p });
     if (error) return err(errorAmigable(error.message));
     if (G.mod === "obras") await obraAvanceTrasGuardar(fondo, { ...base, id: data.id, codigo_atr: data.codigo || base.codigo_atr }, datos);
+    if (G.mod === "facturas" && data && data.id) {          // v153 · urgencia y PDF al crear / editar la factura
+      const pr = (fondo.querySelector('input[name="ff-prio"]:checked') || {}).value;
+      if (pr !== undefined && pr !== prAct) await prioGuardar(data.id, pr);
+      const pdf = fondo.querySelector("#ff-pdf")?.files?.[0];
+      if (pdf && !(await respSubir(data.id, pdf))) toast("⚠ La factura se guardó, pero el PDF no se pudo subir: súbelo desde Respaldos.", 9000); }
     const { data: fila } = await db.from(cfg.vista).select("*").eq("id", data.id).maybeSingle();
     if (!nueva) G.filas = G.filas.filter(r => claveFila(r) !== key);
     if (fila) G.filas.unshift(fila);
@@ -13526,6 +13594,8 @@ async function abrirFormulario(key){
     fondo.addEventListener("input", () => formDerivar(fondo, base));
     if (G.mod === "obras" && ed) obraFormInit(fondo, nueva, base);
     if (G.mod === "franquicias" && ed && nueva) franqIdsInit(fondo);
+    if (G.mod === "facturas") fondo.addEventListener("change", e => { if (e.target.name !== "ff-prio") return;
+      fondo.querySelectorAll('input[name="ff-prio"]').forEach(i => { const l = i.closest("label"); l.classList.toggle("on", i.checked); l.classList.toggle("ok", i.checked); }); });
     if (G.mod === "obras" && ed) obraAvanceInit(fondo, nueva, base);
     if (G.mod === "obras" && ed && !nueva) obraCierreInit(fondo, base);
     fondo.addEventListener("change", e => { if (e.target.id && e.target.id.endsWith("-na")) { const d = fondo.querySelector("#" + e.target.id.slice(0, -3)); if (d) d.disabled = e.target.checked; } formDerivar(fondo, base); });
@@ -13901,6 +13971,87 @@ function dibujarCalm(){
     <p class="nota-g">Una fila aparece desde el primer mes que esa franquicia tuvo ese cobro. Pasa el mouse sobre una celda para ver los Id de cobro y su estado.</p>`;
 }
 $("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
+/* ---------- v153 · Obras › Fondos vs compras comprometidas (v_cp_obras_saldo + v_obra_oc_pendiente de la 147) ---------- */
+const OCF = { d: null, chip: "def", frs: new Set(), q: "", err: "" };
+async function cargarOcf(forzar){
+  if (OCF.d && !forzar) return dibujarOcf();
+  $("ocf-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
+  const [a, b] = await Promise.all([todo(() => db.from("v_cp_obras_saldo").select("id,codigo_atr,codigo_umb,cliente,estado,franquicia,franquiciado,saldo_en_obra,programado,facturas_por_pagar")),
+                                    todo(() => db.from("v_obra_oc_pendiente").select("obra_id,oc_pendiente,n_oc,detalle"))]);
+  if (a.error) { $("ocf-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(a.error.message)}</td></tr></tbody>`; return; }
+  OCF.err = b.error ? (/does not exist|schema cache|Could not find/i.test(b.error.message) ? "Falta ejecutar 147_descuento_obras_reserva_oc.sql en Supabase: se usan sólo las facturas por pagar." : b.error.message) : "";
+  const oc = new Map((b.data || []).map(x => [x.obra_id, x]));
+  OCF.d = (a.data || []).map(o => { const x = oc.get(o.id) || {}, ocp = Number(x.oc_pendiente || 0), fac = Number(o.facturas_por_pagar || 0);
+    const comp = Math.max(ocp, fac), disp = Number(o.saldo_en_obra || 0) - Number(o.programado || 0) - comp;
+    return { ...o, oc_pendiente: ocp, n_oc: x.n_oc || 0, oc_detalle: x.detalle || "", comprometido: comp, disponible: Math.round(disp) }; })
+    .filter(o => o.comprometido > 0 || o.disponible < 0);
+  dibujarOcf();
+}
+function dibujarOcf(){
+  const D = OCF.d || [], q = OCF.q;
+  const frs = [...new Map(D.map(o => [o.franquicia, o.franquiciado])).entries()].sort();
+  const okFr = o => !OCF.frs.size || OCF.frs.has(o.franquicia);
+  const okQ = o => !q || [o.codigo_atr, o.cliente, o.codigo_umb, o.oc_detalle, o.franquiciado].join(" ").toLowerCase().includes(q);
+  const base = D.filter(o => okFr(o) && okQ(o));
+  const def = base.filter(o => o.comprometido > 0 && o.disponible < 0);
+  const conComp = base.filter(o => o.comprometido > 0);
+  const L = (OCF.chip === "def" ? def : OCF.chip === "comp" ? conComp : base).slice().sort((x, y) => x.disponible - y.disponible);
+  const S = (A, k) => A.reduce((s, o) => s + Number(o[k] || 0), 0);
+  $("ocf-kpis").innerHTML = `
+    <div class="kpi ${def.length ? "alerta" : ""}"><div class="t">Obras con déficit</div><div class="v">${def.length}</div><div class="s">de ${conComp.length} con compras pendientes</div></div>
+    <div class="kpi"><div class="t">Déficit total</div><div class="v ${def.length ? "rojo" : ""}">${$$(S(def, "disponible"))}</div><div class="s">lo que falta para cubrir sus compras</div></div>
+    <div class="kpi"><div class="t">Compras comprometidas</div><div class="v">${$$(S(conComp, "comprometido"))}</div><div class="s">OC y facturas por pagar</div></div>
+    <div class="kpi"><div class="t">Saldo en esas obras</div><div class="v">${$$(S(conComp, "saldo_en_obra"))}</div><div class="s">− programado ${$$(S(conComp, "programado"))}</div></div>
+    <div class="kpi"><div class="t">Franquiciados con déficit</div><div class="v">${new Set(def.map(o => o.franquicia)).size}</div><div class="s">${esc([...new Set(def.map(o => o.franquicia))].slice(0, 6).join(" · "))}</div></div>`;
+  $("ocf-chips").innerHTML = [["def", "Con déficit", def.length], ["comp", "Con compras pendientes", conComp.length], ["todo", "Todas", base.length]]
+    .map(([k, t, n]) => `<button class="chip ${OCF.chip === k ? "activo" : ""}" data-ocfchip="${k}">${t}<b>${n}</b></button>`).join("")
+    + (OCF.err ? ` <small class="rojo">${esc(OCF.err)}</small>` : "");
+  $("ocf-frs").innerHTML = `<span class="nota-g" style="margin-right:6px">Franquiciados:</span><button class="chip ${OCF.frs.size ? "" : "activo"}" data-ocffr="">Todos</button>`
+    + frs.map(([c, n]) => `<button class="chip ${OCF.frs.has(c) ? "activo" : ""}" data-ocffr="${esc(c)}" title="${esc(n || "")}">${esc(c)}<b>${D.filter(o => o.franquicia === c && o.comprometido > 0 && o.disponible < 0).length}</b></button>`).join("");
+  $("ocf-tabla").innerHTML = `<thead><tr><th>Obra</th><th>Franquicia</th><th>Estado</th><th class="n">Saldo en obra</th><th class="n">Programado</th>
+      <th class="n">Facturas por pagar</th><th class="n">OC por pagar</th><th class="n">Comprometido</th><th class="n">Disponible</th><th class="n">Cobertura</th></tr></thead><tbody>`
+    + (L.map(o => { const cob = o.comprometido ? (Number(o.saldo_en_obra) - Number(o.programado)) / o.comprometido : null;
+        return `<tr><td><b>${esc(o.codigo_atr)}</b><br><small>${esc(o.cliente || "")}${o.codigo_umb ? " · CC " + esc(o.codigo_umb) : ""}</small></td>
+        <td>${esc(o.franquicia)}<br><small>${esc(o.franquiciado || "")}</small></td><td><small>${esc(o.estado || "")}</small></td>
+        <td class="n">${$$(o.saldo_en_obra)}</td><td class="n">${Number(o.programado) ? $$(-o.programado) : "—"}</td>
+        <td class="n">${Number(o.facturas_por_pagar) ? $$(o.facturas_por_pagar) : "—"}</td>
+        <td class="n" title="${esc(o.oc_detalle)}">${o.oc_pendiente ? $$(o.oc_pendiente) + (o.n_oc ? `<br><small>${o.n_oc} OC</small>` : "") : "—"}</td>
+        <td class="n"><b>${$$(o.comprometido)}</b></td>
+        <td class="n ${o.disponible < 0 ? "rojo" : ""}"><b>${$$(o.disponible)}</b></td>
+        <td class="n">${cob == null ? "—" : Math.max(0, Math.round(cob * 100)) + "%"}</td></tr>`; }).join("")
+       || `<tr><td colspan="10" class="cp-vacio">${OCF.chip === "def" ? "✓ Ninguna obra con déficit con este filtro." : "Sin obras con este filtro."}</td></tr>`) + "</tbody>";
+  OCF.vis = L;
+}
+$("vista-ocf").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "ocf-act") return cargarOcf(true);
+  const c = t.closest("[data-ocfchip]"); if (c) { OCF.chip = c.dataset.ocfchip; return dibujarOcf(); }
+  const f = t.closest("[data-ocffr]"); if (f) { const k = f.dataset.ocffr; if (!k) OCF.frs.clear(); else OCF.frs.has(k) ? OCF.frs.delete(k) : OCF.frs.add(k); return dibujarOcf(); }
+  if (t.id === "ocf-xlsx") { const L = OCF.vis || []; if (!L.length) return toast("Sin datos para descargar.");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Obra", "Cliente", "Centro de costo", "Franquicia", "Franquiciado", "Estado", "Saldo en obra", "Programado", "Facturas por pagar", "OC por pagar", "OC (detalle)", "Comprometido", "Disponible"],
+      ...L.map(o => [o.codigo_atr, o.cliente, o.codigo_umb, o.franquicia, o.franquiciado, o.estado, +o.saldo_en_obra, +o.programado, +o.facturas_por_pagar, o.oc_pendiente, o.oc_detalle, o.comprometido, o.disponible])]), "Fondos vs compras");
+    XLSX.writeFile(wb, `Fondos vs compras comprometidas ${hoyISO()}.xlsx`); }
+});
+$("ocf-q").oninput = e => { OCF.q = e.target.value.trim().toLowerCase(); dibujarOcf(); };
+document.addEventListener("click", e => { const a = e.target.closest("[data-reg-cli]"); if (!a) return; e.preventDefault();
+  const r = REG.filas.find(x => x.id === +a.dataset.regCli), c = r && regCliente(r); if (!c) return;
+  const o = c.o, fila = (t, v, cls = "") => `<tr class="${cls}"><td>${t}</td><td class="n">${$$(v)}</td></tr>`;
+  modal(`<h3>¿Lo que pagó el cliente alcanza? · ${esc(r.obra)}</h3>
+    <p class="nota-sol">${esc(r.cliente || "")} · ${esc(r.id_pago)} ${esc(r.destinatario || "")}${r.n_factura_compra ? " · factura N° " + esc(r.n_factura_compra) : ""}. Regla especial (Dominicos): no se resta lo transferido a Dominicos.</p>
+    <table class="calc" style="width:100%">
+      ${fila("Pagado por el cliente (conciliado)", o.pago_cliente_conc)}
+      ${fila("− Comisión y servicios Getnet", -o.getnet, "sub")}${fila("− Royalty", -o.royalty_cobrado, "sub")}${fila("− Aquí Club cobrado", -o.aquiclub_cobrado, "sub")}
+      ${fila("− Obligaciones del franquiciado", -o.obligaciones, "sub")}${fila("− Proveedores ya pagados", -c.pagados, "sub")}
+      ${fila("= Disponible del cliente para proveedores", c.base, "tot")}
+      ${c.antes ? fila(`− Otros pagos a proveedor pendientes de la obra, registrados antes (${c.antes})`, -c.prev, "sub") : ""}
+      ${fila("− Este pago", -r.monto, "sub")}
+      ${fila(c.queda < 0 ? "= Excede lo pagado por el cliente" : "= Queda del cliente", c.queda, "tot")}
+      <tr><td colspan="2" style="border:0;height:6px"></td></tr>
+      ${fila("Informativo: transferido a Dominicos (no se resta)", o.transferido)}</table>
+    ${c.queda < 0 ? `<div class="cf-aviso rojo" style="margin-top:8px">Con este pago, Atrium pagaría a proveedores <b>${$$(-c.queda)}</b> más de lo que pagó el cliente (neto): queda por regularizar con Nostradomus.</div>` : ""}`,
+    [{ t: "Cerrar" }]);
+});
 async function cargarEspm(){
   if (!$("espm-mes").value) $("espm-mes").value = ESPM.mes || espmMesDef();
   const mes = $("espm-mes").value; if (!mes) return;
@@ -15484,6 +15635,28 @@ $("vista-tw").addEventListener("input", e => { if (e.target.id === "tw-q") { TW.
    Obras › Historial de pagos  ·  Aquí Club › Historial de pagos a proveedores
    El mismo pago se ve en Control de Pagos, Contabilidad y aquí: cuando Contabilidad lo marca pagado, se refleja al tiro.
    ===================================================================== */
+/* v153 · urgencia de pago de facturas de proveedor (153_factura_prioridad.sql) */
+const PRIO = { rojo: ["🔴", "Urgente · sí o sí esta semana"], verde: ["🟢", "Normal · esta semana, o la siguiente si no alcanzan los fondos"] };
+const PRIO_ORD = { rojo: 0, verde: 1 };
+const PRIOM = { porId: new Map(), porCod: new Map(), ok: false, err: "" };
+async function prioCargar(){
+  const r = await todo(() => db.from("v_factura_prioridad").select("documento_id,codigo,prioridad"));
+  PRIOM.err = r.error ? (/does not exist|schema cache|Could not find/i.test(r.error.message) ? "Para la urgencia falta ejecutar 153_factura_prioridad.sql en Supabase." : r.error.message) : "";
+  PRIOM.porId = new Map((r.data || []).map(x => [x.documento_id, x.prioridad])); PRIOM.porCod = new Map((r.data || []).map(x => [String(x.codigo).toUpperCase(), x.prioridad])); PRIOM.ok = !r.error;
+}
+const prioDe = (id, cod) => PRIOM.porId.get(id) || (cod ? PRIOM.porCod.get(String(cod).toUpperCase()) : null) || "";
+const prioIcono = pr => pr && PRIO[pr] ? `<span title="${esc(PRIO[pr][1])}" style="font-size:13px">${PRIO[pr][0]}</span>` : "";
+const prioSelect = (id, pr) => `<select class="prio-sel" data-prio-doc="${id}" title="Urgencia de pago" style="padding:2px 4px;font-size:13px">
+  <option value="" ${!pr ? "selected" : ""}>⚪ Sin marcar</option>${Object.entries(PRIO).map(([k, [e, t]]) => `<option value="${k}" ${pr === k ? "selected" : ""} title="${esc(t)}">${e} ${t.split(" · ")[0]}</option>`).join("")}</select>`;
+async function prioGuardar(id, pr){
+  const { error } = await db.rpc("factura_prioridad", { p: { id, prioridad: pr || "" } });
+  if (error) { toast("⚠ " + esc(/factura_prioridad|schema cache|does not exist/i.test(error.message) ? "Falta ejecutar 153_factura_prioridad.sql en Supabase." : errorAmigable(error.message)), 9000); return false; }
+  if (pr) PRIOM.porId.set(id, pr); else PRIOM.porId.delete(id);
+  return true;
+}
+document.addEventListener("change", async e => { const s = e.target.closest("[data-prio-doc]"); if (!s) return;
+  s.disabled = true; const ok = await prioGuardar(+s.dataset.prioDoc, s.value); s.disabled = false;
+  if (ok) { toast(s.value ? `✓ Urgencia: ${PRIO[s.value][0]} ${PRIO[s.value][1]}` : "✓ Urgencia quitada."); if (HIST.aqc) dibujarHist("aqc"); } });
 const HIST = { obra: null, aqc: null, q: { obra: "", aqc: "" }, etapa: { obra: "", aqc: "" }, dias: { obra: 120, aqc: 0 } };
 const histFH = v => v ? new Date(v).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "";
 const histQuien = v => v ? String(v).split("@")[0] : "";
@@ -15505,7 +15678,9 @@ async function cargarHist(tipo){
   const vista = tipo === "obra" ? "v_hist_pagos_obra" : "v_aqc_historial";
   const r = await todo(() => db.from(vista).select("*").order(tipo === "obra" ? "created_at" : "documento_id", { ascending: false }));
   if (r.error) { el.innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(r.error.message) ? "Falta ejecutar 61_carga_segura_historial.sql en Supabase." : esc(r.error.message)}</div>`; return; }
-  HIST[tipo] = r.data || []; dibujarHist(tipo);
+  HIST[tipo] = r.data || [];
+  if (tipo === "aqc") await prioCargar();
+  dibujarHist(tipo);
 }
 function dibujarHist(tipo){
   const el = $(tipo === "obra" ? "hpag-cuerpo" : "aqh-cuerpo"), L0 = HIST[tipo] || [];
@@ -15521,15 +15696,17 @@ function dibujarHist(tipo){
     <div class="chips" style="margin-bottom:10px"><button class="chip ${!et ? "activo" : ""}" data-histet="${tipo}" data-v="">Todas</button>
       ${etapas.map(e => `<button class="chip ${et === e ? "activo" : ""}" data-histet="${tipo}" data-v="${esc(e)}">${esc(e)} · ${base.filter(x => x.etapa === e).length}</button>`).join("")}</div>`;
   if (!L.length) { el.innerHTML = h + `<p class="nota-g">Sin resultados.</p>`; return; }
+  const pagadaAqc = x => /pagad/i.test(x.etapa || "") || x.pagada_externa;
+  if (tipo === "aqc") L.sort((a, b) => (pagadaAqc(a) - pagadaAqc(b)) || ((PRIO_ORD[prioDe(a.documento_id)] ?? 2) - (PRIO_ORD[prioDe(b.documento_id)] ?? 2)));
   const filas = L.slice(0, 600);
   if (tipo === "obra") h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Id pago</th><th>Obra · cliente</th><th>Ítem</th><th class="n">Monto</th><th>Estado</th><th>Recorrido</th></tr></thead><tbody>
     ${filas.map(x => `<tr><td><b>${esc(x.id_pago)}</b><br><small>${esc(x.fuente === "APP" ? "Página" : "Excel")}</small></td>
       <td><small>${esc(x.obra)}<br>${esc(x.cliente || "")}${x.proveedor ? "<br>Proveedor: " + esc(x.proveedor) + (x.n_factura ? " · F° " + esc(x.n_factura) : "") : ""}</small></td>
       <td><small>${esc(x.item)}</small></td><td class="n">${$$(x.monto)}</td><td><span class="pill ${HIST_PILL(x.etapa)}">${esc(x.etapa)}</span></td>
       <td><small>${histRecorrido(x)}</small></td></tr>`).join("")}</tbody></table></div>`;
-  else h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Factura</th><th>Proveedor</th><th>OC · obra</th><th class="n">Monto</th><th>Registrada en</th><th>Estado</th><th>Pago y recorrido</th></tr></thead><tbody>
-    ${filas.map(x => `<tr><td><b>F° ${esc(x.n_factura)}</b><br><small>${esc(x.id_factura)} · ${fecha(x.fecha_factura)}${x.tiene_pdf ? " · 📎 PDF" : ""}</small></td>
-      <td><small>${esc(x.proveedor)}</small></td><td><small>OC ${esc(x.numero_oc || "")} (${esc(x.estado_oc || "")})<br>${esc(x.obra || "")}</small></td>
+  else h += (PRIOM.err ? `<div class="cf-aviso">${esc(PRIOM.err)}</div>` : "") + `<div class="tabla-wrap"><table class="cp"><thead><tr><th title="Urgencia de pago (sólo facturas no pagadas)">Urgencia</th><th>Factura</th><th>Proveedor</th><th>OC · obra</th><th class="n">Monto</th><th>Registrada en</th><th>Estado</th><th>Pago y recorrido</th></tr></thead><tbody>
+    ${filas.map(x => `<tr><td style="white-space:nowrap">${pagadaAqc(x) ? prioIcono(prioDe(x.documento_id)) : puedeEditar() && PRIOM.ok ? prioSelect(x.documento_id, prioDe(x.documento_id)) : prioIcono(prioDe(x.documento_id))}</td><td><b>F° ${esc(x.n_factura)}</b><br><small>${esc(x.id_factura)} · ${fecha(x.fecha_factura)}${x.tiene_pdf ? " · 📎 PDF" : ""}</small></td>
+      <td><small>${esc(x.proveedor)}</small></td><td><small>OC ${esc(x.numero_oc || "")} (${esc(x.estado_oc || "")})<br>${x.obra ? `<a href="#" data-ficha="${esc(x.obra)}">${esc(x.obra)}</a>` : ""}</small></td>
       <td class="n">${$$(x.monto_total)}</td><td><small>${esc(x.registrada_en)}</small></td>
       <td><span class="pill ${HIST_PILL(x.etapa)}">${esc(x.etapa)}</span></td>
       <td><small>${x.id_pago ? `<b>${esc(x.id_pago)}</b> · ${$$(x.monto_pago)}<br>${histRecorrido(x)}` : x.pagada_externa ? "Pagada según el Excel (sin pago en la página)" : "Sin pago registrado"}</small></td></tr>`).join("")}</tbody></table></div>`;
