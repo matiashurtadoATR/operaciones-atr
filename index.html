@@ -891,8 +891,10 @@
   .rsp-cls.roy{background:#e4eef6;color:#1f5a85}.rsp-cls.no{background:#fbe6e4;color:#a1281f}.rsp-cls.inf{background:#eeeae8;color:#6f625b}
   #rsp-tabla td{vertical-align:top;font-size:12.5px;white-space:normal}
   #rsp-tabla{table-layout:fixed;width:100%}
-  #rsp-tabla th:nth-child(1){width:132px}#rsp-tabla th:nth-child(2){width:190px}#rsp-tabla th:nth-child(3){width:120px}
-  #rsp-tabla th:nth-child(4){width:115px}#rsp-tabla th:nth-child(5){width:95px}#rsp-tabla th:nth-child(6){width:92px}#rsp-tabla th:nth-child(7){width:120px}
+  #rsp-tabla th:nth-child(1){width:62px}#rsp-tabla th:nth-child(2){width:132px}#rsp-tabla th:nth-child(3){width:190px}#rsp-tabla th:nth-child(4){width:120px}
+  #rsp-tabla th:nth-child(5){width:115px}#rsp-tabla th:nth-child(6){width:95px}#rsp-tabla th:nth-child(7){width:92px}#rsp-tabla th:nth-child(8){width:120px}
+  #rsp-tabla tr.visto td{background:#f6f3f1}#rsp-tabla tr.visto td:not(:first-child){opacity:.72}
+  .rsp-visto{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--gris);text-align:center}
   #rsp-tabla td,#rsp-tabla th{white-space:normal;word-break:break-word}#rsp-tabla td.n{white-space:nowrap}
   #vista-rsp .tabla-wrap{overflow-x:auto}
   #rsp-tabla small{color:var(--gris)}
@@ -9418,15 +9420,34 @@ const ONB_DOCS = {
     "Comprobante de domicilio vigente (menos de 3 meses)", "Carpeta tributaria vigente", "Certificado de deuda de la CMF", "Informe comercial", "Declaraciones de renta de los últimos 3 años"] };
 // (v104b) siempre empresa: se pide todo (lista de persona jurídica + lo de persona natural que no se repite)
 ONB_DOCS.JURIDICA.push("Certificado de estado civil (representantes legales)", "Comprobante de domicilio vigente (menos de 3 meses)", "Declaraciones de renta de los últimos 3 años (representantes legales)");
+// (v151) igual que el formulario de carga: F30-1 si tiene trabajadores; Empresa en un Día cambia 3 documentos y quita el Diario Oficial
+const ODOC_PUB = "Publicación de la constitución y sus modificaciones";
+const ODOC_MUT = "Certificado de afiliación a mutual (IST, ISL, ACHS, MUSEG), si corresponde";
+const ODOC_F30 = "Certificado F30-1 de cumplimiento de obligaciones laborales y previsionales";
+const ODOC_EUD = { "Escritura pública de constitución de la sociedad y sus modificaciones": "Certificado de Estatuto Actualizado",
+  "Inscripción en el Registro de Comercio (no mayor a 30 días)": "Certificado de Anotaciones (no mayor a 30 días)",
+  "Escritura de poderes de representación, con certificado de vigencia": "Certificado de Vigencia" };
+ONB_DOCS.JURIDICA.splice(ONB_DOCS.JURIDICA.indexOf(ODOC_MUT), 0, ODOC_F30);
 ONB_DOCS.NATURAL = ONB_DOCS.JURIDICA;
-const ODOC = { lista: null, et: new Map(), chip: "onb", sel: {} };
+const ODOC = { lista: null, et: new Map(), chip: "onb", sel: {}, cond: new Map(), condSel: {}, abierto: "" };
 const odocActiva = r => !!r.fecha_activacion || ["Activada", "Operando"].includes(ODOC.et.get(r.codigo_atr));
-const odocPend = r => odocActiva(r) ? 0 : ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((r.docs || {})[d])).length;
+const odocCond = r => ({ ...(ODOC.cond.get(r.codigo_atr) || {}), ...(ODOC.condSel[r.codigo_atr] || {}) });
+const odocDocs = r => { const c = odocCond(r);
+  return ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d =>
+    !(d === ODOC_PUB && c.empresa_en_un_dia === true) && !(d === ODOC_F30 && c.tiene_trabajadores !== true) && !(d === ODOC_MUT && c.tiene_trabajadores === false)); };
+const odocNombre = (d, r) => (odocCond(r).empresa_en_un_dia === true && ODOC_EUD[d]) || d;
+const odocPend = r => odocActiva(r) ? 0 : odocDocs(r).filter(d => !["Recibido", "No aplica"].includes((r.docs || {})[d])).length;
+async function odocCargarCond(){
+  const c = await todo(() => db.from("v_onb_condicion").select("codigo_atr,empresa_en_un_dia,tiene_trabajadores"));
+  ODOC.condErr = c.error ? (/does not exist|schema cache|Could not find/i.test(c.error.message) ? "Para indicar Empresa en un Día / trabajadores falta ejecutar 151_onb_condiciones_documentos.sql en Supabase." : c.error.message) : "";
+  ODOC.cond = new Map((c.data || []).map(x => [x.codigo_atr, x]));
+}
 async function onbDocsMerge(L){
+  try { if (!ODOC.cond.size) await odocCargarCond(); } catch (_) {}
   try { const { data, error } = await todo(() => db.from("v_onb_documentos").select("codigo_atr,tipo_persona,docs,fecha_activacion"));
     if (error) return; const m = new Map((data || []).map(x => [x.codigo_atr, x]));
     L.forEach(r => { const x = m.get(r.codigo_atr); if (!x || esReservaATR(r) || r.fecha_activacion || ["Activada", "Operando", "Renunciada"].includes(r.etapa)) return;
-      r.docs_pend = ONB_DOCS[x.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"].filter(d => !["Recibido", "No aplica"].includes((x.docs || {})[d])).length; }); } catch (_) {}
+      r.docs_pend = odocDocs({ codigo_atr: r.codigo_atr, tipo_persona: x.tipo_persona }).filter(d => !["Recibido", "No aplica"].includes((x.docs || {})[d])).length; }); } catch (_) {}
 }
 // canon de entrada en cuotas: "al día con el plan de pago" si tiene cobros de canon y ninguna cuota vencida sin pagar
 async function onbCanonPlan(L){
@@ -9441,6 +9462,7 @@ async function cargarOnbDoc(forzar){
   $("onbdoc-cuerpo").innerHTML = `<p class="nota-g">Cargando…</p>`;
   const [d, e] = await Promise.all([todo(() => db.from("v_onb_documentos").select("*").order("codigo_atr")), todo(() => db.from("v_onb_estado").select("codigo_atr,etapa"))]);
   if (d.error) { $("onbdoc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(d.error.message) ? "Falta ejecutar 104_onb_vb_legal_documentos.sql en Supabase." : esc(d.error.message)}</div>`; return; }
+  await odocCargarCond(); ODOC.condSel = {};
   ODOC.et = new Map((e.data || []).map(x => [x.codigo_atr, x.etapa])); ODOC.lista = (d.data || []).filter(r => ODOC.et.get(r.codigo_atr) !== "Renunciada" && !esReservaATR(r)); ODOC.sel = {};
   dibujarOnbDoc();
 }
@@ -9452,29 +9474,40 @@ function dibujarOnbDoc(){
   const L = T.filter(r => fil(r) && (!q || [r.codigo_atr, r.franquiciado].join(" ").toLowerCase().includes(q)));
   const ed = puedeEditar();
   $("onbdoc-cuerpo").innerHTML = L.map(r => {
-    const tipo = r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL", D = ONB_DOCS[tipo], act = odocActiva(r), pend = odocPend(r), sel = ODOC.sel[r.codigo_atr] || {};
+    const D = odocDocs(r), act = odocActiva(r), pend = odocPend(r), sel = ODOC.sel[r.codigo_atr] || {}, c = odocCond(r);
     const est = d => sel[d] || (r.docs || {})[d] || (act ? "Recibido" : "Falta");
-    return `<details class="sf-det odoc" ${L.length === 1 ? "open" : ""}><summary><b>${esc(r.codigo_atr)}</b> ${esc(r.franquiciado || "")} <small>· ${esc(ODOC.et.get(r.codigo_atr) || "")}</small>
+    const cnd = (k, t) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px">${t}
+      ${[[true, "Sí"], [false, "No"]].map(([v, et]) => `<label class="odoc-op ${c[k] === v ? "on ok" : ""}"><input type="radio" name="oc-${esc(r.codigo_atr)}-${k}" data-ocf="${esc(r.codigo_atr)}" data-ock="${k}" value="${v}" ${c[k] === v ? "checked" : ""} ${ed && !ODOC.condErr ? "" : "disabled"}> ${et}</label>`).join("")}</span>`;
+    return `<details class="sf-det odoc" ${L.length === 1 || ODOC.abierto === r.codigo_atr ? "open" : ""}><summary><b>${esc(r.codigo_atr)}</b> ${esc(r.franquiciado || "")} <small>· ${esc(ODOC.et.get(r.codigo_atr) || "")}</small>
         <span class="${act || !pend ? "onb-al-dia" : "onb-falta"}" style="margin-left:8px">${act ? "Activa · se considera completa" : pend ? `${pend} de ${D.length} pendientes` : "✓ Documentación completa"}</span></summary>
-      <div class="sf-body"><table class="cp"><thead><tr><th>Documento</th><th>Estado</th></tr></thead><tbody>
-        ${D.map(d => `<tr><td>${esc(d)}</td><td style="white-space:nowrap">${["Recibido", "Falta", "No aplica"].map(v => `<label class="odoc-op ${est(d) === v ? "on " + (v === "Falta" ? "f" : "ok") : ""}"><input type="radio" name="od-${esc(r.codigo_atr)}-${D.indexOf(d)}" data-odf="${esc(r.codigo_atr)}" data-odd="${esc(d)}" value="${v}" ${est(d) === v ? "checked" : ""} ${ed ? "" : "disabled"}> ${v}</label>`).join("")}</td></tr>`).join("")}
+      <div class="sf-body"><div style="margin:0 0 8px;font-size:13px">${cnd("empresa_en_un_dia", "¿Empresa en un Día?")}${cnd("tiene_trabajadores", "¿Tiene trabajadores?")}
+        ${ODOC.condErr ? `<small class="rojo">${esc(ODOC.condErr)}</small>` : c.tiene_trabajadores == null ? `<small class="nota-g">Sin responder “trabajadores”: el F30-1 no se cuenta como pendiente.</small>` : ""}</div>
+        <table class="cp"><thead><tr><th>Documento</th><th>Estado</th></tr></thead><tbody>
+        ${D.map(d => `<tr><td>${esc(odocNombre(d, r))}</td><td style="white-space:nowrap">${["Recibido", "Falta", "No aplica"].map(v => `<label class="odoc-op ${est(d) === v ? "on " + (v === "Falta" ? "f" : "ok") : ""}"><input type="radio" name="od-${esc(r.codigo_atr)}-${D.indexOf(d)}" data-odf="${esc(r.codigo_atr)}" data-odd="${esc(d)}" value="${v}" ${est(d) === v ? "checked" : ""} ${ed ? "" : "disabled"}> ${v}</label>`).join("")}</td></tr>`).join("")}
       </tbody></table>
       ${ed ? `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sec" data-odtodo="${esc(r.codigo_atr)}">Marcar todo recibido</button><button class="btn" data-odguardar="${esc(r.codigo_atr)}">Guardar</button></div>` : ""}
       ${r.actualizado_en ? `<p class="nota-g" style="margin:4px 0 0">Última actualización ${fecha(String(r.actualizado_en).slice(0, 10))}</p>` : ""}</div></details>`;
   }).join("") || `<p class="nota-g">Sin franquicias con este filtro.</p>`;
 }
-$("vista-onbdoc").addEventListener("change", e => { const i = e.target; if (!i.dataset.odf) return;
+$("vista-onbdoc").addEventListener("change", e => { const i = e.target;
+  if (i.dataset.ocf) { (ODOC.condSel[i.dataset.ocf] = ODOC.condSel[i.dataset.ocf] || {})[i.dataset.ock] = i.value === "true"; ODOC.abierto = i.dataset.ocf; return dibujarOnbDoc(); }
+  if (!i.dataset.odf) return;
   (ODOC.sel[i.dataset.odf] = ODOC.sel[i.dataset.odf] || {})[i.dataset.odd] = i.value;
   i.closest("td").querySelectorAll("label").forEach(l => { const on = l.querySelector("input").checked; l.className = "odoc-op" + (on ? " on " + (l.querySelector("input").value === "Falta" ? "f" : "ok") : ""); }); });
 $("vista-onbdoc").addEventListener("click", async e => {
   const t = e.target;
   if (t.id === "onbdoc-act") return cargarOnbDoc(true);
   const c = t.closest("[data-odchip]"); if (c) { ODOC.chip = c.dataset.odchip; return dibujarOnbDoc(); }
-  if (t.dataset.odtodo) { const r = ODOC.lista.find(x => x.codigo_atr === t.dataset.odtodo); const D = ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"];
+  if (t.dataset.odtodo) { const r = ODOC.lista.find(x => x.codigo_atr === t.dataset.odtodo); const D = odocDocs(r); ODOC.abierto = r.codigo_atr;
     ODOC.sel[r.codigo_atr] = Object.fromEntries(D.map(d => [d, "Recibido"])); dibujarOnbDoc(); const det = [...document.querySelectorAll("#onbdoc-cuerpo details")].find(x => x.querySelector(`[data-odguardar="${CSS.escape(r.codigo_atr)}"]`)); if (det) det.open = true; return; }
-  if (t.dataset.odguardar) { const f = t.dataset.odguardar, r = ODOC.lista.find(x => x.codigo_atr === f), D = ONB_DOCS[r.tipo_persona === "JURIDICA" ? "JURIDICA" : "NATURAL"];
+  if (t.dataset.odguardar) { const f = t.dataset.odguardar, r = ODOC.lista.find(x => x.codigo_atr === f), D = odocDocs(r);
     const items = D.map(d => ({ doc: d, estado: (ODOC.sel[f] || {})[d] || (r.docs || {})[d] || "Falta" }));
-    t.disabled = true; const { error } = await db.rpc("onb_docs_guardar", { p: { f, items } }); t.disabled = false;
+    t.disabled = true; ODOC.abierto = f;
+    if (ODOC.condSel[f]) { const c = odocCond(r);
+      const rc = await db.rpc("onb_condicion_guardar", { p: { f, empresa_en_un_dia: c.empresa_en_un_dia ?? null, tiene_trabajadores: c.tiene_trabajadores ?? null } });
+      if (rc.error) { t.disabled = false; return toast("⚠ " + esc(/does not exist|schema cache/i.test(rc.error.message) ? "Falta ejecutar 151_onb_condiciones_documentos.sql en Supabase." : errorAmigable(rc.error.message)), 9000); }
+      ODOC.cond.set(f, { codigo_atr: f, ...c }); delete ODOC.condSel[f]; }
+    const { error } = await db.rpc("onb_docs_guardar", { p: { f, items } }); t.disabled = false;
     if (error) return toast("⚠ " + esc(/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 104_onb_vb_legal_documentos.sql en Supabase." : errorAmigable(error.message)), 9000);
     r.docs = Object.fromEntries(items.map(x => [x.doc, x.estado])); r.actualizado_en = new Date().toISOString(); delete ODOC.sel[f]; ONB.filas = null;
     toast(`✓ Documentos de ${esc(f)} guardados.`); dibujarOnbDoc(); }
@@ -10709,7 +10742,10 @@ function cfPdfImprimir(){
 /* =====================================================================
    v33 · REPORTE ESPAÑA (COBRO): CSV de España ↔ v_espana_obras
    ===================================================================== */
-const RSP = { csv: null, archivo: "", obras: null, filas: [], chip: "cobradas", fr: "", q: "" };
+const RSP = { csv: null, archivo: "", obras: null, filas: [], chip: "cobradas", fr: "", q: "", vistos: new Map(), ocultarVistos: false, vistoErr: "" };
+// v150 · "Visto": firma de lo que se vio (si cambia en un CSV nuevo, se avisa)
+const rspFirma = f => [f.cls, f.dif ?? "", ...f.al.map(a => a[1])].join("§");
+const rspVisto = f => { const v = RSP.vistos.get(String(f.e.uuid).toUpperCase()); return !v ? null : { ...v, cambio: v.firma !== rspFirma(f) }; };
 const RSP_COBRA = ["sold", "in_progress", "finished"];
 const RSP_EST = { sold: "Sold · vendida", in_progress: "In Progress · en curso", finished: "Finished · terminada", accepted: "Accepted · aceptada",
   on_hold: "On hold · en espera", on_visit: "On visit · visita", on_budget: "On budget · presupuesto", contact_pending: "Contacto pendiente",
@@ -10746,6 +10782,9 @@ async function cargarReporteEspana(forzar){
     const r = await todo(() => db.from("v_espana_obras").select("*"));
     if (r.error) { $("rsp-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Error: ${esc(r.error.message)}<br>¿Ejecutaste 30_reporte_espana.sql en Supabase?</td></tr></tbody>`; return; }
     RSP.obras = r.data || [];
+    const v = await todo(() => db.from("rsp_visto").select("uuid,firma,visto_en,visto_por"));
+    RSP.vistoErr = v.error ? (/does not exist|schema cache|Could not find/i.test(v.error.message) ? "Para marcar «Visto» falta ejecutar 150_reporte_espana_visto.sql en Supabase." : v.error.message) : "";
+    RSP.vistos = new Map((v.data || []).map(x => [String(x.uuid).toUpperCase(), x]));
   }
   if (!RSP.csv) { try { const g = JSON.parse(localStorage.getItem("rsp_csv") || "null"); if (g) { RSP.csv = g.filas; RSP.archivo = g.archivo; } } catch (e) {} }
   rspCruzar(); dibujarReporteEspana();
@@ -10818,13 +10857,21 @@ function dibujarReporteEspana(){
        || `<tr><td colspan="5" class="cp-vacio">Todas nuestras obras con contrato aparecen en el CSV.</td></tr>`) + "</tbody>";
     return;
   }
-  const L = RSP.chip === "cobradas" ? cobr : RSP.chip === "inf" ? inf : cobr.filter(f => f.cls === RSP.chip);
+  const L0 = RSP.chip === "cobradas" ? cobr : RSP.chip === "inf" ? inf : cobr.filter(f => f.cls === RSP.chip);
+  const nVis = L0.filter(f => { const v = rspVisto(f); return v && !v.cambio; }).length;
+  const L = RSP.ocultarVistos ? L0.filter(f => { const v = rspVisto(f); return !v || v.cambio; }) : L0;
+  $("rsp-chips").innerHTML += `<label class="nota-g" style="margin-left:10px;display:inline-flex;gap:5px;align-items:center;cursor:pointer">
+    <input type="checkbox" id="rsp-ocultar" ${RSP.ocultarVistos ? "checked" : ""}> Ocultar vistos (${nVis} de ${L0.length})</label>`
+    + (RSP.vistoErr ? ` <small class="rojo">${esc(RSP.vistoErr)}</small>` : "");
   const orden = { no: 0, roy: 1, rev: 2, ok: 3, inf: 4 };
   L.sort((a, b) => orden[a.cls] - orden[b.cls] || String(b.e.reserva).localeCompare(String(a.e.reserva)));
-  $("rsp-tabla").innerHTML = `<thead><tr><th>Resultado</th><th>Obra (España)</th><th>Estado España / nuestro</th><th class="n">Monto neto España / nuestro</th><th class="n">Diferencia</th>
+  $("rsp-tabla").innerHTML = `<thead><tr><th title="Márcalo cuando ya lo revisaste, aunque no esté resuelto">Visto</th><th>Resultado</th><th>Obra (España)</th><th>Estado España / nuestro</th><th class="n">Monto neto España / nuestro</th><th class="n">Diferencia</th>
       <th>Fecha contrato</th><th>Royalty nuestro</th><th>Alertas u observaciones</th></tr></thead><tbody>` +
-    (L.map(f => { const e = f.e, o = f.o;
-      return `<tr><td><span class="rsp-cls ${f.cls}">${RSP_CLS[f.cls]}</span></td>
+    (L.map(f => { const e = f.e, o = f.o, v = rspVisto(f), ok = v && !v.cambio;
+      return `<tr class="${ok ? "visto" : ""}"><td><label class="rsp-visto" title="${v ? `Visto ${twFechaHora(v.visto_en)}${v.visto_por ? " · " + esc(v.visto_por) : ""}` : "Marcar como visto"}">
+          <input type="checkbox" data-rsp-visto="${esc(e.uuid)}" ${ok ? "checked" : ""} ${puedeEditar() && !RSP.vistoErr ? "" : "disabled"}>
+          ${ok ? fecha(String(v.visto_en).slice(0, 10)) : v && v.cambio ? `<b style="color:#b26a00" title="La obra cambió desde que la marcaste (resultado, diferencia o alertas)">cambió</b>` : ""}</label></td>
+        <td><span class="rsp-cls ${f.cls}">${RSP_CLS[f.cls]}</span></td>
         <td><b>${esc(e.uuid)}</b><br><small>${esc(e.lic)} · ${esc(e.servicio)} · canal ${esc(e.canal)}${e.reserva ? " · reserva " + fecha(e.reserva) : ""}</small>${o ? `<br><small>${esc(o.cliente || "")}${o.centro_costo ? " · CC " + esc(o.centro_costo) : ""}</small>` : ""}</td>
         <td>${esc(RSP_EST[e.estado] || e.estado)}<br><small>nosotros: ${o ? esc(o.estado || "—") + (o.avance_pct != null ? " · " + Math.round(o.avance_pct * 100) + "%" : "") : "—"}</small></td>
         <td class="n">${$$(e.importe)}<br><small>${o && o.monto_neto != null ? $$(o.monto_neto) : "—"}</small></td>
@@ -10832,8 +10879,19 @@ function dibujarReporteEspana(){
         <td>${o && o.fecha_contrato ? fecha(o.fecha_contrato) : `<span class="rojo">sin contrato</span>`}</td>
         <td>${f.roy ? `<b>${esc(f.roy)}</b><br><small>${$$(o.royalty_cobrado)} de ${$$(o.royalty_esperado)}${o.fecha_royalty ? "<br>cobrado " + fecha(o.fecha_royalty) : ""}${o.folios_royalty ? "<br>factura " + esc(o.folios_royalty) : ""}</small>` : "—"}</td>
         <td>${f.al.length ? `<ul class="rsp-al">${f.al.map(a => `<li class="${a[0]}">${esc(a[1])}</li>`).join("")}</ul>` : `<small>Todo coincide.</small>`}</td></tr>`; }).join("")
-     || `<tr><td colspan="8" class="cp-vacio">Sin obras con este filtro.</td></tr>`) + "</tbody>";
+     || `<tr><td colspan="9" class="cp-vacio">${RSP.ocultarVistos && L0.length ? "Todas las obras de este filtro ya están vistas." : "Sin obras con este filtro."}</td></tr>`) + "</tbody>";
 }
+document.addEventListener("change", async e => {
+  if (e.target.id === "rsp-ocultar") { RSP.ocultarVistos = e.target.checked; return dibujarReporteEspana(); }
+  const c = e.target.closest("[data-rsp-visto]"); if (!c) return;
+  const uuid = c.dataset.rspVisto, f = RSP.filas.find(x => x.e.uuid === uuid); if (!f) return;
+  const k = String(uuid).toUpperCase(); c.disabled = true;
+  const r = c.checked ? await db.from("rsp_visto").upsert({ uuid: k, firma: rspFirma(f), visto_en: new Date().toISOString(), visto_por: SESION.email || null }).select().single()
+                      : await db.from("rsp_visto").delete().eq("uuid", k);
+  if (r.error) { c.checked = !c.checked; c.disabled = false; return toast("⚠ " + esc(r.error.message), 8000); }
+  if (c.checked) RSP.vistos.set(k, r.data || { uuid: k, firma: rspFirma(f), visto_en: new Date().toISOString() }); else RSP.vistos.delete(k);
+  dibujarReporteEspana();
+});
 $("rsp-archivo").onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
   try {
@@ -11399,7 +11457,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 149;
+const VERSION_PAGINA = 151;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
