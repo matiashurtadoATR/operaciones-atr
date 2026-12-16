@@ -1560,24 +1560,26 @@
     <div class="menu-fondo" id="menu-fondo"></div>
     <nav class="menu" data-v20="1">
       <h4 id="menu-h-rep" data-area="operaciones">Reportes</h4>
-      <h5 data-area="operaciones">Obras y franquicias</h5>
-      <button class="activo" data-rep="negocio" data-area="operaciones">Resumen Negocio<small>Ficha de una obra</small></button>
+      <button data-rep="ger" data-area="operaciones" data-solo-supabase="1" style="font-weight:600">Panorama gerencial<small>Vista general · red, obras y finanzas</small></button>
+      <h5 data-area="operaciones">Franquiciados</h5>
       <button data-rep="franq" data-area="operaciones" data-solo-supabase="1">Resumen Franquiciado<small>Ficha de una franquicia</small></button>
-      <button data-rep="sf" data-area="operaciones" data-solo-supabase="1">Situación financiera de franquicias<small>Deudas, obras, transferido y por qué falta</small></button>
+      <button data-rep="sf" data-area="operaciones" data-solo-supabase="1">Situación financiera<small>Deudas, obras, transferido y por qué falta</small></button>
+      <button data-rep="venc" data-area="operaciones" data-solo-supabase="1">Vencimientos<small>Seguros TRC y RC · boleta de garantía</small></button>
+      <h5 data-area="operaciones">Obras</h5>
+      <button class="activo" data-rep="negocio" data-area="operaciones">Resumen Negocio<small>Ficha de una obra</small></button>
       <button data-rep="eo" data-area="operaciones" data-solo-supabase="1">Estado de obras<small>Estado automático · qué falta para avanzar</small></button>
-      <button data-rep="ger" data-area="operaciones" data-solo-supabase="1">Panorama gerencial<small>Red, obras y finanzas</small></button>
-      <h5 data-area="operaciones">Finanzas</h5>
       <button data-rep="rmat" data-area="operaciones" data-solo-supabase="1">Materiales por tipo de obra<small>% del contrato en materiales · obras terminadas</small></button>
-      <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato · Aquí Club</small></button>
+      <h5 data-area="operaciones">Finanzas</h5>
+      <button data-rep="rfin" data-area="operaciones" data-solo-supabase="1">Finanzas por franquicia<small>Entradas, salidas y % del contrato</small></button>
       <button data-rep="cpi" data-area="operaciones" data-solo-supabase="1">Reporte CPI<small>Facturación a Atrium · para Fernando</small></button>
       <h5 data-area="operaciones">Aquí Club</h5>
-      <button data-rep="erq" data-area="operaciones" data-solo-supabase="1">Aquí Club como empresa<small>Estado de resultados · capacidad · EBITDA objetivo · proyección</small></button>
-      <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Aquí Club · indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
-      <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Aquí Club<small>Cobros por franquicia · facturados y pendientes</small></button>
+      <button data-rep="erq" data-area="operaciones" data-solo-supabase="1">Estado de resultados<small>Como empresa · capacidad · EBITDA objetivo · proyección</small></button>
+      <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
+      <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Cobros por franquicia<small>Facturados y pendientes</small></button>
       <h5 data-area="operaciones">España</h5>
-      <button data-rep="espm" data-area="operaciones" data-solo-supabase="1">Reporte mensual España<small>Fees del mes · Excel para España</small></button>
-      <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero España<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
-      <button data-rep="rsp" data-area="operaciones" data-solo-supabase="1">Reporte España (cobro)<small>Sube el CSV de España y valida su cobro</small></button>
+      <button data-rep="espm" data-area="operaciones" data-solo-supabase="1">Reporte mensual<small>Fees del mes · Excel para España</small></button>
+      <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
+      <button data-rep="rsp" data-area="operaciones" data-solo-supabase="1">Validación de cobro<small>Sube el CSV de España y valida su cobro</small></button>
 
       <h4 class="sep" data-area="operaciones">Obras</h4>
       <h5 data-area="operaciones">Pagos</h5>
@@ -2273,6 +2275,20 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-venc" class="oculto">
+      <div class="cp-head">
+        <div><h1>Vencimientos de franquiciados</h1><p><b>Seguros TRC y RC</b> de cada franquicia y <b>boleta de garantía</b> (sólo franquicias con tienda).
+          <b>Clic en una fecha</b> para ver el detalle: N° de póliza o boleta, compañía o banco, monto y fechas. Los datos se ingresan en <b>Ingreso de datos › Franquicias</b>.</p></div>
+        <div class="acciones"><button class="btn sec" id="venc-act">Actualizar</button><button class="btn sec" id="venc-xlsx">Descargar Excel</button></div>
+      </div>
+      <div class="kpis" id="venc-kpis"></div>
+      <div class="controles"><div class="campo obra"><label>Buscar</label><input id="venc-q" placeholder="Franquicia, razón social, N° de póliza…" autocomplete="off"></div>
+        <div class="campo"><label>Por vencer: próximos</label><select id="venc-dias"><option value="15">15 días</option><option value="30" selected>30 días</option><option value="60">60 días</option><option value="90">90 días</option></select></div></div>
+      <div class="chips" id="venc-chips" style="margin-bottom:12px"></div>
+      <div class="tabla-wrap"><table class="cp" id="venc-tabla"></table></div>
+      <p class="nota-g">Para avisar a los franquiciados que elijas: <b>Panel › Operaciones › Franquiciados › Vencimientos (seguros y boleta) → franquiciados</b> (sale desde operaciones@).
+        Las reservas (Id ATR…) y las franquicias renunciadas no aparecen.</p>
+     </section>
      <section id="vista-ocf" class="oculto">
       <div class="cp-head">
         <div><h1>Fondos vs compras comprometidas</h1><p>Obras cuyo dinero no alcanza para lo que falta pagar de sus <b>órdenes de compra</b> y <b>facturas de proveedor</b>.
@@ -2920,7 +2936,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2943,6 +2959,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "carf") cargarCar();
   if (rep === "espm") cargarEspm();
   if (rep === "ocf") cargarOcf();
+  if (rep === "venc") cargarVenc();
   if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
@@ -2990,7 +3007,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -4121,6 +4138,16 @@ const MODULOS = {
       { k: "trc_hasta", t: "Fecha vencimiento TRC", tipo: "fecha", w: 135 },
       { k: "rc_desde", t: "Fecha activación RC", tipo: "fecha", w: 125 },
       { k: "rc_hasta", t: "Fecha vencimiento RC", tipo: "fecha", w: 130 },
+      { k: "poliza_trc", t: "N° póliza TRC", w: 120 },
+      { k: "aseguradora_trc", t: "Compañía TRC", w: 130 },
+      { k: "poliza_rc", t: "N° póliza RC", w: 120 },
+      { k: "aseguradora_rc", t: "Compañía RC", w: 130 },
+      { k: "boleta_numero", t: "N° boleta de garantía", w: 130, ayuda: "Sólo franquicias con tienda" },
+      { k: "boleta_banco", t: "Banco boleta", w: 130 },
+      { k: "boleta_monto", t: "Monto boleta", w: 110, ayuda: "Número (ej. 150 o 2.500.000). La moneda va en la columna siguiente." },
+      { k: "boleta_moneda", t: "Moneda boleta", tipo: "lista", lista: "moneda_boleta", w: 90 },
+      { k: "boleta_emision", t: "Fecha emisión boleta", tipo: "fecha", w: 125 },
+      { k: "boleta_vencimiento", t: "Fecha vencimiento boleta", tipo: "fecha", w: 140 },
       { k: "comentarios", t: "Comentarios del Negocio", w: 260 },
       { k: "n_obras", t: "N° obras", ro: 1, w: 70 },
       { k: "nombre_correo_1", t: "Nombre correo 1", w: 150 },
@@ -4265,6 +4292,7 @@ async function cargarListas(){
                  { valor: "Operaciones", etiqueta: "Todo menos facturación" }, { valor: "Contabilidad", etiqueta: "Sólo el menú Contabilidad" }];
   LISTAS.cesion_derechos = [{ valor: "Realizada" }, { valor: "No realizada" }, { valor: "No necesaria" }];
   LISTAS.contrato_arriendo = [{ valor: "Firmado" }, { valor: "No firmado" }];
+  LISTAS.moneda_boleta = [{ valor: "UF" }, { valor: "CLP" }];
   let html = "";
   for (const [k, arr] of Object.entries(LISTAS))
     html += `<datalist id="dl-${k}">${arr.map(o => `<option value="${esc(o.valor)}">${esc(o.etiqueta || "")}</option>`).join("")}</datalist>`;
@@ -11549,7 +11577,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 155;
+const VERSION_PAGINA = 156;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -11970,7 +11998,7 @@ $("ing-vertodo").addEventListener("change", () => dibujarGrilla());
    El menú lateral se agrupa por los títulos (h4); al elegir un área sólo se ven sus ítems.
    ===================================================================== */
 const AREA_INFO = {
-  "Reportes":       { d: "Resumen de obra y de franquiciado, panorama gerencial, CPI, Aquí Club e informes España.",
+  "Reportes":       { d: "Panorama gerencial, franquiciados (resumen, situación financiera, vencimientos), obras, finanzas, Aquí Club y España.",
                       ic: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' },
   "Obras":          { d: "Remodelaciones: control y registro de pagos, solicitudes, cartola, alertas e ingreso de pagos y obras.",
                       ic: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
@@ -14010,6 +14038,89 @@ function dibujarCalm(){
 $("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
 /* ---------- v153 · Obras › Fondos vs compras comprometidas (v_cp_obras_saldo + v_obra_oc_pendiente de la 147) ---------- */
 const OCF = { d: null, chip: "def", frs: new Set(), q: "", err: "" };
+/* v156 · Reportes › Franquiciados › Vencimientos: seguros TRC y RC + boleta de garantía (sólo tiendas) */
+const VENC = { d: null, q: "", chip: "alerta", dias: 30 };
+const VENC_T = [["trc", "Seguro TRC"], ["rc", "Seguro RC"], ["bol", "Boleta de garantía"]];
+const vencDias = f => f ? Math.round((new Date(String(f).slice(0, 10) + "T00:00:00") - new Date(hoyISO() + "T00:00:00")) / 864e5) : null;
+function vencCelda(r, k){
+  if (k === "bol" && !r.aplica_boleta) return { est: "na" };
+  const f = k === "bol" ? r.bol_vence : r[k + "_hasta"];
+  if (!f) return { est: "sin" };
+  const d = vencDias(f); return { est: d < 0 ? "venc" : d <= VENC.dias ? "pronto" : "ok", d, f };
+}
+const vencTxt = d => d < 0 ? `vencido hace ${-d} día${d === -1 ? "" : "s"}` : d === 0 ? "vence hoy" : `en ${d} día${d === 1 ? "" : "s"}`;
+async function cargarVenc(forzar){
+  if (VENC.d && !forzar) return dibujarVenc();
+  $("venc-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
+  const r = await todo(() => db.from("v_fr_vencimientos").select("*").order("codigo_atr"));
+  if (r.error) { $("venc-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">${/does not exist|schema cache|Could not find/i.test(r.error.message)
+      ? "Falta ejecutar 156_vencimientos_seguros_boletas.sql en Supabase." : "Error: " + esc(r.error.message)}</td></tr></tbody>`; return; }
+  VENC.d = r.data || []; dibujarVenc();
+}
+function dibujarVenc(){
+  const q = VENC.q, F = (VENC.d || []).map(r => ({ r, c: Object.fromEntries(VENC_T.map(([k]) => [k, vencCelda(r, k)])) }));
+  const tiene = (x, e) => Object.values(x.c).some(c => c.est === e);
+  const base = F.filter(x => !q || [x.r.codigo_atr, x.r.franquiciado, x.r.rut, x.r.trc_numero, x.r.rc_numero, x.r.bol_numero, x.r.bol_banco].join(" ").toLowerCase().includes(q));
+  const G = { alerta: base.filter(x => tiene(x, "venc") || tiene(x, "pronto")), venc: base.filter(x => tiene(x, "venc")), pronto: base.filter(x => tiene(x, "pronto")),
+              sin: base.filter(x => tiene(x, "sin")), todo: base };
+  const orden = x => Math.min(...Object.values(x.c).map(c => c.d ?? (c.est === "sin" ? 5000 : 99999)));
+  const L = (G[VENC.chip] || base).slice().sort((a, b) => orden(a) - orden(b) || a.r.codigo_atr.localeCompare(b.r.codigo_atr));
+  const n = e => base.reduce((s, x) => s + Object.values(x.c).filter(c => c.est === e).length, 0);
+  $("venc-kpis").innerHTML = `
+    <div class="kpi ${n("venc") ? "alerta" : ""}"><div class="t">Vencidos</div><div class="v ${n("venc") ? "rojo" : ""}">${n("venc")}</div><div class="s">documentos</div></div>
+    <div class="kpi ${n("pronto") ? "alerta" : ""}"><div class="t">Por vencer</div><div class="v">${n("pronto")}</div><div class="s">en los próximos ${VENC.dias} días</div></div>
+    <div class="kpi"><div class="t">Sin registrar</div><div class="v">${n("sin")}</div><div class="s">sin fecha de vencimiento</div></div>
+    <div class="kpi"><div class="t">Al día</div><div class="v">${n("ok")}</div><div class="s">de ${base.length} franquicias</div></div>`;
+  $("venc-chips").innerHTML = [["alerta", "Vencidos o por vencer", G.alerta.length], ["venc", "Vencidos", G.venc.length], ["pronto", "Por vencer", G.pronto.length],
+    ["sin", "Sin registrar", G.sin.length], ["todo", "Todas", base.length]]
+    .map(([k, t, c]) => `<button class="chip ${VENC.chip === k ? "activo" : ""}" data-vencchip="${k}">${t}<b>${c}</b></button>`).join("");
+  const celda = (x, k) => { const c = x.c[k], dv = `data-venc="${esc(x.r.codigo_atr)}|${k}"`, st = `style="text-decoration:none;cursor:pointer"`;
+    if (c.est === "na") return `<td class="c"><small class="nota-g">No aplica</small></td>`;
+    if (c.est === "sin") return `<td class="c"><a href="#" class="pill sin" ${dv} ${st} title="Ver detalle">Sin registrar</a></td>`;
+    return `<td class="c"><a href="#" class="pill ${{ venc: "no", pronto: "parcial", ok: "ok" }[c.est]}" ${dv} ${st} title="Ver detalle">${fecha(c.f)}</a><br><small class="${c.est === "venc" ? "rojo" : "nota-g"}">${vencTxt(c.d)}</small></td>`; };
+  $("venc-tabla").innerHTML = `<thead><tr><th>Franquicia</th><th>Razón social</th><th>Tipo</th>${VENC_T.map(([, t]) => `<th class="c">${t}</th>`).join("")}</tr></thead><tbody>`
+    + (L.map(x => `<tr><td><b>${esc(x.r.codigo_atr)}</b></td><td>${esc(x.r.franquiciado || "")}${x.r.rut ? `<br><small class="nota-g">${esc(x.r.rut)}</small>` : ""}</td>
+        <td><small>${esc(x.r.tipo || "")}</small></td>${VENC_T.map(([k]) => celda(x, k)).join("")}</tr>`).join("")
+       || `<tr><td colspan="6" class="cp-vacio">${VENC.chip === "alerta" ? `✓ Nada vencido ni por vencer en los próximos ${VENC.dias} días.` : "Sin franquicias con este filtro."}</td></tr>`) + "</tbody>";
+  VENC.vis = L;
+}
+function vencDetalle(cod, k){
+  const r = (VENC.d || []).find(x => x.codigo_atr === cod); if (!r) return;
+  const c = vencCelda(r, k), nom = Object.fromEntries(VENC_T)[k];
+  const fila = (t, v) => `<tr><td>${t}</td><td class="n"><b>${v == null || v === "" ? "—" : v}</b></td></tr>`;
+  const filas = k === "bol"
+    ? fila("N° de boleta", esc(r.bol_numero || "")) + fila("Banco", esc(r.bol_banco || ""))
+      + fila("Monto", r.bol_monto == null ? "" : r.bol_moneda === "UF" ? "UF " + Number(r.bol_monto).toLocaleString("es-CL") : $$(r.bol_monto))
+      + fila("Fecha de emisión", fecha(r.bol_emision)) + fila("Fecha de vencimiento", fecha(r.bol_vence))
+    : fila("N° de póliza", esc(r[k + "_numero"] || "")) + fila("Compañía", esc(r[k + "_entidad"] || ""))
+      + fila("Fecha de activación", fecha(r[k + "_desde"])) + fila("Fecha de vencimiento", fecha(r[k + "_hasta"]))
+      + fila("Pagado", r[k + "_hasta"] ? (r[k + "_pagado"] ? "Sí" : "No") : "");
+  const est = c.est === "na" ? `<div class="cf-aviso">La boleta de garantía sólo se pide a franquicias con tienda.</div>`
+    : c.est === "sin" ? `<div class="cf-aviso">Sin fecha de vencimiento registrada: complétala en Ingreso de datos › Franquicias.</div>`
+    : `<div class="cf-aviso ${c.est === "venc" ? "rojo" : ""}" style="margin-top:8px"><b>${c.est === "venc" ? "Vencido" : c.est === "pronto" ? "Por vencer" : "Vigente"}</b> · ${vencTxt(c.d)}</div>`;
+  const bot = [{ t: "Cerrar", sec: 1 }];
+  if (["editor", "admin"].includes(SESION.rol)) bot.unshift({ t: "Editar datos", fn: () => { editarDesdeFicha("franquicias", cod, () => cargarVenc(true)); } });
+  modal(`<h3>${esc(nom)} · ${esc(cod)}</h3><p class="nota-sol">${esc(r.franquiciado || "")}${r.rut ? " · " + esc(r.rut) : ""}${r.tipo ? " · " + esc(r.tipo) : ""}</p>
+    <table class="calc" style="width:100%">${filas}</table>${est}`, bot);
+}
+$("vista-venc").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "venc-act") return cargarVenc(true);
+  const ch = t.closest("[data-vencchip]"); if (ch) { VENC.chip = ch.dataset.vencchip; return dibujarVenc(); }
+  const a = t.closest("[data-venc]"); if (a) { e.preventDefault(); const [cod, k] = a.dataset.venc.split("|"); return vencDetalle(cod, k); }
+  if (t.id === "venc-xlsx") { const L = VENC.vis || []; if (!L.length) return toast("Sin datos para descargar.");
+    const est = c => c.est === "na" ? "No aplica" : c.est === "sin" ? "Sin registrar" : c.est === "venc" ? "Vencido" : c.est === "pronto" ? "Por vencer" : "Vigente";
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Franquicia", "Razón social", "RUT", "Tipo",
+        "TRC vencimiento", "TRC estado", "TRC N° póliza", "TRC compañía", "RC vencimiento", "RC estado", "RC N° póliza", "RC compañía",
+        "Boleta vencimiento", "Boleta estado", "Boleta N°", "Boleta banco", "Boleta monto", "Boleta moneda", "Boleta emisión"],
+      ...L.map(({ r, c }) => [r.codigo_atr, r.franquiciado, r.rut, r.tipo,
+        fecha(r.trc_hasta), est(c.trc), r.trc_numero, r.trc_entidad, fecha(r.rc_hasta), est(c.rc), r.rc_numero, r.rc_entidad,
+        fecha(r.bol_vence), est(c.bol), r.bol_numero, r.bol_banco, r.bol_monto == null ? "" : +r.bol_monto, r.bol_moneda, fecha(r.bol_emision)])]), "Vencimientos");
+    XLSX.writeFile(wb, `Vencimientos franquiciados ${hoyISO()}.xlsx`); }
+});
+$("venc-q").oninput = e => { VENC.q = e.target.value.trim().toLowerCase(); dibujarVenc(); };
+$("venc-dias").onchange = e => { VENC.dias = +e.target.value || 30; dibujarVenc(); };
 async function cargarOcf(forzar){
   if (OCF.d && !forzar) return dibujarOcf();
   $("ocf-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
