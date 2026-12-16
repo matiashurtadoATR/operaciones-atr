@@ -243,6 +243,17 @@
   .barra-p i{position:absolute;left:0;top:0;bottom:0;background:var(--naranjo);border-radius:4px}
   .barra-p em{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--cafe);opacity:.55}
   .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .reu-cfg{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;font-size:14px}
+  .reu-grupo{margin-bottom:18px}.reu-grupo h3{font-size:16px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;text-transform:capitalize}
+  .reu-tema{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .reu-tema.visto{border-left:4px solid #3c9a4f}
+  .reu-ruta{font-size:11.5px;color:var(--naranjo);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+  .reu-tit{font-size:15.5px;font-weight:700;margin:2px 0}.reu-ref{font-size:13px;margin-bottom:4px}
+  .reu-com{display:flex;gap:8px;font-size:13px;margin:8px 0 0;line-height:1.35}.reu-autor{background:#faf7f5;border-radius:8px;padding:7px 9px}
+  .reu-av{flex:0 0 26px;height:26px;border-radius:50%;background:#ead9cf;color:#6b4a3a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .reu-res{background:#e9f5eb;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}
+  .reu-nuevo{display:flex;gap:6px;margin-top:8px}.reu-nuevo input{flex:1;min-width:0;border:1px solid var(--linea);border-radius:6px;padding:6px 8px;font-size:13px}
+  .reu-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.reu-links{margin-left:auto;font-size:12px}
   .pill.ok{background:#e3f3e6;color:#1e6b2b}
   .pill.parcial{background:#fff1dc;color:#9a5b00}
   .pill.sin{background:#eeeae8;color:#6f625b}
@@ -1559,6 +1570,8 @@
   <div class="app">
     <div class="menu-fondo" id="menu-fondo"></div>
     <nav class="menu" data-v20="1">
+      <h4 id="menu-h-reu" class="oculto">Reuniones</h4>
+      <button data-rep="reu" id="menu-reu" class="oculto" data-solo-supabase="1">Reunión semanal<small>Temas por ver · comentarios · vistos<span class="n-ctrl" id="reu-n"></span></small></button>
       <h4 id="menu-h-rep" data-area="operaciones">Reportes</h4>
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1" style="font-weight:600">Panorama gerencial<small>Vista general · red, obras y finanzas</small></button>
       <h5 data-area="operaciones">Franquiciados</h5>
@@ -2275,6 +2288,17 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-reu" class="oculto">
+      <div class="cp-head">
+        <div><h1>Reunión semanal</h1><p>Temas para cada reunión: cualquiera de los participantes agrega temas y comenta; en la reunión se marca <b>✓ Visto</b> con lo conversado y pasa a <b>Vistos</b>.
+          <br><small class="nota-g" id="reu-part"></small></p></div>
+        <div class="acciones"><button class="btn" id="reu-nuevo">+ Agregar tema</button><button class="btn sec" id="reu-cit" title="Panel › Correos › Reunión semanal">✉ Enviar citación</button>
+          <button class="btn sec" id="reu-act">Actualizar</button><button class="btn sec" id="reu-xlsx">Excel</button></div>
+      </div>
+      <div class="tarjeta-g" id="reu-config"></div>
+      <div class="chips" id="reu-chips" style="margin-bottom:12px"></div>
+      <div id="reu-lista"></div>
+     </section>
      <section id="vista-venc" class="oculto">
       <div class="cp-head">
         <div><h1>Vencimientos de franquiciados</h1><p><b>Seguros TRC y RC</b> de cada franquicia y <b>boleta de garantía</b> (sólo franquicias con tienda).
@@ -2766,6 +2790,7 @@ async function entrarApp(){
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
+    reuAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
@@ -2936,7 +2961,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2960,6 +2985,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "espm") cargarEspm();
   if (rep === "ocf") cargarOcf();
   if (rep === "venc") cargarVenc();
+  if (rep === "reu") cargarReu();
   if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
@@ -3007,7 +3033,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -11577,7 +11603,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 156;
+const VERSION_PAGINA = 157;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14038,6 +14064,216 @@ function dibujarCalm(){
 $("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
 /* ---------- v153 · Obras › Fondos vs compras comprometidas (v_cp_obras_saldo + v_obra_oc_pendiente de la 147) ---------- */
 const OCF = { d: null, chip: "def", frs: new Set(), q: "", err: "" };
+/* v157 · REUNIONES SEMANALES: temas por reunión, clasificados, comentarios, visto con resolución (157_reuniones.sql) */
+const REU = { d: null, tab: "porver", cat: "", ok: false };
+const REU_DIAS = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const REU_PANEL = { bienvenida_fr: "Bienvenida franquiciado", onb_pend: "Pendientes de onboarding", ultimatum: "Ultimátum de pago", descuentos: "Descuentos de obras",
+  solicitudes: "Solicitudes de factura", facturas: "Facturas a franquiciados", rsp: "Reporte España", correos_corp: "Correos corporativos → TI", mediospago: "Medios de pago Getnet",
+  vencimientos: "Vencimientos → franquiciados", correo_libre: "Correo libre", contratos_pend: "Contratos sin firmar", sinfact: "Pagos sin factura", getnet: "Getnet: importar" };
+// clasificación alineada con ATRIUM GO (vista = pantalla de la página · panel = tarea del Panel que manda el correo)
+const REU_TAX = {
+  Franquiciado: {
+    "Onboarding": { d: ["Documentos (V°B° Legal)", "Seguros TRC y RC", "Garantía de obra", "Canon de entrada", "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Medios de pago Getnet", "Cesión de derechos", "Contrato arriendo tienda", "Correos corporativos / AQUÍ ONE", "Bienvenida Aquí Club", "Activación"], panel: ["onb_pend", "bienvenida_fr"], vista: "onb" },
+    "Cobranza": { d: ["Royalty", "Aquí Club", "Plataforma tecnológica", "Canon de entrada", "Arriendo tienda", "Cartelería digital", "Mínimos trimestrales", "Ultimátum / descuento de obras"], panel: ["ultimatum", "descuentos"], vista: "cob" },
+    "Facturación": { d: ["Solicitud de factura", "Envío de facturas", "Nota de crédito", "Reporte España"], panel: ["solicitudes", "facturas"], vista: "cf" },
+    "Soporte": { d: ["AQUÍ ONE", "Correos corporativos", "Medios de pago Getnet", "Accesos / credenciales"], panel: ["correos_corp", "mediospago"], vista: "ccorp" },
+    "Vencimientos": { d: ["Seguro TRC", "Seguro RC", "Boleta de garantía"], panel: ["vencimientos"], vista: "venc" },
+    "Comunicación": { d: ["Correo a un franquiciado", "Aviso a toda la red", "Reunión con el franquiciado"], panel: ["correo_libre"] },
+    "Contrato": { d: ["Reserva / firma de contrato", "Renuncia", "Cesión", "Incumplimiento"], panel: ["contratos_pend"] },
+    "Situación financiera": { d: ["Deuda", "Transferencias", "Saldo de obras"], vista: "sf" },
+    "Otro": { d: [] } },
+  Obra: {
+    "Pagos de cliente": { d: ["Por conciliar", "Getnet", "Pago faltante"], vista: "porc", panel: ["getnet"] },
+    "Proveedores y OC": { d: ["Orden de compra", "Factura de proveedor", "Pago urgente", "Pago rechazado"], vista: "pagos" },
+    "Fondos": { d: ["Saldo negativo", "Fondos vs compras comprometidas", "Descuento entre obras"], vista: "ocf" },
+    "Royalty y facturación": { d: ["Royalty", "Factura de venta", "Pago sin factura"], vista: "sugf", panel: ["sinfact"] },
+    "Estado de la obra": { d: ["Avance", "Cierre / finalización", "Atraso"], vista: "eo" },
+    "Cliente": { d: ["Reclamo", "Postventa", "Contrato"] },
+    "Otro": { d: [] } },
+  General: { "ATRIUM GO / sistemas": { d: [] }, "Equipo y procesos": { d: [] }, "Aquí Club": { d: [] }, "España": { d: [] }, "Otro": { d: [] } }
+};
+const reuF = f => { if (!f) return ""; const d = new Date(String(f).slice(0, 10) + "T00:00:00"); return `${REU_DIAS[d.getDay() || 7]} ${fecha(f)}`; };
+const reuCuando = ts => ts ? new Date(ts).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const reuIni = n => esc(String(n || "?").split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
+async function reuAcceso(){
+  try { const r = await db.rpc("reu_acceso"); REU.ok = !r.error && r.data === true; } catch (_) { REU.ok = false; }
+  ["menu-h-reu", "menu-reu"].forEach(id => $(id) && $(id).classList.toggle("oculto", !REU.ok));
+  if (REU.ok) reuContador();
+}
+async function reuContador(){
+  const r = await db.rpc("reu_datos"); if (r.error) return;
+  REU.d = r.data; const n = (REU.d.temas || []).filter(t => t.estado === "Por ver").length;
+  if ($("reu-n")) $("reu-n").textContent = n ? n : "";
+}
+async function cargarReu(forzar){
+  if (REU.d && !forzar) return dibujarReu();
+  $("reu-lista").innerHTML = `<p class="cp-vacio">Cargando…</p>`;
+  const r = await db.rpc("reu_datos");
+  if (r.error) { $("reu-lista").innerHTML = `<p class="cp-vacio">${/does not exist|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 157_reuniones.sql en Supabase." : esc(errorAmigable(r.error.message))}</p>`; return; }
+  REU.d = r.data; dibujarReu();
+}
+async function reuRpc(fn, p, ok){
+  const r = await db.rpc(fn, { p });
+  if (r.error) { toast("⚠ " + esc(errorAmigable(r.error.message)), 8000); return false; }
+  if (ok) toast(ok); await cargarReu(true); return true;
+}
+function reuProximas(n = 6){            // próximas fechas: las programadas + las del día configurado
+  const d = REU.d, s = new Set((d.reuniones || []).filter(r => r.estado === "Programada" && r.fecha >= d.hoy).map(r => r.fecha));
+  let f = new Date(d.proxima + "T00:00:00");
+  for (let i = 0; i < n; i++) { s.add(`${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`); f.setDate(f.getDate() + 7); }
+  return [...s].sort().slice(0, n + 2);
+}
+function reuTemaHtml(t){
+  const tx = (REU_TAX[t.categoria] || {})[t.tema] || {}, mia = t.creado_por === REU.d.yo || SESION.rol === "admin";
+  const ruta = [t.categoria, t.tema, t.detalle].filter(Boolean).map(esc).join(" › ");
+  const ref = t.franquicia ? `<a href="#" data-franq="${esc(t.franquicia)}">${esc(t.franquicia)}</a>${t.franquiciado ? " · " + esc(t.franquiciado) : ""}`
+            : t.obra ? `<a href="#" data-ficha="${esc(t.obra)}">${esc(t.obra)}</a>${t.cliente ? " · " + esc(t.cliente) : ""}` : "";
+  const coms = (t.comentarios || []).map(c => `<div class="reu-com"><span class="reu-av">${reuIni(c.autor)}</span><div><b>${esc(c.autor)}</b> <small class="nota-g">${reuCuando(c.creado_en)}</small><br>${esc(c.texto).replace(/\n/g, "<br>")}</div></div>`).join("");
+  const links = [tx.vista ? `<a href="#" class="link-chico" data-reuvista="${tx.vista}">Ver en ATRIUM GO →</a>` : "",
+                 ...(tx.panel || []).map(k => `<a href="#" class="link-chico" data-reupanel="${k}" title="Abrir esta tarea en el Panel">✉ Panel: ${esc(REU_PANEL[k] || k)}</a>`)].filter(Boolean).join(" · ");
+  const visto = t.estado === "Visto";
+  return `<div class="reu-tema ${visto ? "visto" : ""}" data-reutema="${t.id}">
+    <div class="reu-ruta">${ruta}${t.especifico ? ` · <i>${esc(t.especifico)}</i>` : ""}</div>
+    <div class="reu-tit">${esc(t.titulo)}</div>${ref ? `<div class="reu-ref">${ref}</div>` : ""}
+    <div class="reu-com reu-autor"><span class="reu-av">${reuIni(t.autor)}</span><div><b>${esc(t.autor)}</b> <small class="nota-g">agregó el tema · ${reuCuando(t.creado_en)}${t.editado_en ? " · editado" : ""}</small>${t.descripcion ? "<br>" + esc(t.descripcion).replace(/\n/g, "<br>") : ""}</div></div>
+    ${coms}
+    ${visto ? `<div class="reu-res"><b>✓ Visto</b> · ${esc(t.visto_por || "")} · ${reuCuando(t.visto_en)}${t.resolucion ? `<br>${esc(t.resolucion).replace(/\n/g, "<br>")}` : ""}</div>` : ""}
+    <div class="reu-nuevo"><input placeholder="Agregar comentario…" data-reucomin="${t.id}"><button class="cf-btn" data-reucom="${t.id}">Comentar</button></div>
+    <div class="reu-acc">${visto ? `<button class="cf-btn" data-reureabrir="${t.id}">↺ Reabrir</button>`
+      : `<button class="btn-acc" data-reuvisto="${t.id}">✓ Visto…</button><button class="cf-btn" data-reumover="${t.id}">Mover…</button>`}
+      ${mia && !visto ? `<button class="cf-btn" data-reueditar="${t.id}">Editar</button><button class="cf-btn" data-reudesc="${t.id}">Descartar</button>` : ""}
+      ${links ? `<span class="reu-links">${links}</span>` : ""}</div></div>`;
+}
+function dibujarReu(){
+  const d = REU.d; if (!d) return;
+  const T = (d.temas || []).filter(t => !REU.cat || t.categoria === REU.cat);
+  const porver = T.filter(t => t.estado === "Por ver"), vistos = T.filter(t => t.estado === "Visto");
+  const prox = (d.reuniones || []).find(r => r.fecha >= d.hoy && r.estado === "Programada");
+  const dias = prox ? Math.round((new Date(prox.fecha + "T00:00:00") - new Date(d.hoy + "T00:00:00")) / 864e5) : null;
+  const nProx = prox ? porver.filter(t => t.reunion_id === prox.id).length : 0;
+  $("reu-part").textContent = "Participantes: " + (d.participantes || []).map(p => p.nombre).join(" · ");
+  $("reu-config").innerHTML = `<div class="reu-cfg">
+      <div>🗓 Reunión <b>${d.periodica ? "todos los " + REU_DIAS[d.dia] : "no periódica"}</b>${d.hora ? ` a las <b>${esc(d.hora)}</b>` : ""} <a href="#" class="link-chico" id="reu-cfg-ed">Cambiar…</a></div>
+      ${prox ? `<div>Próxima: <b>${reuF(prox.fecha)}${prox.hora ? " · " + esc(prox.hora) : ""}</b>${prox.movida_desde ? ` <small class="nota-g">(movida desde el ${fecha(prox.movida_desde)})</small>` : ""}
+        · ${nProx} tema${nProx === 1 ? "" : "s"} · ${prox.citacion_en ? `<span class="pill ok">Citación enviada ${reuCuando(prox.citacion_en)}</span>` : `<span class="pill sin">Citación sin enviar</span>`}
+        <a href="#" class="link-chico" data-reumovreu="${prox.fecha}">Mover esta reunión…</a></div>` : ""}
+    </div>
+    ${prox && dias <= 2 && !prox.citacion_en && nProx ? `<div class="cf-aviso" style="margin-top:8px">La reunión es ${dias === 0 ? "<b>hoy</b>" : dias === 1 ? "<b>mañana</b>" : `en <b>${dias} días</b>`}: envía la citación con los ${nProx} temas.
+      <button class="btn-acc" data-reupanel="reunion">✉ Enviar citación (Panel)</button></div>` : ""}`;
+  $("reu-chips").innerHTML = [["porver", "Por ver", porver.length], ["vistos", "Vistos", vistos.length]]
+      .map(([k, t, n]) => `<button class="chip ${REU.tab === k ? "activo" : ""}" data-reutab="${k}">${t}<b>${n}</b></button>`).join("")
+    + `<span style="margin:0 6px;color:#ccc">|</span>` + [["", "Todo"], ["Franquiciado", "Franquiciado"], ["Obra", "Obra"], ["General", "General"]]
+      .map(([k, t]) => `<button class="chip ${REU.cat === k ? "activo" : ""}" data-reucat="${k}">${t}</button>`).join("");
+  const reus = new Map((d.reuniones || []).map(r => [r.id, r]));
+  const L = REU.tab === "porver" ? porver : vistos.slice().sort((a, b) => String(b.visto_en).localeCompare(String(a.visto_en)));
+  const grupos = new Map(); L.forEach(t => { const k = t.reunion_id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(t); });
+  const orden = [...grupos.keys()].sort((a, b) => (REU.tab === "porver" ? 1 : -1) * String(reus.get(a)?.fecha || "").localeCompare(String(reus.get(b)?.fecha || "")));
+  $("reu-lista").innerHTML = orden.map(id => { const r = reus.get(id) || { fecha: grupos.get(id)[0].fecha }, pasada = r.fecha < d.hoy;
+      return `<div class="reu-grupo"><h3>${reuF(r.fecha)}${r.hora ? ` <small>${esc(r.hora)}</small>` : ""}
+          ${REU.tab === "porver" && pasada ? `<span class="pill no">reunión pasada</span> <button class="cf-btn" data-reupasar="${id}">Pasar a la próxima</button>` : ""}
+          ${REU.tab === "porver" && !pasada ? `<a href="#" class="link-chico" data-reumovreu="${r.fecha}">Mover…</a>` : ""}</h3>
+        ${grupos.get(id).map(reuTemaHtml).join("")}</div>`; }).join("")
+    || `<p class="cp-vacio">${REU.tab === "porver" ? "No hay temas por ver. Usa «+ Agregar tema»." : "Aún no hay temas vistos."}</p>`;
+}
+function reuFormTema(t){
+  const d = REU.d, nueva = !t; t = t || { categoria: "", fecha: d.proxima };
+  const fechas = reuProximas(); if (t.fecha && !fechas.includes(t.fecha)) fechas.unshift(t.fecha);
+  const pr = modal(`<h3>${nueva ? "Agregar tema" : "Editar tema"}</h3>
+    <label class="campo">¿Para qué reunión?<select id="rt-fecha">${fechas.map(f => `<option value="${f}" ${f === t.fecha ? "selected" : ""}>${reuF(f)}</option>`).join("")}<option value="otra">Otra fecha…</option></select></label>
+    <label class="campo oculto" id="rt-otra-l">Fecha<input type="date" id="rt-otra"></label>
+    <div class="campo"><label>¿De qué se trata?</label><div class="chips" id="rt-cat">${Object.keys(REU_TAX).map(c => `<button type="button" class="chip ${t.categoria === c ? "activo" : ""}" data-rtcat="${c}">${c}</button>`).join("")}</div></div>
+    <div id="rt-resto" class="${t.categoria ? "" : "oculto"}">
+      <label class="campo">Tema<select id="rt-tema"></select></label>
+      <label class="campo" id="rt-det-l">Detalle<select id="rt-det"></select></label>
+      <label class="campo">Específico (opcional)<input id="rt-esp" value="${esc(t.especifico || "")}" placeholder="ej. póliza vence el 20-01, falta el endoso…"></label>
+      <label class="campo" id="rt-fr-l">Franquicia (opcional)<input id="rt-fr" list="rt-dl-fr" value="${esc(t.franquicia || "")}" placeholder="R12345"></label>
+      <label class="campo" id="rt-ob-l">Obra (opcional)<input id="rt-ob" list="rt-dl-ob" value="${esc(t.obra || "")}" placeholder="Id ATR de la obra"></label>
+      <p class="nota-g" id="rt-hint"></p>
+    </div>
+    <label class="campo">Título<input id="rt-tit" value="${esc(t.titulo || "")}" placeholder="En una línea: qué hay que ver"></label>
+    <label class="campo">${nueva ? "Tu comentario" : "Comentario inicial"} (opcional)<textarea id="rt-desc" rows="3">${esc(t.descripcion || "")}</textarea></label>
+    <datalist id="rt-dl-fr">${(d.franquicias || []).map(f => `<option value="${esc(f.c)}">${esc(f.n || "")}</option>`).join("")}</datalist>
+    <datalist id="rt-dl-ob">${(OBRAS || []).slice(0, 4000).map(o => `<option value="${esc(o.codigo_atr)}">${esc((o.cliente || "") + " · " + (o.franquicia || ""))}</option>`).join("")}</datalist>`,
+    [{ t: "Cancelar", sec: 1 }, { t: nueva ? "Agregar" : "Guardar", fn: async m => {
+      const q = s => m.querySelector(s), cat = (q("#rt-cat .chip.activo") || {}).dataset?.rtcat;
+      if (!cat) { toast("Elige si es de un Franquiciado, una Obra o General."); return false; }
+      const f = q("#rt-fecha").value === "otra" ? q("#rt-otra").value : q("#rt-fecha").value;
+      if (!f) { toast("Indica la fecha de la reunión."); return false; }
+      return reuRpc("reu_tema_guardar", { id: t.id || "", fecha: f, categoria: cat, tema: q("#rt-tema").value, detalle: q("#rt-det").value, especifico: q("#rt-esp").value,
+        franquicia: cat === "Franquiciado" ? q("#rt-fr").value : "", obra: cat === "Obra" ? q("#rt-ob").value : "", titulo: q("#rt-tit").value, descripcion: q("#rt-desc").value },
+        nueva ? "Tema agregado." : "Tema actualizado.");
+    } }]);
+  const m = [...document.querySelectorAll(".modal-fondo")].pop(), q = s => m.querySelector(s);
+  const pintar = (tema, det) => {
+    const cat = (q("#rt-cat .chip.activo") || {}).dataset?.rtcat; if (!cat) return;
+    q("#rt-resto").classList.remove("oculto");
+    const temas = Object.keys(REU_TAX[cat]); tema = tema && temas.includes(tema) ? tema : (temas.includes(q("#rt-tema").value) ? q("#rt-tema").value : temas[0]);
+    q("#rt-tema").innerHTML = temas.map(x => `<option ${x === tema ? "selected" : ""}>${esc(x)}</option>`).join("");
+    const tx = REU_TAX[cat][tema] || { d: [] };
+    q("#rt-det").innerHTML = `<option value="">—</option>` + tx.d.map(x => `<option ${x === det ? "selected" : ""}>${esc(x)}</option>`).join("");
+    q("#rt-det-l").classList.toggle("oculto", !tx.d.length);
+    q("#rt-fr-l").classList.toggle("oculto", cat !== "Franquiciado"); q("#rt-ob-l").classList.toggle("oculto", cat !== "Obra");
+    q("#rt-hint").innerHTML = (tx.panel || []).length ? "Correo relacionado en el Panel: " + tx.panel.map(k => `<b>${esc(REU_PANEL[k] || k)}</b>`).join(" · ") : "";
+  };
+  if (t.categoria) pintar(t.tema, t.detalle);
+  m.addEventListener("click", e => { const c = e.target.closest("[data-rtcat]"); if (!c) return;
+    m.querySelectorAll("[data-rtcat]").forEach(x => x.classList.toggle("activo", x === c)); pintar(); });
+  q("#rt-tema").addEventListener("change", () => pintar(q("#rt-tema").value));
+  q("#rt-fecha").addEventListener("change", () => q("#rt-otra-l").classList.toggle("oculto", q("#rt-fecha").value !== "otra"));
+  return pr;
+}
+function reuMoverReunion(desde){
+  const d = REU.d;
+  modal(`<h3>Mover la reunión del ${reuF(desde)}</h3><p class="nota-g">Los temas por ver se van con ella. Si ese día ya hay reunión, se juntan. La reunión periódica sigue igual las semanas siguientes.</p>
+    <label class="campo">Nueva fecha<input type="date" id="rm-f" value="${desde}"></label><label class="campo">Hora<input id="rm-h" value="${esc(d.hora || "")}"></label>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Mover", fn: m => { const a = m.querySelector("#rm-f").value; if (!a) { toast("Indica la fecha."); return false; }
+      return reuRpc("reu_mover", { desde, a, hora: m.querySelector("#rm-h").value }, "Reunión movida."); } }]);
+}
+$("vista-reu").addEventListener("click", async e => {
+  const t = e.target, d = REU.d, tema = id => (d.temas || []).find(x => x.id === +id);
+  if (t.id === "reu-act") return cargarReu(true);
+  if (t.id === "reu-nuevo") return reuFormTema();
+  if (t.id === "reu-cit") return abrirPanel({ tarea: "reunion" });
+  if (t.id === "reu-cfg-ed") { e.preventDefault();
+    return modal(`<h3>Reunión semanal</h3><label class="campo">Día<select id="rc-d">${REU_DIAS.slice(1).map((x, i) => `<option value="${i + 1}" ${d.dia === i + 1 ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="campo">Hora<input id="rc-h" value="${esc(d.hora || "10:00")}"></label>
+      <label class="campo"><span><input type="checkbox" id="rc-p" ${d.periodica ? "checked" : ""}> Periódica: todas las semanas ese día</span></label>
+      <p class="nota-g">Si sólo una semana cambia, usa «Mover esta reunión».</p>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => reuRpc("reu_config", { dia: m.querySelector("#rc-d").value, hora: m.querySelector("#rc-h").value, periodica: m.querySelector("#rc-p").checked ? "si" : "no" }, "Guardado.") }]); }
+  const x = t.closest("[data-reutab],[data-reucat],[data-reumovreu],[data-reupasar],[data-reucom],[data-reuvisto],[data-reureabrir],[data-reumover],[data-reueditar],[data-reudesc],[data-reuvista],[data-reupanel]");
+  if (!x) return; e.preventDefault(); const ds = x.dataset;
+  if (ds.reutab) { REU.tab = ds.reutab; return dibujarReu(); }
+  if (ds.reucat !== undefined) { REU.cat = ds.reucat; return dibujarReu(); }
+  if (ds.reumovreu) return reuMoverReunion(ds.reumovreu);
+  if (ds.reuvista) return irA(ds.reuvista);
+  if (ds.reupanel) return abrirPanel({ tarea: ds.reupanel });
+  if (ds.reupasar) { const L = (d.temas || []).filter(z => z.reunion_id === +ds.reupasar && z.estado === "Por ver");
+    if (!confirm(`¿Pasar ${L.length} tema(s) a la reunión del ${reuF(d.proxima)}?`)) return;
+    for (const z of L) { const r = await db.rpc("reu_tema_estado", { p: { id: z.id, estado: "Por ver", fecha: d.proxima } }); if (r.error) { toast("⚠ " + esc(errorAmigable(r.error.message))); break; } }
+    toast("Temas pasados a la próxima reunión."); return cargarReu(true); }
+  if (ds.reucom) { const inp = $("vista-reu").querySelector(`[data-reucomin="${ds.reucom}"]`), v = (inp.value || "").trim(); if (!v) return inp.focus();
+    return reuRpc("reu_comentar", { tema_id: +ds.reucom, texto: v }, "Comentario agregado."); }
+  if (ds.reuvisto) { const z = tema(ds.reuvisto);
+    return modal(`<h3>✓ Visto · ${esc(z.titulo)}</h3><p class="nota-g">Lo que se conversó y la solución o próximos pasos. El tema pasa a «Vistos».</p>
+      <label class="campo">Lo conversado / solución<textarea id="rv-r" rows="5"></textarea></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Marcar visto", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Visto", resolucion: m.querySelector("#rv-r").value }, "Tema visto.") }]); }
+  if (ds.reureabrir) { const z = tema(ds.reureabrir);
+    return modal(`<h3>Reabrir · ${esc(z.titulo)}</h3><label class="campo">¿Para qué reunión?<select id="ro-f">${reuProximas().map(f => `<option value="${f}">${reuF(f)}</option>`).join("")}</select></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Reabrir", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", fecha: m.querySelector("#ro-f").value }, "Tema reabierto.") }]); }
+  if (ds.reumover) { const z = tema(ds.reumover);
+    return modal(`<h3>Mover tema · ${esc(z.titulo)}</h3><label class="campo">A la reunión del<select id="ro-f">${reuProximas().filter(f => f !== z.fecha).map(f => `<option value="${f}">${reuF(f)}</option>`).join("")}</select></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Mover", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", fecha: m.querySelector("#ro-f").value }, "Tema movido.") }]); }
+  if (ds.reueditar) return reuFormTema(tema(ds.reueditar));
+  if (ds.reudesc) { if (!confirm("¿Descartar este tema? (ya no se verá)")) return; return reuRpc("reu_tema_estado", { id: +ds.reudesc, estado: "Descartado" }, "Tema descartado."); }
+});
+$("vista-reu").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.reucomin) { e.preventDefault(); $("vista-reu").querySelector(`[data-reucom="${e.target.dataset.reucomin}"]`).click(); } });
+$("reu-xlsx").onclick = () => { const L = (REU.d?.temas || []); if (!L.length) return toast("Sin temas.");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Reunión", "Estado", "Categoría", "Tema", "Detalle", "Específico", "Franquicia / obra", "Título", "Agregado por", "Comentario inicial", "Comentarios", "Visto por", "Lo conversado / solución"],
+    ...L.map(t => [fecha(t.fecha), t.estado, t.categoria, t.tema, t.detalle, t.especifico, t.franquicia || t.obra || "", t.titulo, t.autor, t.descripcion,
+      (t.comentarios || []).map(c => `${c.autor}: ${c.texto}`).join("\n"), t.visto_por, t.resolucion])]), "Reuniones");
+  XLSX.writeFile(wb, `Reuniones ${hoyISO()}.xlsx`); };
+
 /* v156 · Reportes › Franquiciados › Vencimientos: seguros TRC y RC + boleta de garantía (sólo tiendas) */
 const VENC = { d: null, q: "", chip: "alerta", dias: 30 };
 const VENC_T = [["trc", "Seguro TRC"], ["rc", "Seguro RC"], ["bol", "Boleta de garantía"]];
