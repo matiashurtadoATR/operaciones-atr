@@ -3588,7 +3588,7 @@ function cpxDibRev(sug){
         <td><span class="tipo-acc ${x.concepto === "Aquí Club" ? "aqc" : "prov"}">${esc(x.concepto)}</span> <small>${esc(x.accion || "")}</small><br><small>${esc(x.detalle || "")}</small>
           <br><a href="#" class="link-chico" data-cpxcalcd="${esc(x.clave)}">${CPX.calcD.has(x.clave) ? "Ocultar cálculo ▲" : "Ver cálculo ▼"}</a></td>
         <td class="n"><b>${$$(x.monto)}</b>${x.concepto === "Royalty" && x.monto_canal != null ? `<br><small>canal ${$$(x.monto_canal)} · mkt ${$$(x.monto_marketing)}</small>` : ""}</td>
-        ${ed ? `<td class="cpx-acc"><button class="btn-acc" data-cpxcob="${esc(x.clave)}">Aceptar</button><button class="cf-btn" data-cpxcobno="${esc(x.clave)}">Rechazar</button></td>` : ""}</tr>${CPX.calcD.has(x.clave) ? `<tr class="detalle"><td colspan="4">${cpxCalcCobro(x)}</td></tr>` : ""}`;
+        ${ed ? `<td class="cpx-acc"><button class="btn-acc" data-cpxcob="${esc(x.clave)}" ${String(x.clave).startsWith("FAC|") ? `title="El cobro ya está registrado (${esc(x.id_pago || "")}): sólo se pide la factura"` : ""}>${String(x.clave).startsWith("FAC|") ? "Solicitar factura" : "Aceptar"}</button><button class="cf-btn" data-cpxcobno="${esc(x.clave)}">Rechazar</button></td>` : ""}</tr>${CPX.calcD.has(x.clave) ? `<tr class="detalle"><td colspan="4">${cpxCalcCobro(x)}</td></tr>` : ""}`;
       return sec("D", "Cobros de royalty y Aquí Club", "Lo que se descuenta de la obra a favor de Atrium. Al aceptar se registra el cobro y se pide la factura (visto bueno de Patricio → Contabilidad). Es la misma lista de Control Facturación › Royalty y Aquí Club: lo que hagas en una se ve en la otra.",
         [D.map(filaD), D], `<th>Obra</th><th>Concepto</th><th class="n">Monto</th>${ed ? "<th></th>" : ""}`); })();
 }
@@ -3819,11 +3819,14 @@ $("vista-pagos").addEventListener("click", async e => {
   if (t.dataset.cpxcalc) { e.preventDefault(); const o = t.dataset.cpxcalc; CPX.calc.has(o) ? CPX.calc.delete(o) : CPX.calc.add(o); return cpxDibujar(); }
   if (t.id === "cpx-nueva-tr") return cpxNuevaTransferencia();
   if (t.dataset.cpxcob) { const x = CPX.cobros.find(y => y.clave === t.dataset.cpxcob); if (!x) return;
-    if (!confirm(`¿Aceptar el cobro de ${x.concepto} en ${x.obra} por ${$$(x.monto)}?\n\nSe registra el cobro en la obra y se pide la factura (queda esperando el visto bueno de Patricio; luego la emite Contabilidad).`)) return;
+    const soloFac = String(x.clave).startsWith("FAC|");
+    if (!confirm(soloFac
+      ? `¿Solicitar la factura de ${x.concepto} en ${x.obra} por ${$$(x.monto)}?\n\nEl cobro YA está registrado (${x.id_pago || ""}): NO se registra otro. Sólo se pide la factura a Contabilidad.`
+      : `¿Aceptar el cobro de ${x.concepto} en ${x.obra} por ${$$(x.monto)}?\n\nSe registra el cobro en la obra y se pide la factura (queda esperando el visto bueno de Patricio; luego la emite Contabilidad).`)) return;
     const p = { royalty: x.clave.startsWith("ROY|") ? [x.obra] : [], aquiclub: x.clave.startsWith("AQC|") ? [{ obra: x.obra, monto: String(Math.round(Number(x.monto))) }] : [],
                 pagos: x.clave.startsWith("FAC|") ? [x.pago_id] : [], fecha_pago: hoyISO(), crear_solicitud: true };
     const r = await cpxRpc("sug_facturas_obras_ejecutar", { p });
-    if (r) { toast(`✓ Cobro registrado${r.solicitud ? ` y factura pedida en <b>${esc(r.solicitud)}</b> (visto bueno de Patricio)` : ""}.${(r.avisos || []).length ? "<br>" + r.avisos.map(esc).join("<br>") : ""}`, 9000);
+    if (r) { toast(`✓ ${soloFac ? "Factura solicitada" : "Cobro registrado"}${r.solicitud ? `${soloFac ? "" : " y factura pedida"} en <b>${esc(r.solicitud)}</b>` : ""}.${(r.avisos || []).length ? "<br>" + r.avisos.map(esc).join("<br>") : ""}`, 9000);
       SUGF.filas = null; await cpxRecargar(); if (typeof solContadorVb === "function") solContadorVb(); }
     return; }
   if (t.dataset.cpxcobno) { const x = CPX.cobros.find(y => y.clave === t.dataset.cpxcobno); if (!x) return;
@@ -11546,7 +11549,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 154;
+const VERSION_PAGINA = 155;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14534,12 +14537,12 @@ function dibujarCcorp(){
         ${ed ? `<div class="cco-acc"><button class="btn-acc" data-ccoadd="${esc(f.franquicia)}">+ Solicitar correo</button>
           <button class="cf-btn" data-ccouso="${esc(f.franquicia)}">+ Correo ya en uso</button><button class="cf-btn" data-ccoadic="${esc(f.franquicia)}">Adicionales contratados…</button></div>` : ""}</div>
       <div class="cco-grid">
-        <div><h4 class="cco-h">En uso (${c.uso})</h4>${c.uso ? `<table class="cp"><thead><tr><th>#</th><th>Correo</th><th>Persona / uso</th></tr></thead><tbody>
-          ${f.en_uso.map((z, i) => `<tr><td>${i + 1}</td><td><b>${esc(z.correo)}</b></td><td>${esc(z.nombre || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="nota-g">Sin correos corporativos registrados.</p>`}</div>
+        <div><h4 class="cco-h">En uso (${c.uso})</h4>${c.uso ? `<table class="cp"><thead><tr><th>#</th><th>Correo</th><th>Persona / uso</th>${ed ? "<th class='cco-acc'></th>" : ""}</tr></thead><tbody>
+          ${f.en_uso.map((z, i) => `<tr><td>${i + 1}</td><td><b>${esc(z.correo)}</b></td><td>${esc(z.nombre || "")}</td>${ed && z.id ? `<td class="cco-acc" style="white-space:nowrap"><button class="cf-btn" data-ccoued="${z.id}" title="Corregir correo o persona">Editar…</button><button class="cf-btn" data-ccouqu="${z.id}" title="Quitar (queda respaldado)">Quitar</button></td>` : ed ? "<td class='cco-acc'></td>" : ""}</tr>`).join("")}</tbody></table>` : `<p class="nota-g">Sin correos corporativos registrados.</p>`}</div>
         <div><h4 class="cco-h">Solicitudes (${sol.length})</h4>${sol.length ? `<table class="cp"><thead><tr><th>Tipo</th><th>Persona / uso</th><th>Correo propuesto</th><th>Estado</th>${ed ? "<th class='cco-acc'></th>" : ""}</tr></thead><tbody>
           ${sol.map(s => `<tr><td>${esc(s.tipo)}</td><td>${esc([s.nombre, s.cargo].filter(Boolean).join(" · ") || "—")}${s.nota ? `<br><small class="nota-g">${esc(s.nota)}</small>` : ""}</td>
             <td>${s.correo ? esc(s.correo) : `<small class="nota-g">lo define TI</small>`}</td><td>${est(s)}</td>
-            ${ed ? `<td class="cco-acc" style="white-space:nowrap"><button class="cf-btn" data-ccocreado="${s.id}" title="TI ya lo creó: pasa a En uso">Creado…</button>
+            ${ed ? `<td class="cco-acc" style="white-space:nowrap"><button class="cf-btn" data-ccosed="${s.id}" title="Corregir la solicitud">Editar…</button><button class="cf-btn" data-ccocreado="${s.id}" title="TI ya lo creó: pasa a En uso">Creado…</button>
               ${s.estado === "Pedido" ? `<button class="cf-btn" data-ccopor="${s.id}" title="Volver a Por pedir">↺</button>` : ""}<button class="cf-btn" data-ccodesc="${s.id}" title="Ya no se necesita">Descartar</button></td>` : ""}</tr>`).join("")}</tbody></table>`
           : `<p class="nota-g">${c.faltan ? `Le faltan ${c.faltan} correo(s): usa «+ Solicitar correo».` : "Sin solicitudes abiertas."}</p>`}</div></div></div>`;
   }
@@ -14591,6 +14594,25 @@ $("vista-ccorp").addEventListener("click", async e => {
     return modal(`<h3>Correos adicionales contratados · ${esc(fr)}</h3><p class="nota-g">Además de los ${CCO.d.incluidos} incluidos en el paquete base. Cada adicional: UF 1 + IVA.</p>
         <label class="campo">Adicionales<input id="cca-n" type="number" min="0" value="${Number(f.adicionales || 0)}"></label>`,
       [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => ccoRpc("cc_adicionales", { franquicia: fr, adicionales: m.querySelector("#cca-n").value }, "Guardado.") }]); }
+  const ue = t.closest("[data-ccoued]");
+  if (ue) { const id = +ue.dataset.ccoued, z = (CCO.d.franquicias || []).flatMap(f => f.en_uso || []).find(x => x.id === id) || {};
+    return modal(`<h3>Editar correo en uso</h3><p class="nota-g">Corrige el correo o la persona / uso. Queda respaldo del dato anterior.</p>
+        <label class="campo">Correo<input id="cce-c" value="${esc(z.correo || "")}"></label><label class="campo">Persona / uso<input id="cce-n" value="${esc(z.nombre || "")}"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => ccoRpc("cc_correo_editar", { id, correo: m.querySelector("#cce-c").value, nombre: m.querySelector("#cce-n").value }, "Correo actualizado.") }]); }
+  const uq = t.closest("[data-ccouqu]");
+  if (uq) { const id = +uq.dataset.ccouqu, z = (CCO.d.franquicias || []).flatMap(f => f.en_uso || []).find(x => x.id === id) || {};
+    if (!confirm(`¿Quitar ${z.correo || "este correo"} de En uso?\n(Queda respaldado y se puede restaurar.)`)) return;
+    return ccoRpc("cc_correo_quitar", { id }, "Correo quitado (respaldado)."); }
+  const se = t.closest("[data-ccosed]");
+  if (se) { const id = +se.dataset.ccosed, s = (CCO.d.franquicias || []).flatMap(f => f.solicitudes || []).find(x => x.id === id) || {};
+    return modal(`<h3>Editar solicitud</h3>
+        <label class="campo">Tipo<select id="cse-tipo"><option ${s.tipo !== "Adicional" ? "selected" : ""}>Incluido</option><option value="Adicional" ${s.tipo === "Adicional" ? "selected" : ""}>Adicional (UF 1 + IVA c/u)</option></select></label>
+        <label class="campo">Persona (opcional)<input id="cse-nom" value="${esc(s.nombre || "")}"></label>
+        <label class="campo">Cargo / uso<input id="cse-car" value="${esc(s.cargo || "")}"></label>
+        <label class="campo">Correo propuesto (opcional)<input id="cse-cor" value="${esc(s.correo || "")}" placeholder="vacío: lo define TI"></label>
+        <label class="campo">Nota (opcional)<input id="cse-nota" value="${esc(s.nota || "")}"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => ccoRpc("cc_solicitud_editar", { id, tipo: m.querySelector("#cse-tipo").value, nombre: m.querySelector("#cse-nom").value,
+          cargo: m.querySelector("#cse-car").value, correo: m.querySelector("#cse-cor").value, nota: m.querySelector("#cse-nota").value }, "Solicitud actualizada.") }]); }
   const cr = t.closest("[data-ccocreado]");
   if (cr) { const id = +cr.dataset.ccocreado, s = (CCO.d.franquicias || []).flatMap(f => f.solicitudes || []).find(x => x.id === id) || {};
     return modal(`<h3>Correo creado por TI</h3><p class="nota-g">Pasa a <b>En uso</b> en la franquicia.</p><label class="campo">Correo creado<input id="ccc-c" value="${esc(s.correo || "")}" placeholder="nombre${dom}"></label>`,
@@ -15245,7 +15267,21 @@ function cpxSinCalculo(obra){
 function cpxCalcCobro(x){
   const o = CP.filas.find(y => y.codigo_atr === x.obra), fila = (t, v, cl = "") => `<tr class="${cl}"><td>${t}</td><td class="n">${v}</td></tr>`;
   let t = "";
-  if (x.concepto === "Royalty") {
+  if (x.concepto === "Royalty" && x.accion === "Pedir factura" && o) {
+    // v154c · cobro ya registrado que falta facturar: el "ya cobrado" lo INCLUYE (no es un cobro adicional)
+    const pend = (CPX.cobros || []).filter(y => y.obra === x.obra && y.concepto === "Royalty" && y.accion === "Pedir factura");
+    const sumPend = pend.reduce((a, y) => a + Number(y.monto || 0), 0), antes = Number(o.royalty_cobrado || 0) - sumPend;
+    const pctT = Number(o.contrato) ? Number(o.royalty_esperado || 0) / Number(o.contrato) : 0, baseAntes = pctT ? antes / pctT : null, falta = Number(o.royalty_esperado || 0) - Number(o.royalty_cobrado || 0);
+    t = fila("Monto del contrato", $$(o.contrato)) + fila(`Royalty esperado (${pct(100 * pctT, 0)} del contrato: canal + 1% marketing)`, $$(o.royalty_esperado))
+      + fila("Royalty cobrado antes (ya facturado o en trámite)", $$(antes), "sub")
+      + fila(`Cobros registrados que falta facturar (${pend.map(y => esc(y.id_pago || "")).join(", ")})`, $$(sumPend), "sub")
+      + fila("= Total registrado", $$(o.royalty_cobrado))
+      + fila(Math.abs(falta) <= 10 ? "Diferencia con lo esperado: nada más por cobrar" : falta > 0 ? "Aún falta cobrar" : "Cobrado de más", $$(falta), Math.abs(falta) <= 10 ? "" : "sub")
+      + fila("Este cobro · falta pedir la factura", $$(x.monto), "tot");
+    if (baseAntes && sumPend > 0 && Math.abs(Number(o.contrato) - baseAntes) > 100)
+      t += `<tr><td colspan="2" style="border:0;font-size:12px;color:var(--gris);padding-top:6px">Por qué existe: lo cobrado antes equivale a un contrato de ${$$(baseAntes)}; el contrato actual es ${$$(o.contrato)}
+        (diferencia ${$$(Number(o.contrato) - baseAntes)} × ${pct(100 * pctT, 0)} = ${$$(sumPend)}). Es el royalty del monto adicional: no es un doble cobro.</td></tr>`;
+  } else if (x.concepto === "Royalty") {
     t = (o ? fila("Monto del contrato", $$(o.contrato)) + fila("Royalty esperado (canal + 1% marketing)", $$(o.royalty_esperado))
            + fila("− Royalty ya cobrado", $$(-o.royalty_cobrado), "sub") : "")
       + (x.monto_canal != null ? fila("Royalty canal", $$(x.monto_canal)) + fila("Royalty marketing (1%)", $$(x.monto_marketing)) : "")
