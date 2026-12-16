@@ -254,6 +254,14 @@
   .reu-res{background:#e9f5eb;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}
   .reu-nuevo{display:flex;gap:6px;margin-top:8px}.reu-nuevo input{flex:1;min-width:0;border:1px solid var(--linea);border-radius:6px;padding:6px 8px;font-size:13px}
   .reu-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.reu-links{margin-left:auto;font-size:12px}
+  .reu-gtit{font-weight:600;text-transform:none;color:var(--cafe)}
+  .pend-nuevo{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.pend-nuevo input[type=text],.pend-nuevo #pend-in{flex:1;min-width:200px;border:1px solid var(--linea);border-radius:8px;padding:9px 11px;font-size:14px}
+  .pend-it{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .pend-it.urg{border-left:4px solid #c0392b}.pend-it.hecho{background:#fbfaf9}.pend-it.hecho .pend-tx>b{text-decoration:line-through;color:#8a7b72}
+  .pend-chk{flex:0 0 24px;height:24px;border-radius:50%;border:2px solid #c9b8ad;background:#fff;color:#fff;font-weight:700;cursor:pointer;padding:0;line-height:20px}
+  .pend-chk:hover{border-color:#3c9a4f}.pend-it.hecho .pend-chk{background:#3c9a4f;border-color:#3c9a4f}
+  .pend-tx{flex:1;min-width:0;font-size:14px}.pend-acc{font-size:12px;white-space:nowrap}
+  @media (max-width:700px){.pend-it{flex-wrap:wrap}.pend-acc{width:100%;white-space:normal}}
   .pill.ok{background:#e3f3e6;color:#1e6b2b}
   .pill.parcial{background:#fff1dc;color:#9a5b00}
   .pill.sin{background:#eeeae8;color:#6f625b}
@@ -1572,6 +1580,7 @@
     <nav class="menu" data-v20="1">
       <h4 id="menu-h-reu" class="oculto">Reuniones</h4>
       <button data-rep="reu" id="menu-reu" class="oculto" data-solo-supabase="1">Reunión semanal<small>Temas por ver · comentarios · vistos<span class="n-ctrl" id="reu-n"></span></small></button>
+      <button data-rep="pend" id="menu-pend" class="oculto" data-solo-supabase="1">Mis pendientes<small>Lista personal · historial de lo resuelto<span class="n-ctrl" id="pend-n"></span></small></button>
       <h4 id="menu-h-rep" data-area="operaciones">Reportes</h4>
       <button data-rep="ger" data-area="operaciones" data-solo-supabase="1" style="font-weight:600">Panorama gerencial<small>Vista general · red, obras y finanzas</small></button>
       <h5 data-area="operaciones">Franquiciados</h5>
@@ -2292,12 +2301,20 @@
       <div class="cp-head">
         <div><h1>Reunión semanal</h1><p>Temas para cada reunión: cualquiera de los participantes agrega temas y comenta; en la reunión se marca <b>✓ Visto</b> con lo conversado y pasa a <b>Vistos</b>.
           <br><small class="nota-g" id="reu-part"></small></p></div>
-        <div class="acciones"><button class="btn" id="reu-nuevo">+ Agregar tema</button><button class="btn sec" id="reu-cit" title="Panel › Correos › Reunión semanal">✉ Enviar citación</button>
+        <div class="acciones"><button class="btn" id="reu-nuevo">+ Agregar tema</button><button class="btn sec" id="reu-nueva-r" title="Por ejemplo, una reunión sólo con una persona">+ Nueva reunión</button><button class="btn sec" id="reu-cit" title="Panel › Correos › Reunión semanal">✉ Enviar citación</button>
           <button class="btn sec" id="reu-act">Actualizar</button><button class="btn sec" id="reu-xlsx">Excel</button></div>
       </div>
       <div class="tarjeta-g" id="reu-config"></div>
       <div class="chips" id="reu-chips" style="margin-bottom:12px"></div>
       <div id="reu-lista"></div>
+     </section>
+     <section id="vista-pend" class="oculto">
+      <div class="cp-head"><div><h1>Mis pendientes</h1><p>Tu lista personal (sólo la ves tú). Marca el círculo cuando lo resuelvas: pasa a <b>Resueltos</b> y queda el historial.</p></div>
+        <div class="acciones"><button class="btn sec" id="pend-mas">+ Con detalle…</button></div></div>
+      <div class="pend-nuevo"><input id="pend-in" placeholder="Escribe un pendiente y presiona Enter…" autocomplete="off"><label><input type="checkbox" id="pend-urg"> Urgente</label><button class="btn" id="pend-add">Agregar</button></div>
+      <div class="controles"><div class="campo obra"><label>Buscar</label><input id="pend-q" autocomplete="off"></div></div>
+      <div class="chips" id="pend-chips" style="margin-bottom:12px"></div>
+      <div id="pend-lista"></div>
      </section>
      <section id="vista-venc" class="oculto">
       <div class="cp-head">
@@ -2961,7 +2978,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -2986,6 +3003,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ocf") cargarOcf();
   if (rep === "venc") cargarVenc();
   if (rep === "reu") cargarReu();
+  if (rep === "pend") cargarPend();
   if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
@@ -3033,7 +3051,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -11603,7 +11621,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 157;
+const VERSION_PAGINA = 158;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14064,7 +14082,8 @@ function dibujarCalm(){
 $("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
 /* ---------- v153 · Obras › Fondos vs compras comprometidas (v_cp_obras_saldo + v_obra_oc_pendiente de la 147) ---------- */
 const OCF = { d: null, chip: "def", frs: new Set(), q: "", err: "" };
-/* v157 · REUNIONES SEMANALES: temas por reunión, clasificados, comentarios, visto con resolución (157_reuniones.sql) */
+/* v157 · REUNIONES SEMANALES: temas por reunión, clasificados, comentarios, visto con resolución (157_reuniones.sql)
+   v158 · participantes por reunión, título automático editable, varias reuniones el mismo día (158) */
 const REU = { d: null, tab: "porver", cat: "", ok: false };
 const REU_DIAS = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const REU_PANEL = { bienvenida_fr: "Bienvenida franquiciado", onb_pend: "Pendientes de onboarding", ultimatum: "Ultimátum de pago", descuentos: "Descuentos de obras",
@@ -14095,10 +14114,24 @@ const REU_TAX = {
 const reuF = f => { if (!f) return ""; const d = new Date(String(f).slice(0, 10) + "T00:00:00"); return `${REU_DIAS[d.getDay() || 7]} ${fecha(f)}`; };
 const reuCuando = ts => ts ? new Date(ts).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const reuIni = n => esc(String(n || "?").split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
+const reuNom = e => ((REU.d?.participantes || []).find(p => p.email === e) || {}).nombre || String(e || "").split("@")[0];
+const reuTitulo = r => r.titulo || r.titulo_auto || "Sin temas aún";
+const reuCon = r => r.participantes && r.participantes.length ? "Con " + r.participantes.map(reuNom).join(", ") : "Todos";
+function reuOpciones(sel, sinId){              // opciones de reunión: las programadas que veo + las fechas generales futuras
+  const d = REU.d, L = (d.reuniones || []).filter(r => r.estado === "Programada" && r.fecha >= d.hoy && r.id !== sinId);
+  const gen = new Set(L.filter(r => !r.participantes).map(r => r.fecha)), o = L.map(r => [`id:${r.id}`, `${reuF(r.fecha)} · ${reuTitulo(r)}${r.participantes ? " · " + reuCon(r) : ""}`]);
+  reuProximas().forEach(f => { if (!gen.has(f)) o.push([`f:${f}`, `${reuF(f)} · reunión general`]); });
+  o.sort((a, b) => (a[0].startsWith("id:") ? (L.find(r => `id:${r.id}` === a[0]) || {}).fecha : a[0].slice(2)).localeCompare(b[0].startsWith("id:") ? (L.find(r => `id:${r.id}` === b[0]) || {}).fecha : b[0].slice(2)));
+  return o.map(([v, t]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(t)}</option>`).join("");
+}
+const reuValor = v => String(v).startsWith("id:") ? { reunion_id: +v.slice(3) } : { fecha: String(v).replace(/^f:/, "") };
+const reuChecks = (sel) => (REU.d.participantes || []).map(p => `<label style="display:block;margin:3px 0"><input type="checkbox" class="rp-chk" value="${esc(p.email)}" ${!sel || sel.includes(p.email) ? "checked" : ""}> ${esc(p.nombre)}</label>`).join("");
 async function reuAcceso(){
   try { const r = await db.rpc("reu_acceso"); REU.ok = !r.error && r.data === true; } catch (_) { REU.ok = false; }
   ["menu-h-reu", "menu-reu"].forEach(id => $(id) && $(id).classList.toggle("oculto", !REU.ok));
   if (REU.ok) reuContador();
+  const yo = SESION.rol === "admin";                       // Mis pendientes: sólo para el administrador (lista personal)
+  if ($("menu-pend")) { $("menu-pend").classList.toggle("oculto", !yo); if (yo) { $("menu-h-reu").classList.remove("oculto"); db.rpc("pend_datos").then(r => { if (!r.error) { PEND.d = r.data || []; $("pend-n").textContent = PEND.d.filter(x => x.estado === "Pendiente").length || ""; } }); } }
 }
 async function reuContador(){
   const r = await db.rpc("reu_datos"); if (r.error) return;
@@ -14118,7 +14151,7 @@ async function reuRpc(fn, p, ok){
   if (ok) toast(ok); await cargarReu(true); return true;
 }
 function reuProximas(n = 6){            // próximas fechas: las programadas + las del día configurado
-  const d = REU.d, s = new Set((d.reuniones || []).filter(r => r.estado === "Programada" && r.fecha >= d.hoy).map(r => r.fecha));
+  const d = REU.d, s = new Set((d.reuniones || []).filter(r => r.estado === "Programada" && r.fecha >= d.hoy && !r.participantes).map(r => r.fecha));
   let f = new Date(d.proxima + "T00:00:00");
   for (let i = 0; i < n; i++) { s.add(`${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`); f.setDate(f.getDate() + 7); }
   return [...s].sort().slice(0, n + 2);
@@ -14148,7 +14181,7 @@ function dibujarReu(){
   const d = REU.d; if (!d) return;
   const T = (d.temas || []).filter(t => !REU.cat || t.categoria === REU.cat);
   const porver = T.filter(t => t.estado === "Por ver"), vistos = T.filter(t => t.estado === "Visto");
-  const prox = (d.reuniones || []).find(r => r.fecha >= d.hoy && r.estado === "Programada");
+  const prox = (d.reuniones || []).find(r => r.fecha >= d.hoy && r.estado === "Programada" && !r.participantes);
   const dias = prox ? Math.round((new Date(prox.fecha + "T00:00:00") - new Date(d.hoy + "T00:00:00")) / 864e5) : null;
   const nProx = prox ? porver.filter(t => t.reunion_id === prox.id).length : 0;
   $("reu-part").textContent = "Participantes: " + (d.participantes || []).map(p => p.nombre).join(" · ");
@@ -14156,7 +14189,7 @@ function dibujarReu(){
       <div>🗓 Reunión <b>${d.periodica ? "todos los " + REU_DIAS[d.dia] : "no periódica"}</b>${d.hora ? ` a las <b>${esc(d.hora)}</b>` : ""} <a href="#" class="link-chico" id="reu-cfg-ed">Cambiar…</a></div>
       ${prox ? `<div>Próxima: <b>${reuF(prox.fecha)}${prox.hora ? " · " + esc(prox.hora) : ""}</b>${prox.movida_desde ? ` <small class="nota-g">(movida desde el ${fecha(prox.movida_desde)})</small>` : ""}
         · ${nProx} tema${nProx === 1 ? "" : "s"} · ${prox.citacion_en ? `<span class="pill ok">Citación enviada ${reuCuando(prox.citacion_en)}</span>` : `<span class="pill sin">Citación sin enviar</span>`}
-        <a href="#" class="link-chico" data-reumovreu="${prox.fecha}">Mover esta reunión…</a></div>` : ""}
+        <a href="#" class="link-chico" data-reumovreu="${prox.id}">Mover esta reunión…</a></div>` : ""}
     </div>
     ${prox && dias <= 2 && !prox.citacion_en && nProx ? `<div class="cf-aviso" style="margin-top:8px">La reunión es ${dias === 0 ? "<b>hoy</b>" : dias === 1 ? "<b>mañana</b>" : `en <b>${dias} días</b>`}: envía la citación con los ${nProx} temas.
       <button class="btn-acc" data-reupanel="reunion">✉ Enviar citación (Panel)</button></div>` : ""}`;
@@ -14167,19 +14200,24 @@ function dibujarReu(){
   const reus = new Map((d.reuniones || []).map(r => [r.id, r]));
   const L = REU.tab === "porver" ? porver : vistos.slice().sort((a, b) => String(b.visto_en).localeCompare(String(a.visto_en)));
   const grupos = new Map(); L.forEach(t => { const k = t.reunion_id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(t); });
+  if (REU.tab === "porver" && !REU.cat) (d.reuniones || []).filter(r => r.estado === "Programada" && r.fecha >= d.hoy && !grupos.has(r.id)).forEach(r => grupos.set(r.id, []));
   const orden = [...grupos.keys()].sort((a, b) => (REU.tab === "porver" ? 1 : -1) * String(reus.get(a)?.fecha || "").localeCompare(String(reus.get(b)?.fecha || "")));
-  $("reu-lista").innerHTML = orden.map(id => { const r = reus.get(id) || { fecha: grupos.get(id)[0].fecha }, pasada = r.fecha < d.hoy;
-      return `<div class="reu-grupo"><h3>${reuF(r.fecha)}${r.hora ? ` <small>${esc(r.hora)}</small>` : ""}
+  $("reu-lista").innerHTML = orden.map(id => { const r = reus.get(id) || { fecha: grupos.get(id)[0].fecha }, pasada = r.fecha < d.hoy, G = grupos.get(id);
+      return `<div class="reu-grupo"><h3><span>${reuF(r.fecha)}${r.hora ? ` <small>${esc(r.hora)}</small>` : ""}</span>
+          <span class="reu-gtit">${esc(reuTitulo(r))}${r.titulo ? "" : ` <small class="nota-g">(automático)</small>`}</span>
+          ${r.id ? `<a href="#" class="link-chico" data-reued="${r.id}" title="Título, participantes, fecha y hora">✎ Editar</a>` : ""}
+          <span class="pill ${r.participantes ? "parcial" : "sin"}">${esc(reuCon(r))}</span>
           ${REU.tab === "porver" && pasada ? `<span class="pill no">reunión pasada</span> <button class="cf-btn" data-reupasar="${id}">Pasar a la próxima</button>` : ""}
-          ${REU.tab === "porver" && !pasada ? `<a href="#" class="link-chico" data-reumovreu="${r.fecha}">Mover…</a>` : ""}</h3>
-        ${grupos.get(id).map(reuTemaHtml).join("")}</div>`; }).join("")
+          ${REU.tab === "porver" && !pasada && r.id ? `<a href="#" class="link-chico" data-reumovreu="${r.id}">Mover…</a> <a href="#" class="link-chico" data-reuaddto="${r.id}">+ Tema aquí</a>
+            ${G.length ? `<a href="#" class="link-chico" data-reupanel="reunion">${r.citacion_en ? "✓ Citación enviada" : "✉ Citación"}</a>` : ""}` : ""}</h3>
+        ${G.map(reuTemaHtml).join("") || `<p class="nota-g" style="margin:0 0 8px">Sin temas aún.</p>`}</div>`; }).join("")
     || `<p class="cp-vacio">${REU.tab === "porver" ? "No hay temas por ver. Usa «+ Agregar tema»." : "Aún no hay temas vistos."}</p>`;
 }
-function reuFormTema(t){
-  const d = REU.d, nueva = !t; t = t || { categoria: "", fecha: d.proxima };
-  const fechas = reuProximas(); if (t.fecha && !fechas.includes(t.fecha)) fechas.unshift(t.fecha);
+function reuFormTema(t, pre){
+  const d = REU.d, nueva = !t || !t.id; t = { categoria: "", ...(t || {}), ...(pre || {}) };
+  const selR = t.reunion_id ? `id:${t.reunion_id}` : "";
   const pr = modal(`<h3>${nueva ? "Agregar tema" : "Editar tema"}</h3>
-    <label class="campo">¿Para qué reunión?<select id="rt-fecha">${fechas.map(f => `<option value="${f}" ${f === t.fecha ? "selected" : ""}>${reuF(f)}</option>`).join("")}<option value="otra">Otra fecha…</option></select></label>
+    <label class="campo">¿Para qué reunión?<select id="rt-fecha">${reuOpciones(selR)}<option value="otra">Otra fecha (reunión general)…</option></select></label>
     <label class="campo oculto" id="rt-otra-l">Fecha<input type="date" id="rt-otra"></label>
     <div class="campo"><label>¿De qué se trata?</label><div class="chips" id="rt-cat">${Object.keys(REU_TAX).map(c => `<button type="button" class="chip ${t.categoria === c ? "activo" : ""}" data-rtcat="${c}">${c}</button>`).join("")}</div></div>
     <div id="rt-resto" class="${t.categoria ? "" : "oculto"}">
@@ -14199,7 +14237,7 @@ function reuFormTema(t){
       if (!cat) { toast("Elige si es de un Franquiciado, una Obra o General."); return false; }
       const f = q("#rt-fecha").value === "otra" ? q("#rt-otra").value : q("#rt-fecha").value;
       if (!f) { toast("Indica la fecha de la reunión."); return false; }
-      return reuRpc("reu_tema_guardar", { id: t.id || "", fecha: f, categoria: cat, tema: q("#rt-tema").value, detalle: q("#rt-det").value, especifico: q("#rt-esp").value,
+      return reuRpc("reu_tema_guardar", { id: t.id || "", ...reuValor(f), categoria: cat, tema: q("#rt-tema").value, detalle: q("#rt-det").value, especifico: q("#rt-esp").value,
         franquicia: cat === "Franquiciado" ? q("#rt-fr").value : "", obra: cat === "Obra" ? q("#rt-ob").value : "", titulo: q("#rt-tit").value, descripcion: q("#rt-desc").value },
         nueva ? "Tema agregado." : "Tema actualizado.");
     } }]);
@@ -14222,17 +14260,31 @@ function reuFormTema(t){
   q("#rt-fecha").addEventListener("change", () => q("#rt-otra-l").classList.toggle("oculto", q("#rt-fecha").value !== "otra"));
   return pr;
 }
-function reuMoverReunion(desde){
-  const d = REU.d;
+function reuMoverReunion(id){
+  const d = REU.d, rr = (d.reuniones || []).find(x => x.id === +id) || {}, desde = rr.fecha;
   modal(`<h3>Mover la reunión del ${reuF(desde)}</h3><p class="nota-g">Los temas por ver se van con ella. Si ese día ya hay reunión, se juntan. La reunión periódica sigue igual las semanas siguientes.</p>
-    <label class="campo">Nueva fecha<input type="date" id="rm-f" value="${desde}"></label><label class="campo">Hora<input id="rm-h" value="${esc(d.hora || "")}"></label>`,
+    <label class="campo">Nueva fecha<input type="date" id="rm-f" value="${desde}"></label><label class="campo">Hora<input id="rm-h" value="${esc(rr.hora || d.hora || "")}"></label>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Mover", fn: m => { const a = m.querySelector("#rm-f").value; if (!a) { toast("Indica la fecha."); return false; }
-      return reuRpc("reu_mover", { desde, a, hora: m.querySelector("#rm-h").value }, "Reunión movida."); } }]);
+      return reuRpc("reu_mover", { id: +id, a, hora: m.querySelector("#rm-h").value }, "Reunión movida."); } }]);
+}
+function reuFormReunion(r){             // nueva reunión o editar una (título, participantes, fecha, hora)
+  const d = REU.d, nueva = !r; r = r || { fecha: d.proxima, hora: d.hora };
+  modal(`<h3>${nueva ? "Nueva reunión" : "Editar reunión"}</h3>
+    <label class="campo">Título<input id="rr-t" value="${esc(r.titulo || "")}" placeholder="${esc(r.titulo_auto ? "Automático: " + r.titulo_auto : "Automático según los temas")}"></label>
+    <p class="nota-g" style="margin-top:-4px">Vacío = se arma solo con los temas que se van agregando.</p>
+    <label class="campo">Fecha<input type="date" id="rr-f" value="${esc(r.fecha || "")}"></label><label class="campo">Hora<input id="rr-h" value="${esc(r.hora || "")}"></label>
+    <div class="campo"><label>Participantes</label>${reuChecks(r.participantes)}<small class="nota-g">Todos marcados = reunión general. Sólo la ven sus participantes y quien la creó.</small></div>`,
+    [{ t: "Cancelar", sec: 1 }, { t: nueva ? "Crear" : "Guardar", fn: m => { const q = s => m.querySelector(s);
+      const part = [...m.querySelectorAll(".rp-chk:checked")].map(x => x.value);
+      if (!part.length) { toast("Marca al menos un participante."); return false; }
+      const p = { titulo: q("#rr-t").value, fecha: q("#rr-f").value, hora: q("#rr-h").value, participantes: part };
+      return nueva ? reuRpc("reu_reunion_crear", p, "Reunión creada.") : reuRpc("reu_reunion_editar", { id: r.id, ...p }, "Reunión actualizada."); } }]);
 }
 $("vista-reu").addEventListener("click", async e => {
   const t = e.target, d = REU.d, tema = id => (d.temas || []).find(x => x.id === +id);
   if (t.id === "reu-act") return cargarReu(true);
   if (t.id === "reu-nuevo") return reuFormTema();
+  if (t.id === "reu-nueva-r") return reuFormReunion();
   if (t.id === "reu-cit") return abrirPanel({ tarea: "reunion" });
   if (t.id === "reu-cfg-ed") { e.preventDefault();
     return modal(`<h3>Reunión semanal</h3><label class="campo">Día<select id="rc-d">${REU_DIAS.slice(1).map((x, i) => `<option value="${i + 1}" ${d.dia === i + 1 ? "selected" : ""}>${x}</option>`).join("")}</select></label>
@@ -14240,8 +14292,10 @@ $("vista-reu").addEventListener("click", async e => {
       <label class="campo"><span><input type="checkbox" id="rc-p" ${d.periodica ? "checked" : ""}> Periódica: todas las semanas ese día</span></label>
       <p class="nota-g">Si sólo una semana cambia, usa «Mover esta reunión».</p>`,
       [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => reuRpc("reu_config", { dia: m.querySelector("#rc-d").value, hora: m.querySelector("#rc-h").value, periodica: m.querySelector("#rc-p").checked ? "si" : "no" }, "Guardado.") }]); }
-  const x = t.closest("[data-reutab],[data-reucat],[data-reumovreu],[data-reupasar],[data-reucom],[data-reuvisto],[data-reureabrir],[data-reumover],[data-reueditar],[data-reudesc],[data-reuvista],[data-reupanel]");
+  const x = t.closest("[data-reued],[data-reuaddto],[data-reutab],[data-reucat],[data-reumovreu],[data-reupasar],[data-reucom],[data-reuvisto],[data-reureabrir],[data-reumover],[data-reueditar],[data-reudesc],[data-reuvista],[data-reupanel]");
   if (!x) return; e.preventDefault(); const ds = x.dataset;
+  if (ds.reued) return reuFormReunion((d.reuniones || []).find(r => r.id === +ds.reued));
+  if (ds.reuaddto) return reuFormTema(null, { reunion_id: +ds.reuaddto });
   if (ds.reutab) { REU.tab = ds.reutab; return dibujarReu(); }
   if (ds.reucat !== undefined) { REU.cat = ds.reucat; return dibujarReu(); }
   if (ds.reumovreu) return reuMoverReunion(ds.reumovreu);
@@ -14258,21 +14312,77 @@ $("vista-reu").addEventListener("click", async e => {
       <label class="campo">Lo conversado / solución<textarea id="rv-r" rows="5"></textarea></label>`,
       [{ t: "Cancelar", sec: 1 }, { t: "Marcar visto", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Visto", resolucion: m.querySelector("#rv-r").value }, "Tema visto.") }]); }
   if (ds.reureabrir) { const z = tema(ds.reureabrir);
-    return modal(`<h3>Reabrir · ${esc(z.titulo)}</h3><label class="campo">¿Para qué reunión?<select id="ro-f">${reuProximas().map(f => `<option value="${f}">${reuF(f)}</option>`).join("")}</select></label>`,
-      [{ t: "Cancelar", sec: 1 }, { t: "Reabrir", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", fecha: m.querySelector("#ro-f").value }, "Tema reabierto.") }]); }
+    return modal(`<h3>Reabrir · ${esc(z.titulo)}</h3><label class="campo">¿Para qué reunión?<select id="ro-f">${reuOpciones()}</select></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Reabrir", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", ...reuValor(m.querySelector("#ro-f").value) }, "Tema reabierto.") }]); }
   if (ds.reumover) { const z = tema(ds.reumover);
-    return modal(`<h3>Mover tema · ${esc(z.titulo)}</h3><label class="campo">A la reunión del<select id="ro-f">${reuProximas().filter(f => f !== z.fecha).map(f => `<option value="${f}">${reuF(f)}</option>`).join("")}</select></label>`,
-      [{ t: "Cancelar", sec: 1 }, { t: "Mover", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", fecha: m.querySelector("#ro-f").value }, "Tema movido.") }]); }
+    return modal(`<h3>Mover tema · ${esc(z.titulo)}</h3><label class="campo">A la reunión<select id="ro-f">${reuOpciones("", z.reunion_id)}</select></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Mover", fn: m => reuRpc("reu_tema_estado", { id: z.id, estado: "Por ver", ...reuValor(m.querySelector("#ro-f").value) }, "Tema movido.") }]); }
   if (ds.reueditar) return reuFormTema(tema(ds.reueditar));
   if (ds.reudesc) { if (!confirm("¿Descartar este tema? (ya no se verá)")) return; return reuRpc("reu_tema_estado", { id: +ds.reudesc, estado: "Descartado" }, "Tema descartado."); }
 });
 $("vista-reu").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.reucomin) { e.preventDefault(); $("vista-reu").querySelector(`[data-reucom="${e.target.dataset.reucomin}"]`).click(); } });
 $("reu-xlsx").onclick = () => { const L = (REU.d?.temas || []); if (!L.length) return toast("Sin temas.");
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Reunión", "Estado", "Categoría", "Tema", "Detalle", "Específico", "Franquicia / obra", "Título", "Agregado por", "Comentario inicial", "Comentarios", "Visto por", "Lo conversado / solución"],
-    ...L.map(t => [fecha(t.fecha), t.estado, t.categoria, t.tema, t.detalle, t.especifico, t.franquicia || t.obra || "", t.titulo, t.autor, t.descripcion,
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Reunión", "Título reunión", "Estado", "Categoría", "Tema", "Detalle", "Específico", "Franquicia / obra", "Título", "Agregado por", "Comentario inicial", "Comentarios", "Visto por", "Lo conversado / solución"],
+    ...L.map(t => [fecha(t.fecha), reuTitulo((REU.d.reuniones || []).find(r => r.id === t.reunion_id) || {}), t.estado, t.categoria, t.tema, t.detalle, t.especifico, t.franquicia || t.obra || "", t.titulo, t.autor, t.descripcion,
       (t.comentarios || []).map(c => `${c.autor}: ${c.texto}`).join("\n"), t.visto_por, t.resolucion])]), "Reuniones");
   XLSX.writeFile(wb, `Reuniones ${hoyISO()}.xlsx`); };
+
+/* v158 · MIS PENDIENTES: lista personal (sólo la ve su dueño) con historial de lo resuelto */
+const PEND = { d: null, tab: "pend", q: "" };
+async function cargarPend(forzar){
+  if (PEND.d && !forzar) return dibujarPend();
+  const r = await db.rpc("pend_datos");
+  if (r.error) { $("pend-lista").innerHTML = `<p class="cp-vacio">${/does not exist|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 158_reuniones_participantes_pendientes.sql en Supabase." : esc(errorAmigable(r.error.message))}</p>`; return; }
+  PEND.d = r.data || []; dibujarPend();
+}
+async function pendRpc(fn, p, ok){ const r = await db.rpc(fn, { p }); if (r.error) { toast("⚠ " + esc(errorAmigable(r.error.message)), 8000); return false; } if (ok) toast(ok); await cargarPend(true); return true; }
+function dibujarPend(){
+  const D = PEND.d || [], q = PEND.q, ok = x => !q || [x.texto, x.detalle, x.nota].join(" ").toLowerCase().includes(q);
+  const P = D.filter(x => x.estado === "Pendiente" && ok(x)), H = D.filter(x => x.estado === "Hecho" && ok(x)).sort((a, b) => String(b.hecho_en).localeCompare(String(a.hecho_en)));
+  const hoy = hoyISO();
+  if ($("pend-n")) $("pend-n").textContent = D.filter(x => x.estado === "Pendiente").length || "";
+  $("pend-chips").innerHTML = [["pend", "Pendientes", P.length], ["hecho", "Resueltos (historial)", H.length]]
+    .map(([k, t, n]) => `<button class="chip ${PEND.tab === k ? "activo" : ""}" data-pendtab="${k}">${t}<b>${n}</b></button>`).join("");
+  const item = x => { const venc = x.fecha_limite && x.fecha_limite < hoy && x.estado === "Pendiente";
+    return `<div class="pend-it ${x.estado === "Hecho" ? "hecho" : ""} ${x.urgente && x.estado === "Pendiente" ? "urg" : ""}">
+      <button class="pend-chk" data-pendok="${x.id}" title="${x.estado === "Hecho" ? "Volver a pendiente" : "Marcar resuelto"}">${x.estado === "Hecho" ? "✓" : ""}</button>
+      <div class="pend-tx"><b>${esc(x.texto)}</b>${x.urgente && x.estado === "Pendiente" ? ` <span class="pill no">Urgente</span>` : ""}
+        ${x.fecha_limite ? ` <small class="${venc ? "rojo" : "nota-g"}">· ${venc ? "venció" : "para el"} ${fecha(x.fecha_limite)}</small>` : ""}
+        ${x.detalle ? `<br><small>${esc(x.detalle).replace(/\n/g, "<br>")}</small>` : ""}
+        ${x.estado === "Hecho" ? `<br><small class="nota-g">Resuelto ${new Date(x.hecho_en).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</small>${x.nota ? `<div class="reu-res" style="margin-top:4px">${esc(x.nota).replace(/\n/g, "<br>")}</div>` : ""}`
+          : `<br><small class="nota-g">Anotado ${new Date(x.creado_en).toLocaleDateString("es-CL")}</small>`}</div>
+      <div class="pend-acc">${x.estado === "Pendiente" ? `<a href="#" class="link-chico" data-pendnota="${x.id}">Resuelto con nota…</a> · ` : ""}<a href="#" class="link-chico" data-pended="${x.id}">Editar</a>
+        ${x.estado === "Pendiente" && REU.ok ? ` · <a href="#" class="link-chico" data-pendreu="${x.id}">→ Llevar a reunión</a>` : ""} · <a href="#" class="link-chico" data-penddesc="${x.id}">Borrar</a></div></div>`; };
+  const L = PEND.tab === "pend" ? P : H;
+  $("pend-lista").innerHTML = L.map(item).join("") || `<p class="cp-vacio">${PEND.tab === "pend" ? "✓ Sin pendientes." : "Aún no hay pendientes resueltos."}</p>`;
+}
+function pendForm(x){
+  x = x || {};
+  modal(`<h3>${x.id ? "Editar pendiente" : "Nuevo pendiente"}</h3><label class="campo">Pendiente<input id="pf-t" value="${esc(x.texto || "")}"></label>
+    <label class="campo">Detalle (opcional)<textarea id="pf-d" rows="3">${esc(x.detalle || "")}</textarea></label>
+    <label class="campo">Fecha límite (opcional)<input type="date" id="pf-f" value="${esc(x.fecha_limite || "")}"></label>
+    <label class="campo"><span><input type="checkbox" id="pf-u" ${x.urgente ? "checked" : ""}> Urgente</span></label>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => pendRpc("pend_guardar", { id: x.id || "", texto: m.querySelector("#pf-t").value, detalle: m.querySelector("#pf-d").value,
+        fecha_limite: m.querySelector("#pf-f").value, urgente: m.querySelector("#pf-u").checked ? "si" : "no" }, "Guardado.") }]);
+}
+$("vista-pend").addEventListener("click", async e => {
+  const t = e.target, x = id => (PEND.d || []).find(z => z.id === +id);
+  if (t.id === "pend-mas") return pendForm();
+  if (t.id === "pend-add") { const v = $("pend-in").value.trim(); if (!v) return $("pend-in").focus();
+    if (await pendRpc("pend_guardar", { texto: v, urgente: $("pend-urg").checked ? "si" : "no" }, "Anotado.")) { $("pend-in").value = ""; $("pend-urg").checked = false; } return; }
+  const a = t.closest("[data-pendtab],[data-pendok],[data-pendnota],[data-pended],[data-pendreu],[data-penddesc]"); if (!a) return; e.preventDefault(); const ds = a.dataset;
+  if (ds.pendtab) { PEND.tab = ds.pendtab; return dibujarPend(); }
+  if (ds.pendok) { const z = x(ds.pendok); return pendRpc("pend_estado", { id: z.id, estado: z.estado === "Hecho" ? "Pendiente" : "Hecho" }, z.estado === "Hecho" ? "Vuelve a pendientes." : "✓ Resuelto."); }
+  if (ds.pendnota) { const z = x(ds.pendnota);
+    return modal(`<h3>✓ Resuelto · ${esc(z.texto)}</h3><label class="campo">¿Cómo se resolvió? (opcional)<textarea id="pn-n" rows="4"></textarea></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Marcar resuelto", fn: m => pendRpc("pend_estado", { id: z.id, estado: "Hecho", nota: m.querySelector("#pn-n").value }, "✓ Resuelto.") }]); }
+  if (ds.pended) return pendForm(x(ds.pended));
+  if (ds.pendreu) { const z = x(ds.pendreu); if (!REU.d) await reuContador(); return reuFormTema(null, { titulo: z.texto, descripcion: z.detalle || "" }); }
+  if (ds.penddesc) { if (!confirm("¿Borrar este pendiente de la lista?")) return; return pendRpc("pend_estado", { id: +ds.penddesc, estado: "Descartado" }, "Borrado."); }
+});
+$("pend-in").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("pend-add").click(); } });
+$("pend-q").oninput = e => { PEND.q = e.target.value.trim().toLowerCase(); dibujarPend(); };
 
 /* v156 · Reportes › Franquiciados › Vencimientos: seguros TRC y RC + boleta de garantía (sólo tiendas) */
 const VENC = { d: null, q: "", chip: "alerta", dias: 30 };
