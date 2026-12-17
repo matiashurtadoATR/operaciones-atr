@@ -18573,12 +18573,9 @@ function dibujarRfoc(){
 // v167 · ¿el clic en un Id de obra debe ir al Reporte OC por cliente?
 const RFOC_VISTAS_AQ = ["rfoc", "fesp", "arrfm", "carf", "aqh", "resp", "cprech", "aqk", "aqc", "cc"];
 function rfocDesdeAq(){
-  if (!puedeArea("operaciones")) return true;                       // sin acceso al Resumen Negocio (ej. Felipe Morales)
-  const v = vistaActual();
-  if (RFOC_VISTAS_AQ.includes(v)) return true;
-  if (v === "ing" && ["oc", "facturas", "proveedores"].includes(G.mod)) return true;
-  if (v === "ctrl" && typeof CTRL !== "undefined" && CTRL.sub === "oc") return true;
-  return false;
+  if (!puedeArea("operaciones")) return true;                        // sin acceso al Resumen Negocio (ej. Felipe Morales): siempre aquí
+  if (typeof MENU !== "undefined" && MENU.area === "Aquí Club") return true;   // dentro del menú Aquí Club
+  return RFOC_VISTAS_AQ.includes(vistaActual()) && vistaActual() !== "cc" && vistaActual() !== "cprech";
 }
 function rfocElegir(v){
   v = String(v || "").trim(); if (!v) { RFOC.sel = ""; return dibujarRfoc(); }
