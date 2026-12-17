@@ -1701,6 +1701,7 @@
       <h5 data-area="operaciones">Facturas y pagos</h5>
       <button data-ptarea="faq" data-area="operaciones" data-solo-supabase="1">Facturas AquiClub → Pagos<small><span class="tag-p">PANEL</span>Estado de cada factura y traspasos</small></button>
       <button data-ptarea="aquiclub" data-area="operaciones" data-solo-supabase="1">Enviar facturas Aquí Club<small><span class="tag-p">PANEL</span>Sube los PDF · correo con su desglose</small></button>
+      <button data-rep="fesp" data-area="facturacion" data-solo-supabase="1">Control facturas espejo<small>Factura original ↔ espejo · por franquicia u OC · alertas</small></button>
       <h5 data-area="facturacion">Cartelería digital</h5>
       <button data-rep="carf" data-area="facturacion" data-solo-supabase="1">Cartelería digital · pedir factura<small>Monto y televisores por franquicia → Contabilidad</small></button>
       <h5 data-area="facturacion">Pagos a proveedores</h5>
@@ -1722,6 +1723,7 @@
       <button data-rep="cont" data-mod="fobras" data-area="contabilidad" data-solo-supabase="1">Facturas de obras<small>Royalty y Aquí Club · aprobadas por Patricio<span class="n-ctrl" id="cont-n-fobras"></span></small></button>
       <button data-rep="cont" data-mod="ffranq" data-area="contabilidad" data-solo-supabase="1">Facturas de franquiciados<small>Canon, arriendo, plataforma, mínimos…<span class="n-ctrl" id="cont-n-ffranq"></span></small></button>
       <button data-rep="cont" data-mod="fcli" data-area="contabilidad" data-solo-supabase="1">Facturas a clientes<small>Dominicos · Nostradomus: emitir y registrar N°<span class="n-ctrl" id="cont-n-fcli"></span></small></button>
+      <button data-rep="cesp" data-area="contabilidad" data-solo-supabase="1">Facturas espejo Aquí Club<small>Materiales: re-facturar a la franquicia o a Nostradomus<span class="n-ctrl" id="cont-n-cesp"></span></small></button>
       <h5 data-area="contabilidad">Pagos</h5>
       <button data-rep="cont" data-mod="pagos" data-area="contabilidad" data-solo-supabase="1">Pagos para la semana<small>Enviados por Operaciones · marcar pagada<span class="n-ctrl" id="cont-n-pagos"></span></small></button>
       <button data-rep="cont" data-mod="conc" data-area="contabilidad" data-solo-supabase="1">Pagos conciliados<small>Obras y franquiciados · histórico</small></button>
@@ -2307,6 +2309,21 @@
       <div class="tarjeta-g" id="reu-config"></div>
       <div class="chips" id="reu-chips" style="margin-bottom:12px"></div>
       <div id="reu-lista"></div>
+     </section>
+     <section id="vista-fesp" class="oculto">
+      <div class="cp-head"><div><h1>Control facturas espejo</h1><p>Cada factura de materiales que pagó Atrium y su <b>factura espejo</b> (a la franquicia, o a <b>Constructora Nostradomus</b> si la obra opera con Nostra Domus).
+          Deben calzar en <b>monto</b> y <b>receptor</b>. Elige una franquicia para su reporte (imprimible o Excel).</p></div>
+        <div class="acciones"><button class="btn sec" data-vpdf="fesp">Imprimir / PDF</button><button class="btn sec" id="fesp-xlsx">Excel</button><button class="btn sec" id="fesp-panel" title="Panel › enviar el reporte en PDF y Excel">✉ Enviar (Panel)</button><button class="btn sec" id="fesp-act">Actualizar</button></div></div>
+      <div class="controles"><div class="campo" style="min-width:280px"><label>Franquicia</label><select id="fesp-fr"></select></div><div class="campo obra"><label>Buscar</label><input id="fesp-q" placeholder="N° factura, proveedor, OC, obra…" autocomplete="off"></div></div>
+      <div class="kpis" id="fesp-kpis"></div>
+      <div class="chips" id="fesp-chips" style="margin-bottom:12px"></div>
+      <div id="fesp-cuerpo"></div>
+     </section>
+     <section id="vista-cesp" class="oculto">
+      <div class="cp-head"><div><h1>Facturas espejo Aquí Club</h1><p>Facturas de materiales que Aquí Club compró a nombre de Inversiones Atrium Chile y que hay que <b>re-facturar</b>. Cada grupo trae los datos del receptor
+          (la franquicia, o Constructora Nostradomus cuando la obra opera con Nostra Domus). Marca las facturas que cubre la espejo, escribe su <b>N°</b> y sube el <b>PDF</b>.</p></div>
+        <div class="acciones"><button class="btn sec" id="cesp-act">Actualizar</button></div></div>
+      <div id="cesp-cuerpo"></div>
      </section>
      <section id="vista-pend" class="oculto">
       <div class="cp-head"><div><h1>Mis pendientes</h1><p>Tu lista personal (sólo la ves tú). Marca el círculo cuando lo resuelvas: pasa a <b>Resueltos</b> y queda el historial.</p></div>
@@ -2978,7 +2995,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -3004,6 +3021,8 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "venc") cargarVenc();
   if (rep === "reu") cargarReu();
   if (rep === "pend") cargarPend();
+  if (rep === "fesp") cargarFesp();
+  if (rep === "cesp") cargarCesp();
   if (rep === "calm") cargarCalm();
   if (rep === "onbcom") cargarOnbCom();
   if (rep === "onbdoc") cargarOnbDoc();
@@ -3051,7 +3070,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { fesp: "Control facturas espejo", cesp: "Facturas espejo Aquí Club", pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -4062,6 +4081,7 @@ const MODULOS = {
       { k: "tipo_remodelacion", t: "Tipo de remodelación", tipo: "lista", lista: "tipo_remodelacion", libre: 1, w: 160 },
       { k: "comentarios", t: "Comentarios del Negocio", w: 240 },
       { k: "saldo_en_obra", t: "Saldo en obra", ro: 1, tipo: "monto", w: 120 },
+      { k: "con_nostradomus", t: "¿Operará con Nostra Domus?", tipo: "lista", lista: "si_no", w: 130, ayuda: "sí = las facturas espejo de materiales de esta obra se emiten a Constructora Nostradomus. Obra nueva: viene marcado según la franquicia; desmárcalo si la hace otra constructora." },
     ],
   },
   oc: {
@@ -4100,6 +4120,8 @@ const MODULOS = {
       { k: "id_oc", t: "ID OC", tipo: "lista", lista: "oc", req: 1, w: 105 },
       { k: "numero", t: "N°Documento", req: 1, w: 105 },
       { k: "factura_espejo", t: "N°Factura espejo", w: 110, ayuda: "Folio de la factura de Atrium al franquiciado (si se re-factura)" },
+      { k: "lleva_espejo", t: "Lleva espejo", tipo: "lista", lista: "si_no", w: 90, ayuda: "sí (por defecto) = Contabilidad la re-factura a la franquicia (o a Nostradomus). Si no lleva, escribe el motivo." },
+      { k: "motivo_sin_espejo", t: "Motivo sin espejo", w: 200, ayuda: "Obligatorio si NO lleva espejo" },
       { k: "tipo_documento", t: "Tipo Documento", tipo: "lista", lista: "tipo_documento", w: 110 },
       { k: "estado_pago", t: "Estado", ro: 1, w: 150,
         ayuda: "Se calcula solo: Nota Crédito → N/A · pagos CONCILIADOS ≥ 95% → Pagada · pagos marcados Pagado pero sin conciliar ≥ 95% → Pagada sin conciliar · OC con -R → Rendición · si no, según Pagador (Operaciones → Por pagar Atrium)." },
@@ -4192,6 +4214,7 @@ const MODULOS = {
       { k: "boleta_moneda", t: "Moneda boleta", tipo: "lista", lista: "moneda_boleta", w: 90 },
       { k: "boleta_emision", t: "Fecha emisión boleta", tipo: "fecha", w: 125 },
       { k: "boleta_vencimiento", t: "Fecha vencimiento boleta", tipo: "fecha", w: 140 },
+      { k: "opera_nostradomus", t: "¿Operará con Nostra Domus?", tipo: "lista", lista: "si_no", w: 130, ayuda: "sí = las facturas espejo de materiales de sus obras se emiten a Constructora Nostradomus (cada obra se puede cambiar)" },
       { k: "comentarios", t: "Comentarios del Negocio", w: 260 },
       { k: "n_obras", t: "N° obras", ro: 1, w: 70 },
       { k: "nombre_correo_1", t: "Nombre correo 1", w: 150 },
@@ -7619,6 +7642,7 @@ async function contContadores(){
     if ($("cont-n-fobras")) $("cont-n-fobras").textContent = nf("Obras") ? req(nf("Obras")) : "";
     if ($("cont-n-ffranq")) $("cont-n-ffranq").textContent = nf("Franquiciados") ? req(nf("Franquiciados")) : "";
     if ($("cont-n-pagos")) $("cont-n-pagos").textContent = np ? ` · ${np} nueva(s)` : "";
+    cespContador();                                            // v159 · facturas espejo Aquí Club
     db.rpc("contab_mov_pendientes").then(({ data }) => { if ($("cont-n-movs")) $("cont-n-movs").textContent = data ? ` · ${data} por registrar` : ""; });
   } catch (_) {}
 }
@@ -11621,7 +11645,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 158;
+const VERSION_PAGINA = 162;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13702,6 +13726,10 @@ async function abrirFormulario(key){
     fondo.querySelector(".modal").classList.add("f-modal");
     fondo.addEventListener("input", () => formDerivar(fondo, base));
     if (G.mod === "obras" && ed) obraFormInit(fondo, nueva, base);
+    if (G.mod === "facturas" && nueva) { const le = fondo.querySelector("#ff-lleva_espejo"); if (le && !le.value) le.value = "si"; }      // v159
+    if (G.mod === "obras" && ed && nueva) { const fr = fondo.querySelector("#ff-franquicia"), cn = fondo.querySelector("#ff-con_nostradomus");      // v159 · según la franquicia
+      if (fr && cn) { const pon = async () => { const c = (fr.value || "").trim().split(/\s/)[0]; if (!c) return; const r = await db.rpc("fr_opera_nostradomus", { p_fr: c }); if (!r.error) cn.value = r.data ? "si" : "no"; };
+        fr.addEventListener("change", pon); fr.addEventListener("blur", pon); pon(); } }
     if (G.mod === "franquicias" && ed && nueva) franqIdsInit(fondo);
     if (G.mod === "facturas") fondo.addEventListener("change", e => { if (e.target.name !== "ff-prio") return;
       fondo.querySelectorAll('input[name="ff-prio"]').forEach(i => { const l = i.closest("label"); l.classList.toggle("on", i.checked); l.classList.toggle("ok", i.checked); }); });
@@ -14082,6 +14110,153 @@ function dibujarCalm(){
 $("calm-anio").addEventListener("change", dibujarCalm); $("calm-item").addEventListener("change", dibujarCalm); $("calm-act").addEventListener("click", () => cargarCalm(true));
 /* ---------- v153 · Obras › Fondos vs compras comprometidas (v_cp_obras_saldo + v_obra_oc_pendiente de la 147) ---------- */
 const OCF = { d: null, chip: "def", frs: new Set(), q: "", err: "" };
+/* =====================================================================
+   v159 · FACTURAS ESPEJO AQUÍ CLUB: control (Aquí Club) y cola de Contabilidad (159_facturas_espejo_aquiclub.sql)
+   ===================================================================== */
+const ESP_ = { d: null, fr: "", fil: "alerta", q: "" };
+const ESP_PILL = { "OK": "ok", "OK (revisado)": "ok", "Sin espejo": "no", "Receptor distinto": "no", "Espejo duplicada": "no", "Diferencia de monto": "parcial", "No lleva espejo": "sin", "NC sin espejo": "sin", "Anulada con NC": "sin", "OC en otra obra": "parcial" };
+const ESP_ALERTAS = ["Sin espejo", "OC en otra obra", "Receptor distinto", "Espejo duplicada", "Diferencia de monto"];
+const espAlerta = x => ESP_ALERTAS.includes(x.estado);
+const espLista = x => x.espejos || [];
+const espGlosa = x => `Materiales OC ${x.numero_oc || x.oc || ""} · Fact. ${x.proveedor || ""} N° ${x.numero} · Obra ${x.obra || x.franquicia || ""}${x.cliente ? " - " + x.cliente : ""}`;
+const espNostra = "R76901";
+async function espCargar(cola){
+  const r = await db.rpc("espejo_datos", { p: cola ? { cola: "si" } : {} });
+  if (r.error) throw new Error(/does not exist|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 159_facturas_espejo_aquiclub.sql en Supabase." : errorAmigable(r.error.message));
+  return r.data || [];
+}
+async function cargarFesp(forzar){
+  if (ESP_.d && !forzar) return dibujarFesp();
+  $("fesp-cuerpo").innerHTML = `<p class="cp-vacio">Cargando…</p>`;
+  try { ESP_.d = await espCargar(false); } catch (ex) { $("fesp-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(ex.message)}</div>`; return; }
+  await fpdfCargar(); dibujarFesp();
+}
+function dibujarFesp(){
+  const D = ESP_.d || [], ed = ["editor", "admin"].includes(SESION.rol);
+  const frs = [...new Map(D.filter(x => x.franquicia).map(x => [x.franquicia, x.franquiciado])).entries()].sort();
+  if (!frs.some(([c]) => c === espNostra)) frs.push([espNostra, "CONSTRUCTORA NOSTRADOMUS SPA"]);
+  $("fesp-fr").innerHTML = `<option value="">Todas las franquicias</option>` + frs.map(([c, n]) => `<option value="${esc(c)}" ${ESP_.fr === c ? "selected" : ""}>${esc(c)} · ${esc(n || "")}${c === espNostra ? " (espejos a Nostradomus)" : ""}</option>`).join("");
+  const q = ESP_.q, enFr = x => !ESP_.fr || x.franquicia === ESP_.fr || (ESP_.fr === espNostra && x.nostradomus);
+  const base = D.filter(x => enFr(x) && (!q || [x.codigo, x.numero, x.proveedor, x.oc, x.numero_oc, x.obra, x.cliente, x.rec_razon, ...espLista(x).flatMap(e => [e.folio, e.receptor])].join(" ").toLowerCase().includes(q)));
+  const G = { alerta: base.filter(espAlerta), ok: base.filter(x => /^OK/.test(x.estado)), no: base.filter(x => /No lleva|NC sin|Anulada con NC/.test(x.estado)), todo: base };
+  const L = G[ESP_.fil] || base, n = e => base.filter(x => x.estado === e).length, S = (A, k) => A.reduce((s, x) => s + Number(x[k] || 0), 0);
+  $("fesp-kpis").innerHTML = `
+    <div class="kpi"><div class="t">Facturas de proveedor</div><div class="v">${base.length}</div><div class="s">${$$(S(base, "total"))}</div></div>
+    <div class="kpi"><div class="t">Con espejo OK</div><div class="v">${n("OK") + n("OK (revisado)")}</div><div class="s">neto y receptor calzan${n("OK (revisado)") ? ` · ${n("OK (revisado)")} revisadas` : ""}</div></div>
+    <div class="kpi ${n("Sin espejo") ? "alerta" : ""}"><div class="t">Sin espejo</div><div class="v ${n("Sin espejo") ? "rojo" : ""}">${n("Sin espejo")}</div><div class="s">${$$(S(base.filter(x => x.estado === "Sin espejo"), "total"))}</div></div>
+    <div class="kpi ${n("Receptor distinto") + n("Diferencia de monto") + n("Espejo duplicada") ? "alerta" : ""}"><div class="t">No calzan</div><div class="v">${n("Receptor distinto") + n("Diferencia de monto") + n("Espejo duplicada")}</div><div class="s">${n("Receptor distinto")} receptor · ${n("Diferencia de monto")} monto · ${n("Espejo duplicada")} duplicada</div></div>`;
+  $("fesp-chips").innerHTML = [["alerta", "Con alerta", G.alerta.length], ["ok", "OK", G.ok.length], ["no", "No lleva espejo", G.no.length], ["todo", "Todas", base.length]]
+    .map(([k, t, c]) => `<button class="chip ${ESP_.fil === k ? "activo" : ""}" data-fespfil="${k}">${t}<b>${c}</b></button>`).join("");
+  const grupos = new Map(); L.forEach(x => { const k = x.oc_id || "s" + x.id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); });
+  const fol = e => { const t = (e.tipo === "Nota Crédito" ? "NC " : "") + e.folio, r = e.pdf || fpdfDe(e.folio); return r ? `<a href="#" data-fpdf="${esc(r)}" title="Abrir PDF">${esc(t)}</a>` : esc(t); };
+  const espC = (x, k) => espLista(x).map(e => k === "f" ? `<b>${fol(e)}</b> <small class="nota-g">${fecha(e.fecha)}</small>${e.glosa ? `<br><small class="${e.glosa_calza === false ? "rojo" : "nota-g"}" style="display:inline-block;max-width:260px">${esc(e.glosa)}</small>` : ""}` : k === "r" ? esc(e.receptor || "") : $$(e.neto)).join("<br>") || (k === "r" ? `<small class="nota-g">va a ${esc(x.rec_razon || "")}</small>` : "—");
+  const acc = x => !ed ? "" : x.estado === "Sin espejo" ? `${x.nueva || x.espejo_solicitado_en ? `<small class="nota-g">En Contabilidad${x.espejo_solicitado_en ? " · solicitada " + fecha(x.espejo_solicitado_en) : ""}</small>` : `<button class="cf-btn" data-fespsol="${x.id}">Solicitar a Contabilidad</button>`}
+      <button class="cf-btn" data-fespno="${x.id}" title="No corresponde espejo">OK sin espejo…</button>`
+    : x.estado === "No lleva espejo" ? `<small class="nota-g">${esc(x.motivo_sin_espejo || "")}${x.espejo_revisado_por ? " · " + esc(String(x.espejo_revisado_por).split("@")[0]) : ""}</small> <a href="#" class="link-chico" data-fesplleva="${x.id}">↺ sí lleva</a>`
+    : x.estado === "OK (revisado)" ? `<small class="nota-g">✓ ${esc(x.espejo_ok_nota || "")}${x.espejo_revisado_por ? " · " + esc(String(x.espejo_revisado_por).split("@")[0]) : ""}</small> <a href="#" class="link-chico" data-fespquitar="${x.id}">quitar</a>`
+    : ESP_ALERTAS.includes(x.estado) ? `${x.estado === "Receptor distinto" ? `<small class="rojo">Debe ir a <b>${esc(x.rec_razon || "")}</b></small><br>` : x.estado === "Espejo duplicada" ? `<small class="rojo">Re-facturada ${espLista(x).length} veces</small><br>` : x.estado === "OC en otra obra" ? `<small class="rojo">La glosa dice <b>Neg. ${esc(x.cliente_glosa || "")}</b> (${esc(x.obra_glosa || "")}${x.obra_glosa_cliente ? " · " + esc(x.obra_glosa_cliente) : ""}), pero la OC está en ${esc(x.obra_oc || "otra obra")}: corrige el centro de costo de la OC.</small><br>` : ""}<button class="cf-btn" data-fespok="${x.id}" title="Está bien: queda revisada con tu nota">OK revisado…</button>` : "";
+  $("fesp-cuerpo").innerHTML = [...grupos.values()].map(F => { const o = F[0];
+    return `<div class="ct-card" style="margin-bottom:12px"><div class="ct-grupo-cab" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center">
+        <b style="color:var(--cafe)">OC ${esc(o.numero_oc || o.oc || "(sin OC)")}</b><small>${esc(o.oc || "")}${o.oc_estado ? " · " + esc(o.oc_estado) : ""}</small>
+        <span>${o.obra ? `<a href="#" data-ficha="${esc(o.obra)}">${esc(o.obra)}</a>` : esc(o.franquicia || "")}${o.cliente ? " · " + esc(o.cliente) : ""}</span>
+        ${o.nostradomus ? `<span class="pill parcial">Opera con Nostradomus</span>` : ""}<b style="margin-left:auto">Monto total OC ${$$(o.oc_total)}</b></div>
+      <div class="tabla-wrap" style="border:0;border-radius:0"><table class="ct-t"><thead><tr><th>N° factura original</th><th>Proveedor</th><th class="n">Neto</th>
+        <th style="border-left:2px solid #e3d6cc">N° factura espejo</th><th>Facturada a</th><th class="n">Neto espejo</th><th>Estado</th>${ed ? "<th></th>" : ""}</tr></thead><tbody>
+      ${F.map(x => `<tr><td><b>${x.tipo === "Nota Crédito" ? "NC " : ""}${esc(x.numero)}</b><br><small class="nota-g">${esc(x.codigo)} · ${fecha(x.fecha)}</small></td><td>${esc(x.proveedor)}</td><td class="n">${(x.ncs || []).length ? `<small class="nota-g">${$$(x.neto)}</small><br>${x.ncs.map(n => `<small class="rojo">NC ${esc(n.numero)}: ${$$(n.neto)}</small>`).join("<br>")}<br><b>${$$(x.neto_final)}</b>` : $$(x.neto)}</td>
+        <td style="border-left:2px solid #e3d6cc">${espC(x, "f")}</td><td>${espC(x, "r")}</td><td class="n">${espC(x, "n")}</td>
+        <td><span class="pill ${ESP_PILL[x.estado] || "sin"}">${esc(x.estado)}</span></td>${ed ? `<td style="white-space:nowrap">${acc(x)}</td>` : ""}</tr>`).join("")}
+      <tr><td colspan="2"><b>Total neto</b></td><td class="n"><b>${$$(S(F, "neto_final"))}</b></td><td style="border-left:2px solid #e3d6cc"></td><td></td>
+        <td class="n"><b>${$$(S(F, "esp_neto"))}</b></td><td colspan="${ed ? 2 : 1}"></td></tr></tbody></table></div></div>`; }).join("")
+    || `<p class="cp-vacio">${ESP_.fil === "alerta" ? "✓ Sin alertas con este filtro." : "Sin facturas con este filtro."}</p>`;
+  ESP_.vis = L;
+}
+$("vista-fesp").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "fesp-act") return cargarFesp(true);
+  if (t.id === "fesp-panel") return abrirPanel({ tarea: "espejo_control" });
+  if (t.id === "fesp-xlsx") { const L = ESP_.vis || []; if (!L.length) return toast("Sin datos.");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["OC", "ID OC", "Monto total OC", "Obra", "Cliente", "Franquicia", "Opera con Nostradomus", "N° factura original", "Tipo", "ID-Factura", "Fecha", "Proveedor", "RUT proveedor", "Neto", "NC del proveedor", "Neto final (menos NC)", "Total final",
+        "N° factura(s) espejo", "Facturada a", "Neto espejo", "Debe ir a", "Estado", "Nota / motivo"],
+      ...L.map(x => [x.numero_oc, x.oc, x.oc_total == null ? "" : +x.oc_total, x.obra, x.cliente, x.franquicia, x.nostradomus ? "sí" : "no", x.numero, x.tipo, x.codigo, fecha(x.fecha), x.proveedor, x.rut_proveedor, +x.neto, (x.ncs || []).map(n => `NC ${n.numero} ${n.neto}`).join(", "), +x.neto_final, +x.total_final,
+        espLista(x).map(e => e.folio).join(", "), [...new Set(espLista(x).map(e => e.receptor))].join(", "), +x.esp_neto || "", x.rec_razon, x.estado, x.espejo_ok_nota || x.motivo_sin_espejo || ""])]), "Control espejo");
+    return XLSX.writeFile(wb, `Control facturas espejo ${ESP_.fr || "todas"} ${hoyISO()}.xlsx`); }
+  const a = t.closest("[data-fespfil],[data-fespsol],[data-fespno],[data-fesplleva],[data-fespok],[data-fespquitar]"); if (!a) return; e.preventDefault(); const ds = a.dataset;
+  if (ds.fespfil) { ESP_.fil = ds.fespfil; return dibujarFesp(); }
+  const run = async (p, ok) => { const r = await db.rpc("espejo_marcar", { p }); if (r.error) { toast("⚠ " + esc(errorAmigable(r.error.message)), 8000); return false; } toast(ok); await cargarFesp(true); return true; };
+  if (ds.fespsol) return run({ ids: [+ds.fespsol], accion: "solicitar" }, "Solicitada: ya está en Contabilidad › Facturas espejo Aquí Club.");
+  if (ds.fesplleva) return run({ ids: [+ds.fesplleva], accion: "lleva" }, "Vuelve a requerir espejo.");
+  if (ds.fespquitar) return run({ ids: [+ds.fespquitar], accion: "quitar_ok" }, "Vuelve a revisarse.");
+  if (ds.fespok) { const x = (ESP_.d || []).find(z => z.id === +ds.fespok);
+    return modal(`<h3>OK revisado · factura ${esc(x.numero)} ${esc(x.proveedor)}</h3><p class="nota-g">${esc(x.estado)}. Queda como revisada (deja de ser alerta) con tu nota.</p>
+      <label class="campo">¿Por qué está bien? (obligatorio)<textarea id="fe-o" rows="3"></textarea></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => { const v = m.querySelector("#fe-o").value.trim(); if (!v) { toast("Escribe la nota."); return false; } return run({ ids: [x.id], accion: "ok_revisado", motivo: v }, "Marcada como revisada."); } }]); }
+  if (ds.fespno) { const x = (ESP_.d || []).find(z => z.id === +ds.fespno);
+    return modal(`<h3>OK sin espejo · factura ${esc(x.numero)} ${esc(x.proveedor)}</h3><p class="nota-g">Queda registrado que no corresponde factura espejo y deja de aparecer como alerta.</p>
+      <label class="campo">¿Por qué no lleva espejo? (obligatorio)<textarea id="fe-m" rows="3"></textarea></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: m => { const v = m.querySelector("#fe-m").value.trim(); if (!v) { toast("Escribe el motivo."); return false; } return run({ ids: [x.id], accion: "no_lleva", motivo: v }, "Marcada: no lleva espejo."); } }]); }
+});
+$("fesp-fr").onchange = e => { ESP_.fr = e.target.value; dibujarFesp(); };
+$("fesp-q").oninput = e => { ESP_.q = e.target.value.trim().toLowerCase(); dibujarFesp(); };
+
+/* ---------- Contabilidad › Facturas espejo Aquí Club ---------- */
+const CESP = { d: null, sel: new Set(), verHist: false, h: null };
+async function cespContador(){
+  try { const { data, error } = await db.rpc("espejo_pendientes"); if (error) return;
+    if ($("cont-n-cesp")) $("cont-n-cesp").textContent = data ? ` · ${data} por emitir` : "";
+    if (data && !CESP.avisado && SESION.areas && SESION.areas.includes("contabilidad")) { CESP.avisado = true;
+      toast(`🧾 Tienes <b>${data}</b> factura${data === 1 ? "" : "s"} espejo de Aquí Club por emitir. <a href="#" onclick="irA('cesp');return false">Ver</a>`, 9000); } } catch (_) {}
+}
+async function cargarCesp(){
+  $("cesp-cuerpo").innerHTML = `<p class="cp-vacio">Cargando…</p>`;
+  try { CESP.d = await espCargar(true); if (CESP.verHist) CESP.h = (await espCargar(false)).flatMap(x => espLista(x).map(e => ({ ...x, esp_folio: e.folio, esp_fecha: e.fecha, rec_real_razon: e.receptor, esp_total: e.neto }))).sort((a, b) => String(b.esp_fecha).localeCompare(String(a.esp_fecha)) || b.id - a.id).slice(0, 80); }
+  catch (ex) { $("cesp-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(ex.message)}</div>`; return; }
+  await fpdfCargar(); CESP.sel = new Set([...CESP.sel].filter(id => CESP.d.some(x => x.id === id))); dibujarCesp(); cespContador();
+}
+function dibujarCesp(){
+  const D = CESP.d || [], ed = ["editor", "admin"].includes(SESION.rol) || puedeArea("contabilidad");
+  const grupos = new Map(); D.forEach(x => { const k = x.rec_esperado || 0; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); });
+  const card = F => { const r = F[0], selF = F.filter(x => CESP.sel.has(x.id)), tot = selF.reduce((s, x) => s + Number(x.total_final || 0), 0);
+    return `<div class="ct-card" style="margin-bottom:14px"><div class="ct-grupo-cab" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start">
+      <div><b style="color:var(--cafe);font-size:15px">${esc(r.rec_razon || "¿Receptor?")}</b>${r.nostradomus ? ` <span class="pill parcial">Nostradomus (obra con Nostra Domus)</span>` : ""}<br>
+        <small>RUT <b>${esc(rut(r.rec_rut || ""))}</b>${r.rec_giro ? " · Giro " + esc(r.rec_giro) : ""}<br>${esc([r.rec_direccion, r.rec_comuna, r.rec_ciudad].filter(Boolean).join(", "))}${r.rec_email ? " · " + esc(r.rec_email) : ""}</small></div>
+      <b style="margin-left:auto">${F.length} factura${F.length === 1 ? "" : "s"} · ${$$(F.reduce((s, x) => s + Number(x.total_final || 0), 0))}</b></div>
+      <div class="tabla-wrap" style="border:0;border-radius:0"><table class="ct-t"><thead><tr>${ed ? "<th></th>" : ""}<th>OC</th><th>Factura proveedor</th><th>Proveedor</th><th>Obra · cliente</th><th>Glosa sugerida</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th></tr></thead><tbody>
+      ${F.map(x => `<tr>${ed ? `<td><input type="checkbox" data-cespsel="${x.id}" ${CESP.sel.has(x.id) ? "checked" : ""}></td>` : ""}<td><b>${esc(x.numero_oc || "")}</b><br><small class="nota-g">${esc(x.oc || "")}</small></td>
+        <td><b>N° ${esc(x.numero)}</b><br><small class="nota-g">${esc(x.codigo)} · ${fecha(x.fecha)}${x.espejo_solicitado_en ? " · solicitada " + fecha(x.espejo_solicitado_en) : ""}</small></td>
+        <td>${esc(x.proveedor)}<br><small class="nota-g">${esc(rut(x.rut_proveedor || ""))}</small></td><td>${esc(x.obra || x.franquicia || "")}${x.cliente ? `<br><small>${esc(x.cliente)}</small>` : ""}</td>
+        <td style="min-width:220px"><small>${esc(espGlosa(x))}</small></td><td class="n">${$$(x.neto_final)}${(x.ncs || []).length ? `<br><small class="rojo">incluye ${x.ncs.length} NC</small>` : ""}</td><td class="n">${$$(x.total_final - x.neto_final)}</td><td class="n"><b>${$$(x.total_final)}</b></td></tr>`).join("")}</tbody></table></div>
+      ${ed ? `<div class="ct-folio" style="margin:0;border-radius:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-size:12.5px;flex:1 1 240px">${selF.length ? `<b>${selF.length}</b> seleccionada(s) · ${$$(tot)}: registra el N° de la espejo (puede cubrir varias)` : "Marca las facturas que cubre la espejo y registra su N°."}</span>
+        <input data-cespfolio="${r.rec_esperado}" inputmode="numeric" placeholder="N° factura espejo" style="width:130px"><input type="date" data-cespfecha="${r.rec_esperado}" value="${hoyISO()}">
+        <label class="cf-btn" style="cursor:pointer">PDF (opcional)<input type="file" accept="application/pdf" data-cesppdf="${r.rec_esperado}" style="display:none"></label>
+        <button class="btn" data-cespreg="${r.rec_esperado}">Registrar espejo</button></div>` : ""}</div>`; };
+  const hist = CESP.h || [];
+  $("cesp-cuerpo").innerHTML = ([...grupos.values()].map(card).join("") || `<p class="cp-vacio">✓ No hay facturas espejo por emitir.</p>`)
+    + `<p class="nota-g"><a href="#" id="cesp-hist">${CESP.verHist ? "Ocultar" : "Ver"} espejos registradas (últimas 80)</a></p>`
+    + (CESP.verHist && hist.length ? `<div class="tabla-wrap"><table class="ct-t"><thead><tr><th>N° espejo</th><th>Fecha</th><th>Facturada a</th><th class="n">Neto</th><th>Factura proveedor</th><th>Proveedor</th><th>Estado</th><th>PDF</th></tr></thead><tbody>
+      ${hist.map(x => `<tr><td><b>${esc(x.esp_folio)}</b></td><td>${fecha(x.esp_fecha)}</td><td>${esc(x.rec_real_razon || "")}</td><td class="n">${$$(x.esp_total)}</td><td>N° ${esc(x.numero)}</td><td>${esc(x.proveedor)}</td>
+        <td><span class="pill ${ESP_PILL[x.estado] || "sin"}">${esc(x.estado)}</span></td><td>${fpdfBotonLinea(x.esp_folio, ed)}</td></tr>`).join("")}</tbody></table></div>` : "");
+}
+$("vista-cesp").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "cesp-act") return cargarCesp();
+  if (t.id === "cesp-hist") { e.preventDefault(); CESP.verHist = !CESP.verHist; return cargarCesp(); }
+  const b = t.closest("[data-cespreg]"); if (!b) return;
+  const rec = b.dataset.cespreg, F = (CESP.d || []).filter(x => String(x.rec_esperado || 0) === rec && CESP.sel.has(x.id));
+  const folio = ($("vista-cesp").querySelector(`[data-cespfolio="${rec}"]`).value || "").trim(), fch = $("vista-cesp").querySelector(`[data-cespfecha="${rec}"]`).value;
+  const pdf = $("vista-cesp").querySelector(`[data-cesppdf="${rec}"]`).files[0];
+  if (!F.length) return toast("Marca la(s) factura(s) que cubre la espejo.");
+  if (!/^\d+$/.test(folio)) return toast("Escribe el N° de la factura espejo.");
+  b.disabled = true;
+  const r = await db.rpc("espejo_registrar", { p: { ids: F.map(x => x.id), folio, fecha: fch } });
+  if (r.error) { b.disabled = false; return toast("⚠ " + esc(errorAmigable(r.error.message)), 10000); }
+  if (pdf) { try { await fpdfSubir(pdf, folio); } catch (ex) { toast("⚠ La espejo quedó registrada, pero el PDF no se subió: " + esc(ex.message), 9000); } }
+  F.forEach(x => CESP.sel.delete(x.id)); toast(`✓ Espejo N° ${esc(folio)} registrada (${F.length} factura${F.length === 1 ? "" : "s"}).`); cargarCesp();
+});
+$("vista-cesp").addEventListener("change", e => { const c = e.target.closest("[data-cespsel]"); if (c) { c.checked ? CESP.sel.add(+c.dataset.cespsel) : CESP.sel.delete(+c.dataset.cespsel); dibujarCesp(); }
+  const p = e.target.closest("[data-cesppdf]"); if (p && p.files[0]) p.closest("label").firstChild.textContent = "PDF ✓ "; });
+
 /* v157 · REUNIONES SEMANALES: temas por reunión, clasificados, comentarios, visto con resolución (157_reuniones.sql)
    v158 · participantes por reunión, título automático editable, varias reuniones el mismo día (158) */
 const REU = { d: null, tab: "porver", cat: "", ok: false };
