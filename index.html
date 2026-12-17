@@ -11652,7 +11652,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 163;
+const VERSION_PAGINA = 164;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14258,7 +14258,7 @@ async function cargarCesp(){
   await fpdfCargar(); CESP.sel = new Set([...CESP.sel].filter(id => CESP.d.some(x => x.id === id))); dibujarCesp(); cespContador();
 }
 function dibujarCesp(){
-  const D = CESP.d || [], ed = ["editor", "admin"].includes(SESION.rol) || puedeArea("contabilidad");
+  const D = CESP.d || [], ed = ["editor", "admin"].includes(SESION.rol);
   const grupos = new Map(); D.forEach(x => { const k = x.rec_esperado || 0; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); });
   const card = F => { const r = F[0], selF = F.filter(x => CESP.sel.has(x.id)), tot = selF.reduce((s, x) => s + Number(x.total_final || 0), 0);
     return `<div class="ct-card" style="margin-bottom:14px"><div class="ct-grupo-cab" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start">
