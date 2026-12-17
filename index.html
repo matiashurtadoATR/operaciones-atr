@@ -3146,6 +3146,8 @@ const obraLink = (obra, txt) => obra ? `<a href="#" class="ob-link" data-oblink=
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-oblink]"); if (!a) return;
   e.preventDefault(); e.stopPropagation();
+  // v167 · dentro de Aquí Club (o usuarios sin Operaciones, ej. Aquí Club/Facturación) → Reporte OC por cliente
+  if (typeof rfocDesdeAq === "function" && rfocDesdeAq()) { RFOC.sel = a.dataset.oblink; return irDetalle("rfoc"); }
   const o = (typeof OBRAS !== "undefined" ? OBRAS : []).find(x => x.codigo_atr === a.dataset.oblink);
   if (!o) return toast("No encontré la obra en la lista (¿actualizaste la página?).");
   irDetalle("negocio").then(() => elegirObra(o));
@@ -11688,7 +11690,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 165;
+const VERSION_PAGINA = 167;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -18534,6 +18536,7 @@ function dibujarRfoc(){
         || `<tr><td colspan="7" class="cp-vacio">Ningún cliente con alertas. Elige un cliente para ver sus órdenes de compra.</td></tr>`}</tbody></table>`;
     return;
   }
+  if ($("rfoc-q").value !== rfEtq(RFOC.sel)) $("rfoc-q").value = rfEtq(RFOC.sel);
   const R = rfocDatos(RFOC.sel), o = rfObra(RFOC.sel) || {}, fr = (R[0] && R[0].oc.franquicia) || o.franquicia || "";
   const T = R.reduce((a, r) => ({ m: a.m + (r.oc.estado === "Anulada" ? 0 : r.monto), f: a.f + r.facturado, p: a.p + r.porFacturar, al: a.al + (r.al.length ? 1 : 0), n: a.n + r.fa.length }), { m: 0, f: 0, p: 0, al: 0, n: 0 });
   const hoy = new Date().toLocaleDateString("es-CL").replace(/\//g, "-");
@@ -18566,6 +18569,16 @@ function dibujarRfoc(){
       ${r.fa.length ? `<tfoot><tr><td colspan="7">Total facturado vs OC ${rfM(r.monto)}</td><td class="n">${rfM(r.facturado)}</td><td colspan="2">${r.dif > RFOC.tol ? "Sobre la OC" : "Diferencia"}</td><td class="n" style="${r.dif > RFOC.tol ? "color:#b42318" : ""}">${rfM(r.dif)}</td></tr></tfoot>` : ""}
       </table></div>`).join("") || `<div class="cp-vacio">Este cliente no tiene órdenes de compra.</div>`}
   </div></div>`;
+}
+// v167 · ¿el clic en un Id de obra debe ir al Reporte OC por cliente?
+const RFOC_VISTAS_AQ = ["rfoc", "fesp", "arrfm", "carf", "aqh", "resp", "cprech", "aqk", "aqc", "cc"];
+function rfocDesdeAq(){
+  if (!puedeArea("operaciones")) return true;                       // sin acceso al Resumen Negocio (ej. Felipe Morales)
+  const v = vistaActual();
+  if (RFOC_VISTAS_AQ.includes(v)) return true;
+  if (v === "ing" && ["oc", "facturas", "proveedores"].includes(G.mod)) return true;
+  if (v === "ctrl" && typeof CTRL !== "undefined" && CTRL.sub === "oc") return true;
+  return false;
 }
 function rfocElegir(v){
   v = String(v || "").trim(); if (!v) { RFOC.sel = ""; return dibujarRfoc(); }
