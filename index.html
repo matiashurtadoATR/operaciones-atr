@@ -5254,7 +5254,23 @@ const COL = { prov: "#be5014", fran: "#1f6fa3", atr: "#b8860b", otros: "#8f8580"
 /* =====================================================================
    v99 · REPORTES › AQUÍ CLUB · INDICADORES (OC, facturado, cierres, días factura → pago)
    ===================================================================== */
-const AQK = { oc: null, fa: null, fr: "", prov: "", desde: "", hasta: "", det: "fa_pend" };
+const AQK = { oc: null, fa: null, fr: "", prov: "", desde: "", hasta: "", det: "fa_pend", per: "", perv: "" };
+// v173 · período por año o semestre (fecha de la OC) → desde / hasta
+function aqkPeriodos(tipo){
+  const anios = [...new Set((AQK.oc || []).map(x => String(x._f || "").slice(0, 4)).filter(a => /^\d{4}$/.test(a)))].sort().reverse();
+  if (tipo === "anio") return anios.map(a => [a, "Año " + a]);
+  const hoy = hoyISO(), L = [];
+  anios.forEach(a => ["2", "1"].forEach(sm => { if (`${a}-${sm === "1" ? "01" : "07"}-01` <= hoy) L.push([`${a}-S${sm}`, `Semestre ${sm} ${a}`]); }));
+  return L;
+}
+function aqkAplicarPeriodo(){
+  const v = AQK.perv || "";
+  let m = /^(\d{4})-S([12])$/.exec(v);
+  if (AQK.per === "sem" && m) { AQK.desde = `${m[1]}-${m[2] === "1" ? "01-01" : "07-01"}`; AQK.hasta = `${m[1]}-${m[2] === "1" ? "06-30" : "12-31"}`; return; }
+  m = /^(\d{4})$/.exec(v);
+  if (AQK.per === "anio" && m) { AQK.desde = `${m[1]}-01-01`; AQK.hasta = `${m[1]}-12-31`; return; }
+  AQK.desde = AQK.hasta = "";
+}
 const aqN = v => Number(v) || 0, aqIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : (String(t || "").slice(0, 10) || null); };
 const aqPct = (a, b) => b ? pct(100 * a / b, 1) : "—";
 const aqDias = v => v == null ? "—" : `${Math.round(v)} día${Math.round(v) === 1 ? "" : "s"}`;
@@ -5293,6 +5309,8 @@ function dibujarAqk(){
   let h = `<div class="rf-top sf-ctrl">
       <label>Franquicia<select id="aqk-fr"><option value="">Todas</option>${frs.map(f => `<option ${AQK.fr === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
       <label>Proveedor<select id="aqk-prov"><option value="">Todos</option>${provs.map(f => `<option ${AQK.prov === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
+      <label>Período<select id="aqk-per"><option value="">Todo</option><option value="anio" ${AQK.per === "anio" ? "selected" : ""}>Año</option><option value="sem" ${AQK.per === "sem" ? "selected" : ""}>Semestre</option>${AQK.per === "otro" ? `<option value="otro" selected>Fechas a mano</option>` : ""}</select></label>
+      ${AQK.per === "anio" || AQK.per === "sem" ? `<label>${AQK.per === "anio" ? "Año" : "Semestre"}<select id="aqk-perv">${aqkPeriodos(AQK.per).map(([k, t]) => `<option value="${k}" ${AQK.perv === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : ""}
       <label>Fecha OC desde<input type="date" id="aqk-desde" value="${esc(AQK.desde)}"></label><label>hasta<input type="date" id="aqk-hasta" value="${esc(AQK.hasta)}"></label>
       ${AQK.fr || AQK.prov || AQK.desde || AQK.hasta ? `<a href="#" id="aqk-limpiar" style="font-size:12px;padding-bottom:6px" onclick="return false">Quitar filtros</a>` : ""}</div>
     <div class="solo-imp-eo" style="display:none" id="aqk-imp"></div>
@@ -5356,7 +5374,7 @@ function aqkDetalle(det, D){
 $("vista-aqk").addEventListener("click", e => {
   const k = e.target.closest("[data-aqkdet]"); if (k) { AQK.det = k.dataset.aqkdet; return dibujarAqk(); }
   if (e.target.id === "aqk-act") return cargarAqk(true);
-  if (e.target.id === "aqk-limpiar") { AQK.fr = AQK.prov = AQK.desde = AQK.hasta = ""; return dibujarAqk(); }
+  if (e.target.id === "aqk-limpiar") { AQK.fr = AQK.prov = AQK.desde = AQK.hasta = AQK.per = AQK.perv = ""; return dibujarAqk(); }
   if (e.target.id === "aqk-print") { const t = document.title; document.title = `Aquí Club indicadores - ${hoyISO()}`; window.print(); setTimeout(() => document.title = t, 500); return; }
   if (e.target.id === "aqk-xlsx") { const { OC, FA } = aqkFiltrar(), wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° OC", "Estado", "Fecha OC", "Proveedor", "Franquicia", "Obra", "Monto neto", "Descuento", "Monto total", "Facturado", "Por facturar"],
@@ -5370,6 +5388,15 @@ $("vista-aqk").addEventListener("click", e => {
     XLSX.writeFile(wb, `Aquí Club indicadores - ${hoyISO()}.xlsx`); }
 });
 $("vista-aqk").addEventListener("change", e => {
+  if (e.target.id === "aqk-per") {                     // v173 · Todo / Año / Semestre
+    AQK.per = e.target.value === "otro" ? "otro" : e.target.value;
+    const ops = AQK.per === "anio" || AQK.per === "sem" ? aqkPeriodos(AQK.per) : [];
+    AQK.perv = ops.length ? ops[0][0] : "";
+    if (AQK.per !== "otro") aqkAplicarPeriodo();
+    return dibujarAqk();
+  }
+  if (e.target.id === "aqk-perv") { AQK.perv = e.target.value; aqkAplicarPeriodo(); return dibujarAqk(); }
+  if (e.target.id === "aqk-desde" || e.target.id === "aqk-hasta") { AQK.per = (e.target.value || AQK.desde || AQK.hasta) ? "otro" : ""; AQK.perv = ""; }
   const m = { "aqk-fr": "fr", "aqk-prov": "prov", "aqk-desde": "desde", "aqk-hasta": "hasta" }[e.target.id]; if (m) { AQK[m] = e.target.value; dibujarAqk(); }
 });
 const RFIN = { obras: null, fr: null, sel: [], estado: "", cargando: false };
