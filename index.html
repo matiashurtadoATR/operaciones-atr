@@ -1697,27 +1697,27 @@
       <button data-plano="onb" data-area="operaciones" data-solo-supabase="1">Descargar datos (Excel)<small>Onboarding completo con comentarios · Excel plano</small></button>
 
       <h4 class="sep">Aquí Club</h4>
-      <h5 data-area="operaciones">Facturas y pagos</h5>
-      <button data-ptarea="faq" data-area="operaciones" data-solo-supabase="1">Facturas AquiClub → Pagos<small><span class="tag-p">PANEL</span>Estado de cada factura y traspasos</small></button>
-      <button data-ptarea="aquiclub" data-area="operaciones" data-solo-supabase="1">Enviar facturas Aquí Club<small><span class="tag-p">PANEL</span>Sube los PDF · correo con su desglose</small></button>
+      <h5>Control y cuadratura</h5>
       <button data-rep="rfoc" data-area="facturacion" data-solo-supabase="1">Cuadratura OC · facturas · espejos<small>Cada OC ↔ facturas de proveedor ↔ espejos, por cliente · diferencias</small></button>
       <button data-rep="fesp" data-area="facturacion" data-solo-supabase="1">Control facturas espejo<small>Factura original ↔ espejo · por franquicia u OC · alertas</small></button>
+      <button data-rep="ctrl" data-mod="oc" data-area="operaciones" data-solo-supabase="1">Órdenes de compra · cierre<small>Cierre automático o manual<span class="n-ctrl" data-ctrl-n="oc"></span></small></button>
+      <h5>Arriendo y cartelería</h5>
       <button data-rep="arrfm" data-area="facturacion" data-solo-supabase="1">Arriendo · solicitar a Contabilidad<small>V°B° de Matías (Panel) → Contabilidad<span class="n-ctrl" id="arrfm-n"></span></small></button>
-      <h5 data-area="facturacion">Cartelería digital</h5>
       <button data-rep="carf" data-area="facturacion" data-solo-supabase="1">Cartelería digital · pedir factura<small>Monto y televisores por franquicia → Contabilidad</small></button>
-      <h5 data-area="facturacion">Pagos a proveedores</h5>
+      <h5>Facturas y pagos a proveedores</h5>
+      <button data-ptarea="faq" data-area="operaciones" data-solo-supabase="1">Facturas AquiClub → Pagos<small><span class="tag-p">PANEL</span>Estado de cada factura y traspasos</small></button>
+      <button data-ptarea="aquiclub" data-area="operaciones" data-solo-supabase="1">Enviar facturas Aquí Club<small><span class="tag-p">PANEL</span>Sube los PDF · correo con su desglose</small></button>
       <button data-rep="aqh" data-area="facturacion" data-solo-supabase="1">Historial de pagos<small>Cada factura: solicitada, en Contabilidad, pagada</small></button>
       <button data-rep="resp" data-area="facturacion" data-solo-supabase="1">Respaldos de facturas (PDF)<small>Sube el PDF de cada factura por pagar<span class="n-ctrl" id="resp-n"></span></small></button>
       <button data-rep="cprech" data-mod="aq" data-area="facturacion" data-solo-supabase="1">Pagos rechazados<small>Por Contabilidad u Operaciones · corregir o anular<span class="n-ctrl" id="cprech-n"></span></small></button>
-      <button data-rep="ctrl" data-mod="oc" data-area="operaciones" data-solo-supabase="1">Órdenes de compra · cierre<small>Cierre automático o manual<span class="n-ctrl" data-ctrl-n="oc"></span></small></button>
-      <h5 data-area="facturacion">Centros de costo</h5>
-      <button data-rep="cc" data-mod="obras" data-area="facturacion" data-solo-supabase="1">Centros de costo · Obras<small>Id franquicia, Id OPP, CC y cliente</small></button>
-      <button data-rep="cc" data-mod="franq" data-area="facturacion" data-solo-supabase="1">Centros de costo · Franquiciados<small>Cada ítem de cobro (PT, arriendo, canon…)</small></button>
+      <button data-ptarea="lector" data-area="operaciones" data-solo-supabase="1">Lector de facturas<small><span class="tag-p">PANEL</span>ZIP de PDF o XML → Excel</small></button>
       <h5 class="req-ses oculto">Ingreso de datos</h5>
       <button data-rep="ing" data-mod="oc" data-area="facturacion" class="req-ses oculto">Órdenes de compra<small>Registro OC</small></button>
       <button data-rep="ing" data-mod="facturas" data-area="facturacion" class="req-ses oculto">Facturas proveedor<small>Registro Factura</small></button>
       <button data-rep="ing" data-mod="proveedores" data-area="facturacion" class="req-ses oculto">Proveedores<small>Datos - Transferencia</small></button>
-      <button data-ptarea="lector" data-area="operaciones" data-solo-supabase="1">Lector de facturas<small><span class="tag-p">PANEL</span>ZIP de PDF o XML → Excel</small></button>
+      <h5>Centros de costo</h5>
+      <button data-rep="cc" data-mod="obras" data-area="facturacion" data-solo-supabase="1">Centros de costo · Obras<small>Id franquicia, Id OPP, CC y cliente</small></button>
+      <button data-rep="cc" data-mod="franq" data-area="facturacion" data-solo-supabase="1">Centros de costo · Franquiciados<small>Cada ítem de cobro (PT, arriendo, canon…)</small></button>
 
       <h4 class="sep">Contabilidad</h4>
       <h5 data-area="contabilidad">Facturación</h5>
@@ -4219,6 +4219,7 @@ const MODULOS = {
     cols: [
       { k: "codigo_atr", t: "Id ATR Franquicia", w: 120, ayuda: "Franquicia nueva: correlativo automático ATR###. Al firmar contrato se cambia a R#####." },
       { k: "codigo_umb", t: "Id UMB Franquicia", w: 115, ayuda: "Franquicia nueva: viene el siguiente correlativo; puedes cambiarlo (ej. 99 en casos especiales)." },
+      { k: "link_drive", t: "Link Drive (documentos)", w: 220, ayuda: "Pega el enlace a la carpeta de Google Drive con los documentos de la franquicia. Aparece como botón al inicio del Resumen Franquiciado." },
       { k: "tipo", t: "Tipo Franquicia", tipo: "lista", lista: "tipo_franquicia", w: 110 },
       { k: "franquiciado", t: "Nombre Franquiciado", req: 1, w: 280 },
       { k: "rut_franquiciado", t: "RUT Franquiciado", tipo: "rut", w: 120 },
@@ -4896,13 +4897,14 @@ async function abrirFranquicia(cod){
   $("fq-sel").value = cod || "";
   if (!cod) { $("fq-hoja").classList.add("oculto"); $("fq-vacio").classList.remove("oculto"); return; }
   $("fq-hoja").classList.add("cargando");
-  const [it, mov, ob, cb, ti, ar] = await Promise.all([
+  const [it, mov, ob, cb, ti, ar, ld] = await Promise.all([
     db.from("v_rep_franquicia_items").select("*").eq("franquicia", cod),
     db.from("v_ing_pagos_franquicia").select("*").eq("franquicia", cod),
     db.from("v_rep_ger_obras").select("*").eq("franquicia", cod),
     db.from("v_cobros_franquicia").select("*").eq("franquicia", cod),
     db.from("v_ing_tiendas").select("*").eq("franquicia", cod),
     db.from("v_ing_arriendos").select("*").eq("franquicia", cod),
+    db.rpc("fr_link_drive", { p_codigo: cod }).then(r => r, () => ({ data: null })),
   ]);
   $("fq-hoja").classList.remove("cargando");
   const err = [it, mov, ob].find(r => r.error);
@@ -4911,10 +4913,25 @@ async function abrirFranquicia(cod){
   const dmy = s => s ? s.split("-").reverse().join("-") : "";            // dd-mm-aaaa -> aaaa-mm-dd (para ordenar)
   const movs = (mov.data || []).sort((a, b) => (dmy(a.fecha_pago) || "9999").localeCompare(dmy(b.fecha_pago) || "9999") || a.id - b.id);
   FQ.actual = { f, items: it.data || [], movs, obras: ob.data || [], cobros: cb.error ? null : (cb.data || []),
-                tienda: (ti.data || [])[0] || null, arriendos: ar.data || [] };
+                tienda: (ti.data || [])[0] || null, arriendos: ar.data || [], link: (ld && !ld.error && ld.data) || "" };
   dibujarFranquicia(FQ.actual);
 }
 
+// v169 · link al Drive con los documentos de la franquicia (se edita en Ingreso de datos › Franquicias)
+document.head.insertAdjacentHTML("beforeend", `<style>
+  .fq-drive{margin:10px 0 14px}
+  .fq-drive a{display:inline-flex;align-items:center;gap:8px;background:#be5014;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px}
+  .fq-drive a:hover{background:#9c410f} .fq-drive a span{opacity:.8}
+  .fq-drive.vacio{font-size:12.5px;color:#8f8580;border:1px dashed #ddd3cd;border-radius:9px;padding:7px 12px;display:inline-block}
+  @media print{ .fq-drive.vacio{display:none} }
+</style>`);
+function fqLinkDrive(A){
+  const u = String(A.link || "").trim();
+  if (/^https?:\/\//i.test(u)) return `<div class="fq-drive" data-nolink="1"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Documentos de la franquicia (Drive) <span>↗</span></a></div>`;
+  return puedeEditar() ? `<div class="fq-drive vacio" data-nolink="1">Sin link de Drive · agrégalo con <b>✎ Editar datos</b> (campo «Link Drive (documentos)»).</div>` : "";
+}
 function dibujarFranquicia(A){
   const { f, movs, obras } = A, cobros = A.cobros || [];
   const fila = (a, b) => `<tr><td>${a}</td><td>${b ?? ""}</td></tr>`;
@@ -4924,7 +4941,7 @@ function dibujarFranquicia(A){
   const F = fqFinanzas(f, cobros);
   const cab = `<div class="h-fecha">${hoy}</div>
     <div class="h-top"><div class="logo">${logoHTML("#000")}</div>
-      <div class="h-titulo">${FQ.modo === "detalle" ? "DETALLE " : ""}FRANQUICIA - ${esc((f.franquiciado || "").toUpperCase())}</div></div>`;
+      <div class="h-titulo">${FQ.modo === "detalle" ? "DETALLE " : ""}FRANQUICIA - ${esc((f.franquiciado || "").toUpperCase())}</div></div>${fqLinkDrive(A)}`;
   const info = `<div class="panel"><div class="cab">INFORMACIÓN FRANQUICIA</div><table>
         ${fila("Id franquicia", `<b>${esc(f.codigo_atr)}</b>`)}
         ${fila("RUT", esc(rut(f.rut_franquiciado)))}
@@ -11701,7 +11718,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 168;
+const VERSION_PAGINA = 169;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13510,7 +13527,7 @@ const FORM_CFG = {
                ["Avance", ["fecha_inicio", "fecha_termino", "fecha_mail_seguro", "avance", "fecha_renuncia", "saldo_en_obra"]],
                ["Comentarios", ["comentarios"]]] },
   franquicias: { lista: ["codigo_atr", "codigo_umb", "franquiciado", "tipo", "estado", "fecha_contrato", "n_obras"],
-        secc: [["Franquicia", ["codigo_atr", "codigo_umb", "tipo", "estado", "expansion_manager", "n_obras"]],
+        secc: [["Franquicia", ["codigo_atr", "codigo_umb", "tipo", "estado", "expansion_manager", "n_obras", "link_drive"]],
                ["Franquiciado", ["franquiciado", "rut_franquiciado", "direccion", "comuna", "ciudad", "telefono", "email"]],
                ["Representantes legales", ["rrll1", "rut_rrll1", "rrll2", "rut_rrll2"]],
                ["Contrato y canon", ["monto_reserva", "canon_entrada_neto", "canon_entrada_total", "fecha_reserva", "fecha_contrato", "fecha_renuncia", "fecha_termino_carencia", "fecha_apertura_tienda", "fecha_activacion"]],
