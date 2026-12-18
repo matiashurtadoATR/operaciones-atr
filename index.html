@@ -2188,7 +2188,7 @@
       <div class="cp-head">
         <div><h1>Estado de activación</h1><p>Onboarding de cada franquicia: pasos de activación (contrato, canon 100%, V°B° legal, formación, entrevista técnica, Test CRM y Metodología de Ventas, garantía de obra, seguros TRC y RC),
           lo que falta, días sin activar y si ya se enviaron las credenciales de acceso. Clic en una fila para ver su Resumen Franquiciado.</p></div>
-        <div class="acciones"><button class="btn sec" id="onb-xlsx">Descargar Excel</button><button class="btn sec" id="onb-pdf">Imprimir / PDF</button><button class="btn sec" id="onb-actualizar">Actualizar</button></div>
+        <div class="acciones"><span id="onb-drive" style="display:inline-flex;gap:6px;align-items:center"></span><button class="btn sec" id="onb-xlsx">Descargar Excel</button><button class="btn sec" id="onb-pdf">Imprimir / PDF</button><button class="btn sec" id="onb-actualizar">Actualizar</button></div>
       </div>
       <div class="kpis" id="onb-kpis"></div>
       <div id="onb-flujo"></div>
@@ -9340,7 +9340,31 @@ document.addEventListener("click", e => {
   if (e.target.id === "of-limpiar") { e.preventDefault(); OF.sel = []; OF.etapa = ""; return onbFlujo(); }
   if (e.target.id === "of-veral") { e.preventDefault(); OF.etapa = ""; OF.sel = (ONB.filas || []).filter(r => r._al).map(r => r.codigo_atr); return onbFlujo(); }
 });
+// v172 · link a la carpeta Onboarding del Drive (config_app.onb_link_drive)
+const ONBD = { url: null };
+function onbDriveDibujar(){
+  const box = $("onb-drive"); if (!box) return;
+  const u = String(ONBD.url || "").trim(), ok = /^https?:\/\//i.test(u), ed = puedeEditar();
+  box.innerHTML = (ok ? `<a class="btn" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-nolink="1" title="Abrir la carpeta Onboarding en Google Drive">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Carpeta Onboarding (Drive) ↗</a>` : "")
+    + (ed ? `<button class="btn sec" id="onb-drive-ed" title="${ok ? "Cambiar el link de la carpeta" : "Agregar el link de la carpeta Onboarding del Drive"}">${ok ? "✎" : "+ Link carpeta Drive"}</button>` : "");
+}
+async function onbDriveCargar(){
+  try { const r = await db.from("config_app").select("valor").eq("clave", "onb_link_drive").maybeSingle(); ONBD.url = (r.data && r.data.valor) || ""; } catch (_) { ONBD.url = ""; }
+  onbDriveDibujar();
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("#onb-drive-ed")) {
+    await modal(`<h3>Carpeta Onboarding (Drive)</h3><p class="nota-g">Pega el enlace de la carpeta de Google Drive. Déjalo vacío para quitarlo.</p>
+      <div class="m-campo"><span>Link</span><input id="onbd-url" value="${esc(ONBD.url || "")}" placeholder="https://drive.google.com/drive/folders/…" style="width:100%"></div>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: async f => {
+        const { data, error } = await db.rpc("onb_link_drive_guardar", { p_url: f.querySelector("#onbd-url").value });
+        if (error) { toast(error.message); return false; }
+        ONBD.url = data || ""; onbDriveDibujar(); toast(ONBD.url ? "Link guardado." : "Link quitado."); return true; } }]);
+  }
+});
 async function cargarOnb(forzar){
+  if (ONBD.url === null || forzar) onbDriveCargar(); else onbDriveDibujar();
   if (ONB.filas && !forzar) return dibujarOnb();
   $("onb-tabla").innerHTML = `<tbody><tr><td class="cp-vacio">Cargando…</td></tr></tbody>`;
   const { data, error } = await todo(() => db.from("v_onb_estado").select("*").order("codigo_atr")); await mpMerge(data || []);
@@ -11718,7 +11742,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 169;
+const VERSION_PAGINA = 172;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -18529,7 +18553,7 @@ async function cargarRfoc(forzar){
 }
 const rfObra = k => (typeof OBRAS !== "undefined" ? OBRAS : []).find(o => o.codigo_atr === k);
 const rfEtq = k => { const o = rfObra(k); return o ? `${k} · ${o.cliente || ""}` : k; };
-const rfEsHab = oc => /^HAB-/i.test(String(oc.numero_oc || "")) || /habilitaci/i.test(String(oc.destino || ""));
+const rfEsHab = oc => /^HAB-/i.test(String(oc.numero_oc || "")) || /habilitaci|-HAB-/i.test(String(oc.destino || ""));
 function rfocOpciones(){
   const fr = $("rfoc-fr").value;
   const frs = [...new Set(RFOC.oc.map(x => x.franquicia).filter(Boolean))].sort();
