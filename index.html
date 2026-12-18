@@ -1700,7 +1700,7 @@
       <h5 data-area="operaciones">Facturas y pagos</h5>
       <button data-ptarea="faq" data-area="operaciones" data-solo-supabase="1">Facturas AquiClub → Pagos<small><span class="tag-p">PANEL</span>Estado de cada factura y traspasos</small></button>
       <button data-ptarea="aquiclub" data-area="operaciones" data-solo-supabase="1">Enviar facturas Aquí Club<small><span class="tag-p">PANEL</span>Sube los PDF · correo con su desglose</small></button>
-      <button data-rep="rfoc" data-area="facturacion" data-solo-supabase="1">Reporte OC por cliente<small>Órdenes de compra y sus facturas · alerta si se factura más que la OC</small></button>
+      <button data-rep="rfoc" data-area="facturacion" data-solo-supabase="1">Cuadratura OC · facturas · espejos<small>Cada OC ↔ facturas de proveedor ↔ espejos, por cliente · diferencias</small></button>
       <button data-rep="fesp" data-area="facturacion" data-solo-supabase="1">Control facturas espejo<small>Factura original ↔ espejo · por franquicia u OC · alertas</small></button>
       <button data-rep="arrfm" data-area="facturacion" data-solo-supabase="1">Arriendo · solicitar a Contabilidad<small>V°B° de Matías (Panel) → Contabilidad<span class="n-ctrl" id="arrfm-n"></span></small></button>
       <h5 data-area="facturacion">Cartelería digital</h5>
@@ -2312,36 +2312,47 @@
       <div id="reu-lista"></div>
      </section>
      <section id="vista-rfoc" class="oculto">
-      <div class="cp-head"><div><h1>Reporte OC por cliente</h1><p>Elige un cliente (obra) para ver <b>todas sus órdenes de compra</b> y las <b>facturas asociadas</b> a cada una, con montos, N° de OC, factura y espejo.
-          Se marca en rojo cuando lo <b>facturado supera el monto de la OC</b>, cuando la OC tiene monto $0 o negativo, o cuando está anulada y tiene facturas. Sin cliente elegido: lista de clientes con alertas.</p></div>
+      <div class="cp-head"><div><h1>Cuadratura OC · facturas · espejos</h1><p>Como una cuadratura bancaria, pero de compras: cada <b>orden de compra</b> contra las <b>facturas de proveedor</b> asociadas y las <b>facturas espejo</b> emitidas por ellas.
+          Todo en <b>neto</b> (las notas de crédito restan). Una OC está <b>cuadrada</b> cuando lo facturado calza con la OC y lo re-facturado en espejos calza con lo facturado.
+          Clic en una fila o elige un cliente para ver el detalle factura por factura.</p></div>
         <div class="acciones"><button class="btn sec" data-vpdf="rfoc">Imprimir / PDF</button><button class="btn sec" id="rfoc-xlsx">Excel</button><button class="btn sec" id="rfoc-act">Actualizar</button></div></div>
       <div class="controles"><div class="campo"><label>Franquicia</label><select id="rfoc-fr"><option value="">Todas</option></select></div>
         <div class="campo obra"><label>Cliente (Id ATR, nombre o habilitación)</label><input id="rfoc-q" list="rfoc-lista" placeholder="Escribe para buscar…" autocomplete="off"><datalist id="rfoc-lista"></datalist></div>
-        <div class="campo"><label>&nbsp;</label><button class="btn sec" id="rfoc-limpiar">Ver clientes con alertas</button></div></div>
+        <div class="campo"><label>&nbsp;</label><button class="btn sec" id="rfoc-limpiar">← Cuadratura general</button></div></div>
       <style>
         #vista-rfoc .rf-oc{border:1px solid #e3d9d3;border-radius:10px;margin:14px 0;overflow:hidden;background:#fff}
         #vista-rfoc .rf-oc.al{border-color:#d92d20;box-shadow:0 0 0 1px #d92d20 inset}
-        #vista-rfoc .rf-cab{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px;background:#f7f1ee;font-size:13px}
+        #vista-rfoc .rf-oc.am{border-color:#e7a33e}
+        #vista-rfoc .rf-oc.ok{border-color:#7cc49b}
+        #vista-rfoc .rf-cab{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 14px;background:#f7f1ee;font-size:13px}
         #vista-rfoc .rf-cab b.t{font-size:15px;color:#7a2e0b}
-        #vista-rfoc .rf-num{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+        #vista-rfoc .rf-num{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
         #vista-rfoc .rf-num span{display:flex;flex-direction:column;align-items:flex-end;font-size:11px;color:#6b625d}
         #vista-rfoc .rf-num span b{font-size:14px;color:#2b2522}
-        #vista-rfoc .rf-num span.rojo b{color:#b42318}
-        #vista-rfoc .rf-al{background:#fef3f2;color:#b42318;padding:7px 14px;font-size:13px;font-weight:600;border-top:1px solid #fecdca}
+        #vista-rfoc .rf-num span.rojo b{color:#b42318} #vista-rfoc .rf-num span.verde b{color:#1d6b3f}
+        #vista-rfoc .rf-al{padding:6px 14px;font-size:12.5px;font-weight:600;border-top:1px solid #f0e8e4}
+        #vista-rfoc .rf-al.ro{background:#fef3f2;color:#b42318} #vista-rfoc .rf-al.am{background:#fff8ec;color:#9a5b00} #vista-rfoc .rf-al.in{background:#f4f7fb;color:#35506e}
         #vista-rfoc table.rf-t{width:100%;border-collapse:collapse;font-size:12.5px}
-        #vista-rfoc table.rf-t th{background:#be5014;color:#fff;text-align:left;padding:6px 8px;font-weight:600}
-        #vista-rfoc table.rf-t td{padding:5px 8px;border-bottom:1px solid #f0e8e4}
-        #vista-rfoc table.rf-t td.n,#vista-rfoc table.rf-t th.n{text-align:right}
+        #vista-rfoc table.rf-t th{background:#be5014;color:#fff;text-align:left;padding:6px 8px;font-weight:600;white-space:nowrap}
+        #vista-rfoc table.rf-t th.g{background:#8a3a10}
+        #vista-rfoc table.rf-t td{padding:5px 8px;border-bottom:1px solid #f0e8e4;vertical-align:top}
+        #vista-rfoc table.rf-t td.n,#vista-rfoc table.rf-t th.n{text-align:right;white-space:nowrap}
+        #vista-rfoc table.rf-t td.d0{color:#1d6b3f} #vista-rfoc table.rf-t td.dx{color:#b42318;font-weight:600}
         #vista-rfoc table.rf-t tfoot td{font-weight:700;background:#faf6f4}
-        #vista-rfoc .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:#eee;color:#555}
-        #vista-rfoc .tag.am{background:#fff4e0;color:#9a5b00}
-        #vista-rfoc .tag.ok{background:#e8f5ee;color:#1d6b3f}
-        #vista-rfoc .tag.ro{background:#fde8e6;color:#b42318}
+        #vista-rfoc .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:#eee;color:#555;margin:1px 2px 1px 0;white-space:nowrap}
+        #vista-rfoc .tag.am{background:#fff4e0;color:#9a5b00} #vista-rfoc .tag.ok{background:#e8f5ee;color:#1d6b3f}
+        #vista-rfoc .tag.ro{background:#fde8e6;color:#b42318} #vista-rfoc .tag.in{background:#e9eff7;color:#35506e} #vista-rfoc .tag.hab{background:#efe9f7;color:#5b3a8a}
         #vista-rfoc .rf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
         #vista-rfoc .rf-kpis div{background:#fff;border:1px solid #e3d9d3;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b625d}
-        #vista-rfoc .rf-kpis div b{display:block;font-size:18px;color:#2b2522}
-        #vista-rfoc .rf-kpis div.rojo b{color:#b42318}
+        #vista-rfoc .rf-kpis div b{display:block;font-size:18px;color:#2b2522} #vista-rfoc .rf-kpis div small{display:block;font-size:11px}
+        #vista-rfoc .rf-kpis div.rojo b{color:#b42318} #vista-rfoc .rf-kpis div.verde b{color:#1d6b3f}
+        #vista-rfoc .rf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+        #vista-rfoc .rf-chips button{border:1px solid #e3d9d3;background:#fff;border-radius:16px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:#4a3f3a}
+        #vista-rfoc .rf-chips button.activo{background:#be5014;border-color:#be5014;color:#fff}
+        #vista-rfoc .rf-chips button i{font-style:normal;opacity:.75;margin-left:4px}
         #vista-rfoc tr.rf-cli{cursor:pointer} #vista-rfoc tr.rf-cli:hover td{background:#fbf3ef}
+        #vista-rfoc table.rf-t td small{display:block;font-size:11px;color:#6b625d;max-width:190px;line-height:1.25}
+        #vista-rfoc .rf-nota{font-size:12px;color:#6b625d;margin:6px 0}
       </style>
       <div id="rfoc-cuerpo"></div>
      </section>
@@ -3106,7 +3117,7 @@ document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () 
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { rfoc: "Reporte OC por cliente", fesp: "Control facturas espejo", cesp: "Facturas espejo Aquí Club", pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { rfoc: "Cuadratura OC · facturas · espejos", fesp: "Control facturas espejo", cesp: "Facturas espejo Aquí Club", pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -11690,7 +11701,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 167;
+const VERSION_PAGINA = 168;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -18478,23 +18489,30 @@ document.addEventListener("click", e => { const a = e.target.closest("[data-irge
 
 
 /* =====================================================================
-   v165 · AQUÍ CLUB › REPORTE OC POR CLIENTE (órdenes de compra + facturas asociadas + alertas)
+   v168 · AQUÍ CLUB › CUADRATURA OC · FACTURAS · ESPEJOS (ex "Reporte OC por cliente")
+   OC (neto final) ↔ facturas de proveedor (neto, las NC restan) ↔ espejos emitidos (neto de sus líneas)
    ===================================================================== */
-const RFOC = { oc: null, fa: null, sel: "", tol: 1000 };
+const RFOC = { oc: null, fa: null, esp: null, espErr: "", sel: "", filtro: "dif", tol: 1000 };
 const rfM = v => (Number(v) < 0 ? "-$ " : "$ ") + nf.format(Math.abs(Math.round(Number(v) || 0)));
 const rfIso = t => { const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(t || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(t || "").slice(0, 10); };
 const rfFecha = t => { const i = rfIso(t); return /^\d{4}-\d{2}-\d{2}$/.test(i) ? i.split("-").reverse().join("-") : (t || ""); };
+const rfEsNC = f => String(f.tipo_documento || f.tipo || "").startsWith("Nota");
 async function cargarRfoc(forzar){
   if (RFOC.oc && !forzar) { rfocOpciones(); return dibujarRfoc(); }
   $("rfoc-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
-  const [o, f] = await Promise.all([todo(() => db.from("v_ing_oc").select("*")), todo(() => db.from("v_ing_facturas").select("*"))]);
+  const [o, f, e] = await Promise.all([todo(() => db.from("v_ing_oc").select("*")), todo(() => db.from("v_ing_facturas").select("*")),
+    db.rpc("espejo_datos", { p: {} }).then(r => r, err => ({ error: err }))]);
   const err = o.error || f.error;
   if (err) { $("rfoc-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(err.message)}</div>`; return; }
   RFOC.oc = o.data || []; RFOC.fa = f.data || [];
+  RFOC.esp = null; RFOC.espErr = "";
+  if (e && !e.error && Array.isArray(e.data)) RFOC.esp = Object.fromEntries(e.data.map(x => [x.codigo, x]));
+  else RFOC.espErr = (e && e.error && e.error.message) || "sin acceso a las espejos";
   rfocOpciones(); dibujarRfoc();
 }
 const rfObra = k => (typeof OBRAS !== "undefined" ? OBRAS : []).find(o => o.codigo_atr === k);
 const rfEtq = k => { const o = rfObra(k); return o ? `${k} · ${o.cliente || ""}` : k; };
+const rfEsHab = oc => /^HAB-/i.test(String(oc.numero_oc || "")) || /habilitaci/i.test(String(oc.destino || ""));
 function rfocOpciones(){
   const fr = $("rfoc-fr").value;
   const frs = [...new Set(RFOC.oc.map(x => x.franquicia).filter(Boolean))].sort();
@@ -18503,79 +18521,136 @@ function rfocOpciones(){
   const dest = [...new Set(RFOC.oc.filter(x => !$("rfoc-fr").value || x.franquicia === $("rfoc-fr").value).map(x => x.destino).filter(Boolean))].sort();
   $("rfoc-lista").innerHTML = dest.map(d => `<option value="${esc(rfEtq(d))}"></option>`).join("");
 }
-// una OC con sus facturas y alertas
+// una OC cuadrada contra sus facturas y espejos
 function rfocOc(oc){
-  const fa = RFOC.fa.filter(f => f.id_oc && f.id_oc === oc.codigo).sort((a, b) => rfIso(a.fecha).localeCompare(rfIso(b.fecha)));
-  const val = f => (String(f.tipo_documento || "").startsWith("Nota") ? -Math.abs(Number(f.monto_total) || 0) : Number(f.monto_total) || 0);
-  const facturado = fa.reduce((s, f) => s + val(f), 0), monto = Number(oc.monto_total) || 0, anulada = oc.estado === "Anulada";
-  const cerrada = ["Cerrada", "Anulada"].includes(oc.estado);
-  const porFacturar = !cerrada ? Math.max(monto - facturado, 0) : 0;
-  const al = [];
-  if (anulada && fa.length) al.push(`OC anulada con ${fa.length} factura(s) asociada(s): hay que pasarlas a su OC correcta.`);
-  if (!anulada && monto <= 0 && facturado > 0) al.push(`La OC tiene monto ${rfM(monto)}: corrige el monto de la OC.`);
-  else if (!anulada && facturado - monto > RFOC.tol) al.push(`Lo facturado supera la OC en ${rfM(facturado - monto)} (${monto ? Math.round(100 * facturado / monto) : "—"}% de la OC).`);
-  return { oc, fa, facturado, monto, porFacturar, dif: facturado - monto, al, val };
+  const tol = RFOC.tol, conEsp = !!RFOC.esp;
+  const fa = RFOC.fa.filter(f => f.id_oc && f.id_oc === oc.codigo).sort((a, b) => rfIso(a.fecha).localeCompare(rfIso(b.fecha)) || String(a.codigo).localeCompare(String(b.codigo)));
+  const facs = fa.filter(f => !rfEsNC(f)), ncs = fa.filter(rfEsNC);
+  const filas = facs.map(f => {
+    const misNc = ncs.filter(n => n.documento_relacionado != null && String(n.documento_relacionado) === String(f.numero));
+    const netoNc = misNc.reduce((s, n) => s + Math.abs(Number(n.monto_neto) || 0), 0);
+    const neto = (Number(f.monto_neto) || 0) - netoNc;
+    const e = conEsp ? RFOC.esp[f.codigo] : null;
+    const lleva = e ? (e.lleva_espejo !== false && e.estado !== "No lleva espejo") : true;
+    const espNeto = e ? Number(e.esp_neto) || 0 : 0;
+    return { f, misNc, neto, e, lleva, espNeto, est: e ? e.estado : (conEsp ? "Fuera del control" : ""), dif: lleva ? espNeto - neto : 0 };
+  });
+  // NC sin factura de referencia en esta OC: restan solas
+  const ncSueltas = ncs.filter(n => !facs.some(f => n.documento_relacionado != null && String(n.documento_relacionado) === String(f.numero)));
+  ncSueltas.forEach(n => { const e = conEsp ? RFOC.esp[n.codigo] : null;
+    filas.push({ f: n, misNc: [], neto: -Math.abs(Number(n.monto_neto) || 0), e, lleva: !!e && e.estado !== "No lleva espejo", espNeto: e ? Number(e.esp_neto) || 0 : 0, est: e ? e.estado : "", dif: 0, nc: true }); });
+  const ocNeto = oc.estado === "Anulada" ? 0 : Number(oc.monto_neto_final ?? oc.monto_neto ?? 0) || 0;   // anulada: no suma
+  const fNeto = filas.reduce((s, r) => s + r.neto, 0);
+  const eNeto = filas.reduce((s, r) => s + r.espNeto, 0);
+  const eReq = filas.filter(r => r.lleva && !r.nc).reduce((s, r) => s + r.neto, 0);
+  const anulada = oc.estado === "Anulada", cerrada = ["Cerrada", "Anulada"].includes(oc.estado), hab = rfEsHab(oc);
+  const dFO = fNeto - ocNeto, dEF = eNeto - eReq;
+  const al = [];                                     // [nivel, texto, clave]
+  if (anulada && fa.length) al.push(["ro", `OC anulada con ${fa.length} documento(s) asociados: pásalos a su OC correcta.`, "anulada"]);
+  if (anulada && fa.length) {}
+  else if (ocNeto <= 0 && fNeto > 0) al.push(["ro", `La OC tiene monto neto ${rfM(ocNeto)} y tiene ${rfM(fNeto)} facturado: corrige el monto de la OC.`, "foc"]);
+  else if (dFO > tol) al.push(["ro", `Facturado supera la OC en ${rfM(dFO)} neto (${ocNeto ? Math.round(100 * fNeto / ocNeto) : "—"}% de la OC).`, "foc"]);
+  else if (cerrada && dFO < -tol) al.push(["am", `OC cerrada con ${rfM(-dFO)} neto sin facturar (¿descuento, despacho o factura faltante?).`, "fmenos"]);
+  else if (!cerrada && dFO < -tol) al.push(["in", `OC abierta: faltan ${rfM(-dFO)} neto por facturar.`, "porfac"]);
+  if (conEsp) {
+    const falta = filas.filter(r => r.lleva && !r.nc && r.espNeto === 0 && r.neto > tol);
+    if (falta.length) al.push(["am", `${falta.length} factura(s) sin espejo: ${falta.map(r => "N° " + r.f.numero).join(", ")} (${rfM(falta.reduce((s, r) => s + r.neto, 0))} neto por re-facturar).`, "faltaesp"]);
+    const dif = filas.filter(r => r.lleva && !r.nc && r.espNeto !== 0 && Math.abs(r.dif) > 2);
+    if (dif.length) al.push(["ro", `Espejo no calza con la factura en ${dif.length} caso(s): ${dif.map(r => `N° ${r.f.numero} (${rfM(r.dif)})`).join(", ")}.`, "espdif"]);
+    const rec = filas.filter(r => ["Receptor distinto", "OC en otra obra", "Espejo duplicada"].includes(r.est));
+    if (rec.length) al.push(["ro", rec.map(r => `N° ${r.f.numero}: ${r.est.toLowerCase()}`).join(" · "), "receptor"]);
+  }
+  const estado = anulada && !fa.length ? "Anulada" : al.some(a => a[0] === "ro") ? "Con diferencias" : al.some(a => a[0] === "am") ? "Revisar" : al.length ? "Abierta" : "Cuadrada";
+  return { oc, fa, filas, ocNeto, fNeto, eNeto, eReq, dFO, dEF, al, hab, estado, claves: al.map(a => a[2]) };
 }
 function rfocDatos(dest){
   return RFOC.oc.filter(x => x.destino === dest).sort((a, b) => rfIso(a.fecha_oc).localeCompare(rfIso(b.fecha_oc)) || String(a.codigo).localeCompare(String(b.codigo))).map(rfocOc);
 }
+const RFOC_FILTROS = [["todas", "Todas"], ["dif", "Con diferencias"], ["rev", "Revisar"], ["foc", "Facturado ≠ OC"], ["fmenos", "Cerrada con saldo"], ["faltaesp", "Falta espejo"],
+  ["espdif", "Espejo ≠ factura"], ["receptor", "Receptor / obra / duplicada"], ["anulada", "Anulada con facturas"], ["porfac", "Abiertas por facturar"], ["ok", "Cuadradas"], ["hab", "Habilitaciones"]];
+const rfocPasa = (r, k) => k === "todas" ? true : k === "dif" ? r.estado === "Con diferencias" : k === "rev" ? r.estado === "Revisar" : k === "ok" ? r.estado === "Cuadrada" : k === "hab" ? r.hab : r.claves.includes(k);
+const rfTagEst = r => `<span class="tag ${r.estado === "Cuadrada" ? "ok" : r.estado === "Con diferencias" ? "ro" : r.estado === "Revisar" ? "am" : r.estado === "Abierta" ? "in" : ""}">${esc(r.estado)}</span>${r.hab ? '<span class="tag hab">habilitación</span>' : ""}`;
+const rfDifTd = (v, req) => `<td class="n ${!req ? "" : Math.abs(v) <= 2 ? "d0" : "dx"}">${req ? (Math.abs(v) <= 2 ? "✓ 0" : rfM(v)) : "—"}</td>`;
 function dibujarRfoc(){
   if (!RFOC.oc) return;
-  const box = $("rfoc-cuerpo");
-  if (!RFOC.sel) {             // sin cliente: clientes con alertas
-    const fr = $("rfoc-fr").value, porDest = {};
-    RFOC.oc.filter(x => x.destino && (!fr || x.franquicia === fr)).forEach(x => { (porDest[x.destino] = porDest[x.destino] || []).push(rfocOc(x)); });
-    const L = Object.entries(porDest).map(([d, R]) => ({ d, n: R.length, al: R.filter(r => r.al.length).length, monto: R.reduce((s, r) => s + r.monto, 0),
-      fact: R.reduce((s, r) => s + r.facturado, 0), exceso: R.reduce((s, r) => s + (r.al.length ? Math.max(r.dif, 0) : 0), 0), fr: R[0].oc.franquicia }));
-    const C = L.filter(x => x.al).sort((a, b) => b.exceso - a.exceso);
-    box.innerHTML = `<div class="rf-kpis"><div>Clientes con OC<b>${L.length}</b></div><div class="${C.length ? "rojo" : ""}">Clientes con alertas<b>${C.length}</b></div>
-      <div class="${C.length ? "rojo" : ""}">OC con alerta<b>${C.reduce((s, x) => s + x.al, 0)}</b></div><div class="${C.length ? "rojo" : ""}">Facturado sobre la OC<b>${rfM(C.reduce((s, x) => s + x.exceso, 0))}</b></div></div>
-      <table class="rf-t"><thead><tr><th>Cliente / destino</th><th>Franquicia</th><th class="n">N° OC</th><th class="n">OC con alerta</th><th class="n">Monto OC</th><th class="n">Facturado</th><th class="n">Sobre la OC</th></tr></thead>
-      <tbody>${C.map(x => `<tr class="rf-cli" data-rfd="${esc(x.d)}"><td><b>${esc(rfEtq(x.d))}</b></td><td>${esc(x.fr || "")}</td><td class="n">${x.n}</td><td class="n"><span class="tag ro">${x.al}</span></td>
-        <td class="n">${rfM(x.monto)}</td><td class="n">${rfM(x.fact)}</td><td class="n" style="color:#b42318;font-weight:600">${rfM(x.exceso)}</td></tr>`).join("")
-        || `<tr><td colspan="7" class="cp-vacio">Ningún cliente con alertas. Elige un cliente para ver sus órdenes de compra.</td></tr>`}</tbody></table>`;
+  const box = $("rfoc-cuerpo"), conEsp = !!RFOC.esp;
+  const notaEsp = conEsp ? "" : `<div class="rf-nota">Las espejos no se pudieron leer (${esc(RFOC.espErr)}): la cuadratura se muestra sólo OC ↔ facturas.</div>`;
+  if (!RFOC.sel) {             // CUADRATURA GENERAL
+    const fr = $("rfoc-fr").value;
+    const T = RFOC.oc.filter(x => !fr || x.franquicia === fr).map(rfocOc).filter(r => r.estado !== "Anulada");
+    const cuenta = k => T.filter(r => rfocPasa(r, k)).length;
+    const L = T.filter(r => rfocPasa(r, RFOC.filtro)).sort((a, b) => String(a.oc.franquicia).localeCompare(String(b.oc.franquicia)) || String(a.oc.destino).localeCompare(String(b.oc.destino)) || String(a.oc.codigo).localeCompare(String(b.oc.codigo)));
+    const S = k => T.reduce((s, r) => s + r[k], 0), SL = k => L.reduce((s, r) => s + r[k], 0);
+    const nOk = cuenta("ok"), nDif = cuenta("dif");
+    box.innerHTML = notaEsp + `<div class="rf-kpis">
+        <div>Órdenes de compra<b>${T.length}</b><small>${nOk} cuadradas · ${cuenta("porfac")} abiertas</small></div>
+        <div class="${nDif ? "rojo" : "verde"}">Con diferencias<b>${nDif}</b><small>${cuenta("rev")} por revisar · ${T.length ? Math.round(100 * nOk / T.length) : 0}% cuadradas</small></div>
+        <div>OC (neto)<b>${rfM(S("ocNeto"))}</b></div>
+        <div>Facturado proveedor (neto)<b>${rfM(S("fNeto"))}</b><small>Dif. vs OC ${rfM(S("fNeto") - S("ocNeto"))}</small></div>
+        ${conEsp ? `<div>Espejos emitidos (neto)<b>${rfM(S("eNeto"))}</b><small>Por re-facturar ${rfM(S("eReq") - S("eNeto"))}</small></div>` : ""}</div>
+      <div class="rf-chips">${RFOC_FILTROS.filter(([k]) => conEsp || !["faltaesp", "espdif", "receptor"].includes(k)).map(([k, t]) => `<button data-rff="${k}" class="${RFOC.filtro === k ? "activo" : ""}">${esc(t)}<i>${k === "todas" ? T.length : cuenta(k)}</i></button>`).join("")}</div>
+      <table class="rf-t"><thead><tr><th>Cliente / destino</th><th>OC</th><th>Proveedor</th><th>Estado OC</th><th class="n g">OC neto</th><th class="n g">Facturado neto</th><th class="n g">Dif. fact. − OC</th>
+        ${conEsp ? `<th class="n g">Espejos neto</th><th class="n g">Dif. espejo − fact.</th>` : ""}<th>Resultado</th></tr></thead>
+      <tbody>${L.map(r => `<tr class="rf-cli" data-rfd="${esc(r.oc.destino || "")}" title="${esc(r.al.map(a => a[1]).join("\n"))}">
+        <td><b>${esc(rfEtq(r.oc.destino || "(sin destino)"))}</b><br><small>${esc(r.oc.franquicia || "")}</small></td>
+        <td data-nolink="1"><b>${esc(r.oc.numero_oc || "s/n")}</b><br><small>${esc(r.oc.codigo)}</small></td><td>${esc(r.oc.proveedor || "")}</td><td>${esc(r.oc.estado || "")}</td>
+        <td class="n">${rfM(r.ocNeto)}</td><td class="n">${rfM(r.fNeto)}</td>${rfDifTd(r.dFO, true)}
+        ${conEsp ? `<td class="n">${rfM(r.eNeto)}</td>${rfDifTd(r.dEF, r.eReq !== 0 || r.eNeto !== 0)}` : ""}<td>${rfTagEst(r)}</td></tr>`).join("")
+        || `<tr><td colspan="10" class="cp-vacio">Nada en este filtro.</td></tr>`}</tbody>
+      ${L.length ? `<tfoot><tr><td colspan="4">Total (${L.length} OC)</td><td class="n">${rfM(SL("ocNeto"))}</td><td class="n">${rfM(SL("fNeto"))}</td><td class="n">${rfM(SL("fNeto") - SL("ocNeto"))}</td>
+        ${conEsp ? `<td class="n">${rfM(SL("eNeto"))}</td><td class="n">${rfM(SL("eNeto") - SL("eReq"))}</td>` : ""}<td></td></tr></tfoot>` : ""}</table>`;
     return;
   }
+  // DETALLE DE UN CLIENTE
   if ($("rfoc-q").value !== rfEtq(RFOC.sel)) $("rfoc-q").value = rfEtq(RFOC.sel);
   const R = rfocDatos(RFOC.sel), o = rfObra(RFOC.sel) || {}, fr = (R[0] && R[0].oc.franquicia) || o.franquicia || "";
-  const T = R.reduce((a, r) => ({ m: a.m + (r.oc.estado === "Anulada" ? 0 : r.monto), f: a.f + r.facturado, p: a.p + r.porFacturar, al: a.al + (r.al.length ? 1 : 0), n: a.n + r.fa.length }), { m: 0, f: 0, p: 0, al: 0, n: 0 });
+  const V = R.filter(r => r.oc.estado !== "Anulada"), S = k => V.reduce((s, r) => s + r[k], 0);
   const hoy = new Date().toLocaleDateString("es-CL").replace(/\//g, "-");
   const fila = (a, b) => `<tr><td>${a}</td><td>${b ?? ""}</td></tr>`;
-  box.innerHTML = `<div class="hoja-wrap"><div class="hoja" style="display:block">
+  const nDif = R.filter(r => r.estado === "Con diferencias").length;
+  box.innerHTML = notaEsp + `<div class="hoja-wrap"><div class="hoja" style="display:block">
     <div class="h-fecha">${hoy}</div>
-    <div class="h-top"><div class="logo">${logoHTML("#000")}</div><div class="h-titulo">ÓRDENES DE COMPRA Y FACTURACIÓN - ${esc(String(o.cliente || RFOC.sel).toUpperCase())}</div></div>
+    <div class="h-top"><div class="logo">${logoHTML("#000")}</div><div class="h-titulo">CUADRATURA OC · FACTURAS · ESPEJOS - ${esc(String(o.cliente || RFOC.sel).toUpperCase())}</div></div>
     <div class="h-paneles">
       <div class="panel"><div class="cab">CLIENTE</div><table>
         ${fila("Id ATR / destino", esc(RFOC.sel))}${fila("Cliente", esc(o.cliente || "—"))}${fila("Franquicia", esc(fr + (frRazon(fr) ? " · " + frRazon(fr) : "")))}${fila("Estado obra", esc(o.estado || "—"))}
+        ${fila("Resultado", nDif ? `<b style="color:#b42318">${nDif} OC con diferencias</b>` : `<span class="tag ok">todo cuadrado</span>`)}
       </table></div>
-      <div class="panel"><div class="cab">RESUMEN FACTURACIÓN</div><table>
-        ${fila("Órdenes de compra", `${R.length}${R.some(r => r.oc.estado === "Anulada") ? ` (${R.filter(r => r.oc.estado === "Anulada").length} anulada/s, no suman)` : ""}`)}
-        ${fila("Monto OC (c/IVA)", rfM(T.m))}${fila("Facturado (neto de NC)", rfM(T.f))}${fila("Por facturar (OC abiertas)", rfM(T.p))}
-        ${fila("Facturas asociadas", T.n)}${fila("OC con alerta", T.al ? `<b style="color:#b42318">${T.al}</b>` : `<span class="tag ok">ninguna</span>`)}
+      <div class="panel"><div class="cab">CUADRATURA (NETO)</div><table>
+        ${fila("Órdenes de compra", `${V.length}${R.length > V.length ? ` (+${R.length - V.length} anulada/s)` : ""}`)}
+        ${fila("OC", rfM(S("ocNeto")))}${fila("Facturado proveedor", rfM(S("fNeto")))}${fila("Diferencia facturado − OC", rfM(S("fNeto") - S("ocNeto")))}
+        ${conEsp ? fila("Espejos emitidos", rfM(S("eNeto"))) + fila("Diferencia espejo − facturado", rfM(S("eNeto") - S("eReq"))) : ""}
       </table></div>
     </div>
-    ${R.map(r => `<div class="rf-oc ${r.al.length ? "al" : ""}">
+    ${R.map(r => `<div class="rf-oc ${r.estado === "Con diferencias" ? "al" : r.estado === "Cuadrada" ? "ok" : r.estado === "Revisar" ? "am" : ""}">
       <div class="rf-cab" data-nolink="1"><b class="t">OC ${esc(r.oc.numero_oc || "s/n")}</b><span>${esc(r.oc.codigo)}</span><span>${esc(r.oc.proveedor || "")}</span><span>${esc(rfFecha(r.oc.fecha_oc))}</span>
-        <span class="tag ${r.oc.estado === "Anulada" ? "ro" : r.oc.estado === "Cerrada" ? "ok" : "am"}">${esc(r.oc.estado || "")}</span>
-        <div class="rf-num"><span>Monto OC<b>${rfM(r.monto)}</b></span><span class="${r.al.length ? "rojo" : ""}">Facturado<b>${rfM(r.facturado)}</b></span>
-          <span class="${r.dif > RFOC.tol ? "rojo" : ""}">${r.dif > 0 ? "Sobre la OC" : "Por facturar"}<b>${rfM(Math.abs(r.dif))}</b></span></div></div>
-      ${r.al.map(a => `<div class="rf-al">⚠ ${esc(a)}</div>`).join("")}
-      <table class="rf-t"><thead><tr><th>ID-Factura</th><th>N° documento</th><th>Tipo</th><th>Fecha</th><th>Proveedor</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>N° espejo</th><th>Estado pago</th><th class="n">Saldo por pagar</th></tr></thead>
-      <tbody>${r.fa.map(f => `<tr><td>${esc(f.codigo || "")}</td><td>${esc(f.numero ?? "")}</td><td>${esc(f.tipo_documento || "")}</td><td>${esc(rfFecha(f.fecha))}</td><td>${esc(f.proveedor || "")}</td>
-        <td class="n">${rfM(f.monto_neto)}</td><td class="n">${rfM(f.iva)}</td><td class="n">${rfM(r.val(f))}</td>
-        <td>${f.factura_espejo ? esc(f.factura_espejo) : (String(f.tipo_documento || "").startsWith("Nota") ? "" : `<span class="tag am">sin espejo</span>`)}</td>
-        <td>${esc(f.estado_pago || "")}</td><td class="n">${f.saldo_por_pagar != null ? rfM(f.saldo_por_pagar) : ""}</td></tr>`).join("")
-        || `<tr><td colspan="11" class="cp-vacio">Sin facturas asociadas a esta OC.</td></tr>`}</tbody>
-      ${r.fa.length ? `<tfoot><tr><td colspan="7">Total facturado vs OC ${rfM(r.monto)}</td><td class="n">${rfM(r.facturado)}</td><td colspan="2">${r.dif > RFOC.tol ? "Sobre la OC" : "Diferencia"}</td><td class="n" style="${r.dif > RFOC.tol ? "color:#b42318" : ""}">${rfM(r.dif)}</td></tr></tfoot>` : ""}
+        <span class="tag">${esc(r.oc.estado || "")}</span>${rfTagEst(r)}
+        <div class="rf-num"><span>OC neto<b>${rfM(r.ocNeto)}</b></span><span class="${Math.abs(r.dFO) > RFOC.tol && r.estado !== "Abierta" ? "rojo" : ""}">Facturado neto<b>${rfM(r.fNeto)}</b></span>
+          ${conEsp ? `<span class="${Math.abs(r.dEF) > 2 ? "rojo" : "verde"}">Espejos neto<b>${rfM(r.eNeto)}</b></span>` : ""}</div></div>
+      ${r.al.map(a => `<div class="rf-al ${a[0]}">${a[0] === "in" ? "ℹ" : "⚠"} ${esc(a[1])}</div>`).join("")}
+      <table class="rf-t"><thead><tr><th>ID-Factura</th><th>N° documento</th><th>Tipo</th><th>Fecha</th><th>Proveedor</th><th class="n">Neto</th><th class="n">NC</th><th class="n g">Neto efectivo</th>
+        ${conEsp ? `<th>Espejo(s)</th><th class="n g">Neto espejo</th><th class="n g">Dif.</th><th>Control espejo</th>` : ""}<th>Pago</th></tr></thead>
+      <tbody>${r.filas.map(x => { const f = x.f, esps = x.e && Array.isArray(x.e.espejos) ? x.e.espejos : [];
+        return `<tr><td>${esc(f.codigo || "")}</td><td>${esc(f.numero ?? "")}</td><td>${esc(f.tipo_documento || "")}</td><td>${esc(rfFecha(f.fecha))}</td><td>${esc(f.proveedor || "")}</td>
+        <td class="n">${rfM(rfEsNC(f) ? -Math.abs(Number(f.monto_neto) || 0) : f.monto_neto)}</td>
+        <td class="n">${x.misNc.length ? rfM(-x.misNc.reduce((s, n) => s + Math.abs(Number(n.monto_neto) || 0), 0)) + `<br><small>N° ${x.misNc.map(n => esc(n.numero)).join(", ")}</small>` : ""}</td>
+        <td class="n"><b>${rfM(x.neto)}</b></td>
+        ${conEsp ? `<td>${esps.length ? esps.map(s => `<span class="tag ${s.tipo === "Nota Crédito" ? "am" : "in"}">${s.tipo === "Nota Crédito" ? "NC " : "F"}${esc(s.folio)}</span><small>${esc(s.receptor || "")}</small>`).join("<br>")
+            : (x.lleva ? (x.nc ? "" : `<span class="tag am">sin espejo</span>`) : `<span class="tag">no lleva</span>`)}</td>
+          <td class="n">${x.espNeto ? rfM(x.espNeto) : ""}</td>${rfDifTd(x.dif, x.lleva && !x.nc)}<td>${esc(x.est || "")}</td>` : ""}
+        <td>${esc(f.estado_pago || "")}</td></tr>`; }).join("")
+        || `<tr><td colspan="13" class="cp-vacio">Sin facturas asociadas a esta OC.</td></tr>`}</tbody>
+      ${r.filas.length ? `<tfoot><tr><td colspan="7">Total · OC neto ${rfM(r.ocNeto)} · dif. facturado − OC ${rfM(r.dFO)}</td><td class="n">${rfM(r.fNeto)}</td>
+        ${conEsp ? `<td></td><td class="n">${rfM(r.eNeto)}</td><td class="n">${rfM(r.dEF)}</td><td></td>` : ""}<td></td></tr></tfoot>` : ""}
       </table></div>`).join("") || `<div class="cp-vacio">Este cliente no tiene órdenes de compra.</div>`}
   </div></div>`;
 }
-// v167 · ¿el clic en un Id de obra debe ir al Reporte OC por cliente?
-const RFOC_VISTAS_AQ = ["rfoc", "fesp", "arrfm", "carf", "aqh", "resp", "cprech", "aqk", "aqc", "cc"];
+// ¿el clic en un Id de obra debe ir a esta cuadratura? (menú Aquí Club, o usuarios sin Operaciones)
+const RFOC_VISTAS_AQ = ["rfoc", "fesp", "arrfm", "carf", "aqh", "resp", "aqk", "aqc"];
 function rfocDesdeAq(){
   if (!puedeArea("operaciones")) return true;                        // sin acceso al Resumen Negocio (ej. Felipe Morales): siempre aquí
   if (typeof MENU !== "undefined" && MENU.area === "Aquí Club") return true;   // dentro del menú Aquí Club
-  return RFOC_VISTAS_AQ.includes(vistaActual()) && vistaActual() !== "cc" && vistaActual() !== "cprech";
+  return RFOC_VISTAS_AQ.includes(vistaActual());
 }
 function rfocElegir(v){
   v = String(v || "").trim(); if (!v) { RFOC.sel = ""; return dibujarRfoc(); }
@@ -18583,29 +18658,34 @@ function rfocElegir(v){
   const k = dest.find(d => rfEtq(d) === v) || dest.find(d => d === v) || dest.find(d => v.startsWith(d + " ")) ||
             dest.find(d => rfEtq(d).toLowerCase().includes(v.toLowerCase()));
   if (!k) return toast("No encontré ese cliente entre los destinos de las órdenes de compra.");
-  RFOC.sel = k; $("rfoc-q").value = rfEtq(k); dibujarRfoc();
+  RFOC.sel = k; dibujarRfoc(); window.scrollTo(0, 0);
 }
 document.addEventListener("change", e => {
   if (e.target.id === "rfoc-q") rfocElegir(e.target.value);
   if (e.target.id === "rfoc-fr") { rfocOpciones(); if (!RFOC.sel) dibujarRfoc(); }
 });
 document.addEventListener("click", e => {
-  const tr = e.target.closest("#vista-rfoc tr[data-rfd]"); if (tr) return rfocElegir(rfEtq(tr.dataset.rfd));
+  const ch = e.target.closest("#vista-rfoc [data-rff]"); if (ch) { RFOC.filtro = ch.dataset.rff; return dibujarRfoc(); }
+  const tr = e.target.closest("#vista-rfoc tr[data-rfd]"); if (tr && tr.dataset.rfd) return rfocElegir(rfEtq(tr.dataset.rfd));
   if (e.target.id === "rfoc-act") cargarRfoc(true);
   if (e.target.id === "rfoc-limpiar") { RFOC.sel = ""; $("rfoc-q").value = ""; dibujarRfoc(); }
   if (e.target.id === "rfoc-xlsx") {
     if (!RFOC.oc) return;
-    const dests = RFOC.sel ? [RFOC.sel] : [...new Set(RFOC.oc.filter(x => !$("rfoc-fr").value || x.franquicia === $("rfoc-fr").value).map(x => x.destino).filter(Boolean))].sort();
-    const rows = [];
-    dests.forEach(d => rfocDatos(d).forEach(r => {
-      const base = { "Cliente / destino": rfEtq(d), "Franquicia": r.oc.franquicia, "ID OC": r.oc.codigo, "N° OC": r.oc.numero_oc, "Proveedor OC": r.oc.proveedor, "Fecha OC": rfFecha(r.oc.fecha_oc),
-        "Estado OC": r.oc.estado, "Monto OC": r.monto, "Facturado OC": r.facturado, "Diferencia (fact. - OC)": r.dif, "Alerta": r.al.join(" · ") };
-      if (!r.fa.length) rows.push({ ...base, "ID-Factura": "", "N° documento": "" });
-      r.fa.forEach(f => rows.push({ ...base, "ID-Factura": f.codigo, "N° documento": f.numero, "Tipo": f.tipo_documento, "Fecha factura": rfFecha(f.fecha), "Proveedor factura": f.proveedor,
-        "Neto": Number(f.monto_neto) || 0, "IVA": Number(f.iva) || 0, "Total": r.val(f), "N° espejo": f.factura_espejo || "", "Estado pago": f.estado_pago, "Saldo por pagar": Number(f.saldo_por_pagar) || 0 }));
-    }));
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "OC y facturas");
-    XLSX.writeFile(wb, `Reporte OC ${RFOC.sel ? RFOC.sel : "clientes"} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
+    const fr = $("rfoc-fr").value;
+    const L = (RFOC.sel ? rfocDatos(RFOC.sel) : RFOC.oc.filter(x => !fr || x.franquicia === fr).map(rfocOc).filter(r => rfocPasa(r, RFOC.filtro)));
+    const res = L.map(r => ({ "Cliente / destino": rfEtq(r.oc.destino || ""), "Franquicia": r.oc.franquicia, "ID OC": r.oc.codigo, "N° OC": r.oc.numero_oc, "Proveedor": r.oc.proveedor,
+      "Estado OC": r.oc.estado, "OC neto": r.ocNeto, "Facturado neto": r.fNeto, "Dif. facturado - OC": r.dFO, "Espejos neto": r.eNeto, "Dif. espejo - facturado": r.dEF,
+      "Resultado": r.estado + (r.hab ? " · habilitación" : ""), "Detalle": r.al.map(a => a[1]).join(" · ") }));
+    const det = [];
+    L.forEach(r => r.filas.forEach(x => det.push({ "Cliente / destino": rfEtq(r.oc.destino || ""), "ID OC": r.oc.codigo, "N° OC": r.oc.numero_oc, "ID-Factura": x.f.codigo,
+      "N° documento": x.f.numero, "Tipo": x.f.tipo_documento, "Fecha": rfFecha(x.f.fecha), "Proveedor": x.f.proveedor, "Neto": Number(x.f.monto_neto) || 0,
+      "NC": -x.misNc.reduce((s, n) => s + Math.abs(Number(n.monto_neto) || 0), 0), "Neto efectivo": x.neto,
+      "Espejo(s)": (x.e && Array.isArray(x.e.espejos) ? x.e.espejos : []).map(s => (s.tipo === "Nota Crédito" ? "NC " : "F") + s.folio + " " + (s.receptor || "")).join(" | "),
+      "Neto espejo": x.espNeto, "Dif. espejo": x.lleva && !x.nc ? x.dif : "", "Control espejo": x.est, "Estado pago": x.f.estado_pago })));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(res), "Cuadratura por OC");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(det), "Detalle facturas");
+    XLSX.writeFile(wb, `Cuadratura OC ${RFOC.sel ? RFOC.sel : "general"} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
   }
 });
 
