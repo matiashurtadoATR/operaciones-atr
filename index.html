@@ -1598,6 +1598,7 @@
       <button data-rep="erq" data-area="operaciones" data-solo-supabase="1">Estado de resultados<small>Como empresa · capacidad · EBITDA objetivo · proyección</small></button>
       <button data-rep="aqk" data-area="operaciones" data-solo-supabase="1">Indicadores<small>OC, facturado, cierres y días de pago a proveedores</small></button>
       <button data-rep="aqc" data-area="operaciones" data-solo-supabase="1">Cobros por franquicia<small>Facturados y pendientes</small></button>
+      <button data-rep="reb" data-area="operaciones" data-solo-supabase="1">Rebate proveedores<small>Bonificación semestral según contrato · CHC, Kitchen Center, Led Studio</small></button>
       <h5 data-area="operaciones">España</h5>
       <button data-rep="espm" data-area="operaciones" data-solo-supabase="1">Reporte mensual<small>Fees del mes · Excel para España</small></button>
       <button data-rep="esp" data-area="operaciones" data-solo-supabase="1">Informe financiero<small>Facturado neto · fees, canon, SaaS, Aquí Club</small></button>
@@ -1880,6 +1881,31 @@
         <div class="acciones"><button class="btn sec" id="gnt-xlsx">Descargar Excel</button><button class="btn sec" id="gnt-act">Actualizar</button></div>
       </div>
       <div id="gnt-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
+     <section id="vista-reb" class="oculto">
+      <div class="cp-head"><div><h1>Rebate proveedores</h1><p>Bonificación semestral que cobrar a cada proveedor según su <b>acuerdo comercial</b> (CHC, Kitchen Center y Led Studio), calculada sobre las <b>compras netas</b> del semestre
+          (facturas menos notas de crédito, por fecha del documento). Se liquida dentro de los <b>primeros 15 días</b> del mes siguiente al semestre, con factura de Atrium o nota de crédito del proveedor.</p></div>
+        <div class="acciones"><button class="btn sec" data-vpdf="reb">Imprimir / PDF</button><button class="btn sec" id="reb-xlsx">Excel</button><button class="btn sec" id="reb-act">Actualizar</button></div></div>
+      <div class="controles"><div class="campo"><label>Semestre</label><select id="reb-sem"></select></div>
+        <div class="campo"><label>Proveedor</label><select id="reb-prov"><option value="">Todos</option></select></div></div>
+      <style>
+        #vista-reb table.rb{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+        #vista-reb table.rb th{background:#be5014;color:#fff;text-align:left;padding:6px 8px;font-weight:600;white-space:nowrap}
+        #vista-reb table.rb td{padding:6px 8px;border-bottom:1px solid #f0e8e4;vertical-align:top}
+        #vista-reb table.rb td.n,#vista-reb table.rb th.n{text-align:right;white-space:nowrap}
+        #vista-reb table.rb tfoot td{font-weight:700;background:#faf6f4}
+        #vista-reb .rb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+        #vista-reb .rb-kpis div{background:#fff;border:1px solid #e3d9d3;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b625d}
+        #vista-reb .rb-kpis div b{display:block;font-size:19px;color:#2b2522} #vista-reb .rb-kpis div small{display:block;font-size:11px}
+        #vista-reb .rb-kpis div.verde b{color:#1d6b3f} #vista-reb .rb-kpis div.ambar b{color:#9a5b00}
+        #vista-reb h3{margin:20px 0 6px;color:#7a2e0b;font-size:15px}
+        #vista-reb .tag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;background:#eee;color:#555;white-space:nowrap}
+        #vista-reb .tag.ok{background:#e8f5ee;color:#1d6b3f} #vista-reb .tag.am{background:#fff4e0;color:#9a5b00} #vista-reb .tag.in{background:#e9eff7;color:#35506e} #vista-reb .tag.ro{background:#fde8e6;color:#b42318}
+        #vista-reb .rb-nota{font-size:11.5px;color:#8f8580;margin-top:3px} #vista-reb .rb-aviso{font-size:12px;color:#9a5b00;margin:6px 0}
+        #vista-reb .rb-reglas{font-size:12px;color:#4a3f3a;background:#fff;border:1px solid #e3d9d3;border-radius:10px;padding:10px 14px;margin-top:16px}
+        #vista-reb .rb-reglas b{color:#7a2e0b}
+      </style>
+      <div id="reb-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
      <section id="vista-aqk" class="oculto">
       <div class="cp-head">
@@ -2605,7 +2631,7 @@
      <section id="vista-resp" class="oculto">
       <div class="cp-head">
         <div><h1>Respaldos de facturas (PDF)</h1><p>El PDF de cada factura de proveedor que paga Atrium. Es <b>obligatorio</b>: sin PDF, el pago no se puede enviar a Contabilidad. Contabilidad y Operaciones lo ven con 📎. Máximo 10 MB por archivo.</p></div>
-        <div class="acciones"><button class="btn sec" id="resp-act">Actualizar</button></div>
+        <div class="acciones"><button class="btn" id="resp-carpeta" title="Guarda TODOS los PDF en Control de facturación › Respaldo facturas PDF, ordenados por año, mes y proveedor, con un índice en Excel. Sólo agrega los que faltan.">⬇ Respaldar en carpeta</button><button class="btn sec" id="resp-act">Actualizar</button></div>
       </div>
       <div class="controles">
         <div class="campo"><label>Franquicia</label><select id="resp-fr"><option value="">Todas</option></select></div>
@@ -3041,7 +3067,7 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -3059,6 +3085,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
   if (rep === "aqk") cargarAqk();
+  if (rep === "reb") cargarReb();
   if (rep === "ccorp") cargarCcorp();
   if (rep === "gnt") cargarGnt();
   if (rep === "carf") cargarCar();
@@ -3113,11 +3140,14 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "arr") cargarArriendos();
   if (rep === "cob") cargarCobros();
 }
-document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = () => irA(b.dataset.rep, b.dataset.mod));
+document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = async () => {
+  await irA(b.dataset.rep, b.dataset.mod);
+  if (b.dataset.grupo && MENU.area !== b.dataset.grupo) ponerArea(b.dataset.grupo);   // v175 · la sección es la del botón en que se hizo clic
+});
 
 /* ---------------- volver a donde estaba (fichas abiertas desde otra vista) ---------------- */
 const NAV = { pila: [] };
-const NOMBRE_VISTA = { rfoc: "Cuadratura OC · facturas · espejos", fesp: "Control facturas espejo", cesp: "Facturas espejo Aquí Club", pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
+const NOMBRE_VISTA = { reb: "Rebate proveedores", rfoc: "Cuadratura OC · facturas · espejos", fesp: "Control facturas espejo", cesp: "Facturas espejo Aquí Club", pend: "Mis pendientes", reu: "Reunión semanal", venc: "Vencimientos de franquiciados", ocf: "Fondos vs compras comprometidas", calm: "Calendario de cobros mensuales", espm: "Reporte mensual España", carf: "Cartelería digital", gnt: "Información Getnet", pagos: "Control de Pagos", act: "Activación franquicias", ger: "Panorama gerencial", franq: "Resumen Franquiciado",
                        negocio: "Resumen Negocio", sol: "Solicitudes de factura", ing: "Ingreso de datos", reg: "Registro de Pagos",
                        solp: "Solicitud de pagos", ctrl: "Control", panel: "Panel de operaciones", cpi: "Reporte CPI", arr: "Facturas de arriendo", cob: "Cobros a franquiciados", inicio: "Menú principal", aqc: "Aquí Club", esp: "Informe financiero España", conc: "Conciliación bancaria", rsp: "Reporte España (cobro)", cf: "Facturación mensual", mt: "Mínimos trimestrales", onb: "Estado de activación", rcon: "Revisión contrato", cred: "Credenciales", bienv: "Bienvenida AquíClub", cc: "Centros de costo", cont: "Contabilidad", cprech: "Pagos rechazados", eo: "Estado de obras", getnet: "Comisión Getnet", resp: "Respaldos de facturas", fres: "Resumen de facturación", cuad: "Cuadratura bancaria", cobz: "Cobranza franquiciados", trans: "Excel ↔ Web", sugf: "Royalty y Aquí Club", fop: "Control Facturación", cfx: "Mapa de facturación", arrfm: "Arriendo · solicitar a Contabilidad" };
 const vistaActual = () => VISTAS.find(v => !$("vista-" + v).classList.contains("oculto"));
@@ -3157,8 +3187,8 @@ const obraLink = (obra, txt) => obra ? `<a href="#" class="ob-link" data-oblink=
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-oblink]"); if (!a) return;
   e.preventDefault(); e.stopPropagation();
-  // v167 · dentro de Aquí Club (o usuarios sin Operaciones, ej. Aquí Club/Facturación) → Reporte OC por cliente
-  if (typeof rfocDesdeAq === "function" && rfocDesdeAq()) { RFOC.sel = a.dataset.oblink; return irDetalle("rfoc"); }
+  // v175 · dentro del menú Aquí Club (o usuarios sin Operaciones, ej. Felipe Morales): recuadro con opciones
+  if (typeof rfocDesdeAq === "function" && rfocDesdeAq()) return obPop(e, a.dataset.oblink);
   const o = (typeof OBRAS !== "undefined" ? OBRAS : []).find(x => x.codigo_atr === a.dataset.oblink);
   if (!o) return toast("No encontré la obra en la lista (¿actualizaste la página?).");
   irDetalle("negocio").then(() => elegirObra(o));
@@ -5334,6 +5364,84 @@ function dibujarAqk(){
   h += aqkDetalle(AQK.det, { vig, cer, abi, fac, pag, pend, venc });
   $("aqk-cuerpo").innerHTML = h;
 }
+// v174 · Excel de Aquí Club · indicadores: números reales (sin "$" ni puntos como texto), un dato por columna, fechas como fecha
+function aqkExcel(){
+  const { OC, FA } = aqkFiltrar(), hoy = hoyISO();
+  const vig = OC.filter(x => x.estado !== "Anulada"), anu = OC.length - vig.length;
+  const cer = vig.filter(x => x.estado === "Cerrada" || /^Cerrada/.test(x.estado_control || "")), abi = vig.filter(x => !cer.includes(x));
+  const porFact = abi.filter(x => aqN(x.por_facturar) > 1000);
+  const fac = FA.filter(x => x.tipo_documento === "Factura"), pag = fac.filter(x => x.dias_pago != null), pend = fac.filter(x => x.dias_abierta != null);
+  const venc = pend.filter(x => aqN(x.dias_abierta) > 30), en30 = pag.filter(x => aqN(x.dias_pago) <= 30).length;
+  const S = (L, f) => L.reduce((s, x) => s + aqN(f(x)), 0), div = (a, b) => b ? a / b : null;
+  const totOC = S(vig, x => x.monto_total), totFac = S(vig, x => x.facturado), neto = S(vig, x => x.monto_neto), desc = -S(vig, x => x.descuento_neto);
+  const mediana = a => { if (!a.length) return null; a = [...a].sort((x, y) => x - y); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
+  const ocDias = abi.filter(x => x._f).map(x => (new Date(hoy) - new Date(x._f)) / 864e5);
+  const aDate = t => { const i = aqIso(t); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(i || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const FMT = { money: '"$"#,##0;-"$"#,##0', int: "#,##0", pct: "0.0%", dias: "0.0", date: "dd-mm-yyyy", text: "@" };
+  // hoja a partir de columnas tipadas
+  const hoja = (titulo, cols, filas, total) => {
+    const aoa = [[titulo], [], cols.map(c => c[0]), ...filas.map(r => cols.map((c, i) => r[i] ?? null))];
+    if (total) aoa.push(cols.map((c, i) => i === 0 ? "Total" : (c[1] === "money" || c[1] === "int") && c[2] !== false ? filas.reduce((s, r) => s + (Number(r[i]) || 0), 0) : null));
+    const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
+    for (let r = 3; r < aoa.length; r++) cols.forEach((c, i) => { const ref = XLSX.utils.encode_cell({ r, c: i }); if (ws[ref] && ws[ref].t !== "s") ws[ref].z = FMT[c[1]]; });
+    ws["!cols"] = cols.map(c => ({ wch: c[3] || (c[1] === "text" ? 24 : c[1] === "date" ? 12 : 15) }));
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + filas.length, c: cols.length - 1 } }) };
+    return ws;
+  };
+  // 1) Resumen: un indicador por fila, valor numérico en su propia columna
+  const per = AQK.per === "anio" || AQK.per === "sem" ? (aqkPeriodos(AQK.per).find(p => p[0] === AQK.perv) || [])[1] : (AQK.desde || AQK.hasta ? `${AQK.desde || "…"} a ${AQK.hasta || "…"}` : "Todo");
+  const R = [
+    ["Órdenes de compra", "OC vigentes", vig.length, "int"], ["Órdenes de compra", "OC anuladas (no cuentan)", anu, "int"],
+    ["Órdenes de compra", "Monto total OC (c/IVA)", totOC, "money"], ["Órdenes de compra", "Facturado (neto de NC)", totFac, "money"],
+    ["Órdenes de compra", "% facturado sobre monto OC", div(totFac, totOC), "pct"],
+    ["Órdenes de compra", "OC cerradas", cer.length, "int"], ["Órdenes de compra", "% OC cerradas", div(cer.length, vig.length), "pct"],
+    ["Órdenes de compra", "Monto OC cerradas (c/IVA)", S(cer, x => x.monto_total), "money"],
+    ["Órdenes de compra", "OC sin cerrar", abi.length, "int"], ["Órdenes de compra", "OC pendientes de facturar", porFact.length, "int"],
+    ["Órdenes de compra", "Monto por facturar", S(porFact, x => x.por_facturar), "money"],
+    ["Órdenes de compra", "Días promedio abiertas (OC sin cerrar)", ocDias.length ? ocDias.reduce((a, b) => a + b, 0) / ocDias.length : null, "dias"],
+    ["Ahorro y cobro Aquí Club", "Monto neto OC", neto, "money"], ["Ahorro y cobro Aquí Club", "Descuento obtenido (ahorro)", desc, "money"],
+    ["Ahorro y cobro Aquí Club", "% descuento promedio sobre el neto", div(desc, neto), "pct"],
+    ["Ahorro y cobro Aquí Club", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento de OC cerradas)`, Math.round(PCT_AQUICLUB * -S(cer, x => x.descuento_neto)), "money"],
+    ["Ahorro y cobro Aquí Club", "Proveedores con OC", new Set(vig.map(x => x.proveedor)).size, "int"],
+    ["Facturas de proveedores", "Facturas pagadas", pag.length, "int"],
+    ["Facturas de proveedores", "Días promedio factura → pago", pag.length ? S(pag, x => x.dias_pago) / pag.length : null, "dias"],
+    ["Facturas de proveedores", "Días mediana factura → pago", mediana(pag.map(x => aqN(x.dias_pago))), "dias"],
+    ["Facturas de proveedores", "% pagadas en 30 días o menos", div(en30, pag.length), "pct"],
+    ["Facturas de proveedores", "Facturas por pagar", pend.length, "int"], ["Facturas de proveedores", "Saldo por pagar", S(pend, x => x.saldo), "money"],
+    ["Facturas de proveedores", "Días promedio sin pagar", pend.length ? S(pend, x => x.dias_abierta) / pend.length : null, "dias"],
+    ["Facturas de proveedores", "Por pagar con más de 30 días", venc.length, "int"], ["Facturas de proveedores", "Saldo por pagar con más de 30 días", S(venc, x => x.saldo), "money"]];
+  const aoaR = [["Aquí Club · indicadores"], ["Generado", aDate(hoy)], ["Período (fecha de la OC)", per], ["Franquicia", AQK.fr || "Todas"], ["Proveedor", AQK.prov || "Todos"], [],
+    ["Grupo", "Indicador", "Valor"], ...R.map(r => [r[0], r[1], r[2]])];
+  const wsR = XLSX.utils.aoa_to_sheet(aoaR, { cellDates: true });
+  if (wsR.B2) wsR.B2.z = FMT.date;
+  R.forEach((r, i) => { const ref = "C" + (8 + i); if (wsR[ref]) wsR[ref].z = FMT[r[3]]; });
+  wsR["!cols"] = [{ wch: 26 }, { wch: 52 }, { wch: 18 }];
+  // 2) Proveedores
+  const M = new Map(), g0 = p => M.get(p) || M.set(p, { p, n: 0, ab: 0, neto: 0, desc: 0, tot: 0, fac: 0, porf: 0, aqc: 0, nPag: 0, dias: 0, nPend: 0, saldo: 0 }).get(p);
+  vig.forEach(x => { const g = g0(x.proveedor || "Sin proveedor"), c = cer.includes(x); g.n++; if (!c) g.ab++; g.neto += aqN(x.monto_neto); g.desc += -aqN(x.descuento_neto); g.tot += aqN(x.monto_total);
+    g.fac += aqN(x.facturado); if (!c) g.porf += Math.max(aqN(x.por_facturar), 0); if (c) g.aqc += Math.round(PCT_AQUICLUB * -aqN(x.descuento_neto)); });
+  pag.forEach(x => { const g = M.get(x.proveedor); if (g) { g.nPag++; g.dias += aqN(x.dias_pago); } });
+  pend.forEach(x => { const g = M.get(x.proveedor); if (g) { g.nPend++; g.saldo += aqN(x.saldo); } });
+  const P = [...M.values()].sort((a, b) => b.tot - a.tot).map(g => [g.p, g.n, g.ab, g.neto, g.desc, div(g.desc, g.neto), g.tot, g.fac, div(g.fac, g.tot), g.porf, g.aqc, g.nPag, g.nPag ? g.dias / g.nPag : null, g.nPend, g.saldo]);
+  const wsP = hoja("Resumen por proveedor", [["Proveedor", "text", null, 40], ["OC", "int"], ["OC sin cerrar", "int"], ["Neto OC", "money"], ["Descuento (ahorro)", "money"], ["% descuento", "pct"],
+    ["Total OC (c/IVA)", "money"], ["Facturado", "money"], ["% facturado", "pct"], ["Por facturar", "money"], ["Aquí Club a cobrar", "money"], ["Facturas pagadas", "int"],
+    ["Días prom. factura → pago", "dias"], ["Facturas por pagar", "int"], ["Saldo por pagar", "money"]], P, true);
+  // 3) OC
+  const O = OC.slice().sort((a, b) => String(a._f || "").localeCompare(String(b._f || ""))).map(x => [x.numero_oc, x.codigo || "", x.estado_control || x.estado, aDate(x.fecha_oc), x.proveedor, x.franquicia, x.destino,
+    aqN(x.monto_neto), -aqN(x.descuento_neto), div(-aqN(x.descuento_neto), aqN(x.monto_neto)), aqN(x.monto_neto_final), aqN(x.monto_total), aqN(x.facturado), div(aqN(x.facturado), aqN(x.monto_total)), aqN(x.por_facturar)]);
+  const wsO = hoja("Órdenes de compra", [["N° OC", "text", null, 16], ["ID OC", "text", null, 12], ["Estado", "text", null, 16], ["Fecha OC", "date"], ["Proveedor", "text", null, 36], ["Franquicia", "text", null, 11],
+    ["Obra / destino", "text", null, 30], ["Monto neto", "money"], ["Descuento (ahorro)", "money"], ["% descuento", "pct"], ["Neto final", "money"], ["Monto total (c/IVA)", "money"],
+    ["Facturado", "money"], ["% facturado", "pct"], ["Por facturar", "money"]], O, true);
+  // 4) Facturas
+  const F = FA.slice().sort((a, b) => String(aqIso(a.fecha_factura) || "").localeCompare(String(aqIso(b.fecha_factura) || ""))).map(x => [String(x.numero ?? ""), x.tipo_documento, x.proveedor, x.numero_oc, x.franquicia, x.destino,
+    aDate(x.fecha_factura), aDate(x.fecha_pagada), x.dias_pago == null ? null : aqN(x.dias_pago), x.dias_abierta == null ? null : aqN(x.dias_abierta), aqN(x.monto_total), aqN(x.pagado), aqN(x.saldo)]);
+  const wsF = hoja("Facturas de proveedores", [["N° documento", "text", null, 14], ["Tipo", "text", null, 13], ["Proveedor", "text", null, 36], ["N° OC", "text", null, 16], ["Franquicia", "text", null, 11],
+    ["Obra / destino", "text", null, 30], ["Fecha factura", "date"], ["Fecha pago", "date"], ["Días factura → pago", "int", false], ["Días sin pagar", "int", false], ["Monto", "money"], ["Pagado", "money"], ["Saldo", "money"]], F, true);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsR, "Resumen"); XLSX.utils.book_append_sheet(wb, wsP, "Proveedores");
+  XLSX.utils.book_append_sheet(wb, wsO, "OC"); XLSX.utils.book_append_sheet(wb, wsF, "Facturas proveedor");
+  XLSX.writeFile(wb, `Aquí Club indicadores${per && per !== "Todo" ? " - " + per : ""} - ${hoy}.xlsx`);
+}
 function aqkProveedores(D){
   const M = new Map(), g0 = p => M.get(p) || M.set(p, { p, n: 0, ab: 0, neto: 0, desc: 0, tot: 0, fac: 0, porf: 0, aqc: 0, nPag: 0, dias: 0, nPend: 0, saldo: 0 }).get(p);
   D.vig.forEach(x => { const g = g0(x.proveedor), c = D.cer.includes(x); g.n++; if (!c) g.ab++; g.neto += aqN(x.monto_neto); g.desc += -aqN(x.descuento_neto); g.tot += aqN(x.monto_total);
@@ -5376,16 +5484,7 @@ $("vista-aqk").addEventListener("click", e => {
   if (e.target.id === "aqk-act") return cargarAqk(true);
   if (e.target.id === "aqk-limpiar") { AQK.fr = AQK.prov = AQK.desde = AQK.hasta = AQK.per = AQK.perv = ""; return dibujarAqk(); }
   if (e.target.id === "aqk-print") { const t = document.title; document.title = `Aquí Club indicadores - ${hoyISO()}`; window.print(); setTimeout(() => document.title = t, 500); return; }
-  if (e.target.id === "aqk-xlsx") { const { OC, FA } = aqkFiltrar(), wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° OC", "Estado", "Fecha OC", "Proveedor", "Franquicia", "Obra", "Monto neto", "Descuento", "Monto total", "Facturado", "Por facturar"],
-      ...OC.map(x => [x.numero_oc, x.estado_control || x.estado, x.fecha_oc, x.proveedor, x.franquicia, x.destino, aqN(x.monto_neto), aqN(x.descuento_neto), aqN(x.monto_total), aqN(x.facturado), aqN(x.por_facturar)])]), "OC");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["N° documento", "Tipo", "Proveedor", "N° OC", "Franquicia", "Obra", "Fecha factura", "Fecha pago", "Días factura → pago", "Días sin pagar", "Monto", "Pagado", "Saldo"],
-      ...FA.map(x => [x.numero, x.tipo_documento, x.proveedor, x.numero_oc, x.franquicia, x.destino, fecha(x.fecha_factura), fecha(x.fecha_pagada), x.dias_pago ?? "", x.dias_abierta ?? "", aqN(x.monto_total), aqN(x.pagado), aqN(x.saldo)])]), "Facturas proveedor");
-    { const tmp = document.createElement("div"); const cerIds = new Set(OC.filter(x => x.estado === "Cerrada" || /^Cerrada/.test(x.estado_control || "")).map(x => x.id));
-      const vig = OC.filter(x => x.estado !== "Anulada");
-      tmp.innerHTML = aqkProveedores({ vig, cer: vig.filter(x => cerIds.has(x.id)), pag: FA.filter(x => x.dias_pago != null), pend: FA.filter(x => x.dias_abierta != null) });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(tmp.querySelector("table"), { raw: true }), "Resumen proveedores"); }
-    XLSX.writeFile(wb, `Aquí Club indicadores - ${hoyISO()}.xlsx`); }
+  if (e.target.id === "aqk-xlsx") { aqkExcel(); }
 });
 $("vista-aqk").addEventListener("change", e => {
   if (e.target.id === "aqk-per") {                     // v173 · Todo / Año / Semestre
@@ -8730,6 +8829,75 @@ async function respSubir(doc, file){
   return true;
 }
 // descarga varios PDF en un ZIP (con un índice en Excel)
+// v177 · Respaldo de TODOS los PDF de facturas en la carpeta "Control de facturación › Respaldo facturas PDF"
+//   Estructura: Respaldo facturas PDF / AAAA / MM Mes / Proveedor / AAAA-MM-DD F<N°> <ID-Factura> - <obra>.pdf  + "Índice de facturas.xlsx"
+//   Sólo agrega lo que falta (si el archivo ya está con el mismo tamaño, no lo vuelve a bajar).
+const RC_MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const rcNom = t => String(t || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 110) || "sin nombre";
+function rcRuta(x){
+  const f = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x.fecha_factura || ""));
+  const nc = /^Nota/i.test(x.tipo_documento || "");
+  const carp = f ? [f[1], `${f[2]} ${RC_MESES[+f[2] - 1]}`, rcNom(x.proveedor || "Sin proveedor")] : ["Sin fecha", rcNom(x.proveedor || "Sin proveedor")];
+  const nom = rcNom(`${f ? f[0] : "sin-fecha"} ${nc ? "NC" : "F"}${x.n_factura || ""} ${x.id_factura || ""}${x.obra ? " - " + x.obra : ""}`) + ".pdf";
+  return { carp, nom };
+}
+function rcIndice(L){
+  const aD = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const cab = ["Fecha", "Año", "Mes", "Proveedor", "RUT proveedor", "Tipo", "N° documento", "ID-Factura", "N° OC", "Franquicia", "Obra / destino", "Cliente", "Monto total", "Estado de pago", "Archivo (abrir)"];
+  const filas = L.map(x => { const r = rcRuta(x), m = /^(\d{4})-(\d{2})/.exec(String(x.fecha_factura || ""));
+    return [aD(x.fecha_factura), m ? +m[1] : null, m ? `${m[2]} ${RC_MESES[+m[2] - 1]}` : "", x.proveedor || "", x.rut_proveedor || "", x.tipo_documento || "", String(x.n_factura ?? ""),
+      x.id_factura || "", x.numero_oc || "", x.franquicia || "", x.obra || "", x.cliente || "", x.monto_total == null ? null : Number(x.monto_total), x.estado_pago || "",
+      [...r.carp, r.nom].join("/")]; })
+    .sort((a, b) => (a[0] ? a[0].getTime() : 0) - (b[0] ? b[0].getTime() : 0));
+  const ws = XLSX.utils.aoa_to_sheet([["Respaldo de facturas de proveedor (PDF) · generado " + new Date().toLocaleDateString("es-CL")], [], cab, ...filas], { cellDates: true });
+  filas.forEach((f, i) => { const r = i + 3;
+    const cf = ws[XLSX.utils.encode_cell({ r, c: 0 })]; if (cf && cf.t !== "s") cf.z = "dd-mm-yyyy";
+    const cm = ws[XLSX.utils.encode_cell({ r, c: 12 })]; if (cm && cm.t === "n") cm.z = '"$"#,##0;-"$"#,##0';
+    const ca = ws[XLSX.utils.encode_cell({ r, c: 14 })]; if (ca) ca.l = { Target: f[14].replace(/ /g, "%20"), Tooltip: "Abrir el PDF" }; });
+  ws["!cols"] = [12, 7, 13, 36, 14, 13, 13, 12, 16, 11, 30, 30, 14, 18, 70].map(w => ({ wch: w }));
+  ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + filas.length, c: cab.length - 1 } }) };
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Índice");
+  return XLSX.write(wb, { bookType: "xlsx", type: "array" });
+}
+async function respCarpeta(btn){
+  const L = (RESP.lista || []).filter(x => x.respaldo_id && x.ruta);
+  if (!L.length) return toast("No hay PDF guardados para respaldar.");
+  if (!window.showDirectoryPicker) {            // Firefox / Safari: ZIP con la misma estructura
+    toast("Este navegador no puede guardar directo en una carpeta (usa Chrome o Edge). Se descarga un ZIP con la misma estructura: descomprímelo en «Control de facturación».", 10000);
+    return respZip(L.map(x => { const r = rcRuta(x); return { ruta: x.ruta, nombre_zip: ["Respaldo facturas PDF", ...r.carp, r.nom].join("/") }; }), "Respaldo facturas PDF.zip");
+  }
+  let raiz;
+  try { raiz = await window.showDirectoryPicker({ id: "atr-respaldo-facturas", mode: "readwrite", startIn: "documents" }); }
+  catch (_) { return; }                         // canceló
+  if (!/^(control de facturaci[oó]n|respaldo facturas pdf)$/i.test(raiz.name)
+      && !confirm(`Elegiste la carpeta «${raiz.name}».\nLo indicado es «Control de facturación» (OneDrive › ATRIUM CHILE OPERACIONES).\n¿Guardar igual ahí, dentro de «Respaldo facturas PDF»?`)) return;
+  const dir = /^respaldo facturas pdf$/i.test(raiz.name) ? raiz : await raiz.getDirectoryHandle("Respaldo facturas PDF", { create: true });
+  const cache = new Map();
+  const sub = async partes => { let d = dir, k = "";
+    for (const p of partes) { k += "/" + p; if (!cache.has(k)) cache.set(k, await d.getDirectoryHandle(p, { create: true })); d = cache.get(k); } return d; };
+  const txt0 = btn.textContent; btn.disabled = true;
+  let nuevos = 0, ya = 0, fallas = [], hecho = 0;
+  const uno = async x => {
+    const r = rcRuta(x);
+    try {
+      const d = await sub(r.carp);
+      let existe = null; try { existe = await (await d.getFileHandle(r.nom)).getFile(); } catch (_) {}
+      if (existe && (!x.bytes || existe.size === Number(x.bytes))) { ya++; return; }
+      const { data, error } = await db.storage.from("respaldos").download(x.ruta);
+      if (error || !data) throw new Error(error ? error.message : "sin datos");
+      const w = await (await d.getFileHandle(r.nom, { create: true })).createWritable(); await w.write(data); await w.close(); nuevos++;
+    } catch (e) { fallas.push(`${x.id_factura} (${e.message || e})`); }
+    finally { hecho++; btn.textContent = `Respaldando ${hecho}/${L.length}…`; }
+  };
+  const cola = L.slice();                       // 4 a la vez
+  await Promise.all(Array.from({ length: 4 }, async () => { while (cola.length) await uno(cola.shift()); }));
+  try { const w = await (await dir.getFileHandle("Índice de facturas.xlsx", { create: true })).createWritable(); await w.write(new Blob([rcIndice(L)])); await w.close(); }
+  catch (e) { fallas.push("Índice de facturas.xlsx (" + (e.message || e) + ")"); }
+  btn.textContent = txt0; btn.disabled = false;
+  try { localStorage.setItem("atr_resp_carpeta", JSON.stringify({ fecha: new Date().toISOString(), total: L.length, nuevos })); } catch (_) {}
+  toast(`✓ Respaldo listo en «${dir.name}»: ${nuevos} PDF nuevo(s), ${ya} ya estaban${fallas.length ? ` · ⚠ ${fallas.length} con error: ${esc(fallas.slice(0, 5).join(", "))}` : ""}.`, 12000);
+  dibujarResp();
+}
 async function respZip(items, nombreZip, hojaIndice){
   if (!items.length) { toast("No hay PDF para descargar."); return false; }
   if (!window.JSZip) await cfScript(["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"]);
@@ -8738,7 +8906,7 @@ async function respZip(items, nombreZip, hojaIndice){
   for (const it of items) {
     const { data, error } = await db.storage.from("respaldos").download(it.ruta);
     if (error || !data) { fallas.push(it.nombre_zip || it.ruta); continue; }
-    let n = respSlug(it.nombre_zip || it.ruta.split("/").pop()); if (!/\.pdf$/i.test(n)) n += ".pdf";
+    let n = String(it.nombre_zip || it.ruta.split("/").pop()).split("/").map((p, i, a) => i < a.length - 1 ? rcNom(p) : respSlug(p)).join("/"); if (!/\.pdf$/i.test(n)) n += ".pdf";
     while (usados.has(n)) n = n.replace(/(\.pdf)$/i, "_1$1"); usados.add(n);
     zip.file(n, data);
   }
@@ -8763,8 +8931,7 @@ async function cargarResp(){
   const [l, u, lb, rz] = await Promise.all([
     todo(() => db.from("v_respaldo_facturas").select("*").order("fecha_factura", { ascending: false })),
     db.rpc("app_respaldos_uso"),
-    esAdmin ? todo(() => db.from("v_respaldos_liberables").select("*").order("ultimo_pago")) : Promise.resolve({ data: [] }),
-    esAdmin ? todo(() => db.from("v_respaldos_reemplazados").select("*")) : Promise.resolve({ data: [] })]);
+    Promise.resolve({ data: [] }), Promise.resolve({ data: [] })]);   // v177 · sin "liberar espacio"
   if (l.error) { $("resp-cuerpo").innerHTML = `<div class="cf-aviso rojo">Ejecuta 50_respaldo_facturas.sql en Supabase (${esc(l.error.message)}).</div>`; return; }
   RESP.lista = l.data || []; RESP.uso = u.data || {}; RESP.lib = [...(lb.data || []), ...(rz.data || []).map(x => ({ ...x, reemplazado: true }))];
   const fr = [...new Set(RESP.lista.map(x => x.franquicia).filter(Boolean))].sort(), sel = $("resp-fr").value;
@@ -8779,7 +8946,8 @@ function dibujarResp(){
   let h = `<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
       <div class="kpi destacado"><div class="t">Facturas por pagar sin PDF</div><div class="v">${RESP.lista.filter(F.sinpdf).length}</div><div class="s">Sin PDF no se pueden enviar a Contabilidad</div></div>
       <div class="kpi"><div class="t">PDF guardados</div><div class="v">${U.archivos || 0}</div><div class="s">${respMB(U.bytes)} de ~1.000 MB del plan</div></div>
-      <div class="kpi"><div class="t">Se conservan</div><div class="v">${U.meses || 4} meses</div><div class="s">después del pago (luego se puede liberar el espacio)</div></div></div>
+      ${(() => { let u = null; try { u = JSON.parse(localStorage.getItem("atr_resp_carpeta") || "null"); } catch (_) {}
+        return `<div class="kpi"><div class="t">Último respaldo en carpeta (este computador)</div><div class="v">${u ? fecha(u.fecha.slice(0, 10)) : "—"}</div><div class="s">${u ? `${u.total} PDF · ${u.nuevos} nuevo(s) · ` : ""}Control de facturación › Respaldo facturas PDF</div></div>`; })()}</div>
     <div class="chips" style="margin:10px 0">${[["sinpdf", "Por pagar sin PDF"], ["porpagar", "Por pagar"], ["conpdf", "Con PDF"], ["todas", "Todas"]]
       .map(([k, t]) => `<button class="chip ${RESP.filtro === k ? "activo" : ""}" data-respf="${k}">${t}<b>${base.filter(F[k]).length}</b></button>`).join("")}</div>
     <div class="tabla-wrap"><table class="cp"><thead><tr><th>Factura</th><th>Proveedor</th><th>Obra</th><th class="n">Monto</th><th>Estado de pago</th><th>Respaldo PDF</th></tr></thead><tbody>
@@ -8793,40 +8961,13 @@ function dibujarResp(){
         : x.liberado_en ? `<small style="color:var(--gris)">PDF archivado (espacio liberado el ${fecha(x.liberado_en)})</small>`
         : ed ? `<label class="btn-acc resp-sub">Adjuntar PDF<input type="file" accept="application/pdf" data-respfile="${x.documento_id}" hidden></label><br><small style="color:var(--gris)">o arrastra el PDF aquí</small>` : '<span class="pill no">Sin PDF</span>'}</td></tr>`).join("")
       || `<tr><td colspan="6" class="cp-vacio">${RESP.filtro === "sinpdf" ? "Todas las facturas por pagar tienen su PDF." : "Sin facturas con este filtro."}</td></tr>`}</tbody></table></div>`;
-  if (SESION.rol === "admin") {
-    const lib = RESP.lib || [], bytes = sumar(lib, x => x.bytes), listo = RESP.zipIds && lib.every(x => RESP.zipIds.has(x.respaldo_id));
-    h += `<div class="cpx-sec" style="margin-top:16px"><div class="cpx-sec-cab"><span class="cpx-letra">⌫</span><div><h3>Liberar espacio <small>sólo administrador</small></h3>
-      <p>PDF de facturas <b>pagadas hace más de ${U.meses || 4} meses</b> (y versiones reemplazadas): ${lib.length} archivo(s) · ${respMB(bytes)}.
-      Primero descarga el respaldo (ZIP con los PDF y un índice); después se borran de la base y queda el registro de cada factura.</p></div></div>
-      <div class="acc-sol" style="padding:10px 14px"><button class="btn sec" id="resp-zip" ${lib.length ? "" : "disabled"}>1 · Descargar respaldo (ZIP)</button>
-      <button class="btn" id="resp-liberar" ${lib.length && listo ? "" : "disabled"}>2 · Liberar espacio</button>
-      ${lib.length && !listo ? '<small style="color:var(--gris)">Se habilita después de descargar el respaldo.</small>' : ""}</div></div>`;
-  }
   $("resp-cuerpo").innerHTML = h;
 }
 $("vista-resp").addEventListener("click", async e => {
   const t = e.target, c = t.closest("[data-respf]");
   if (c) { RESP.filtro = c.dataset.respf; return dibujarResp(); }
   if (t.id === "resp-act") return cargarResp();
-  if (t.id === "resp-zip") {
-    const L = RESP.lib || []; t.disabled = true;
-    const ok = await respZip(L.map(x => ({ ruta: x.ruta, nombre_zip: `${x.id_factura}_${x.reemplazado ? "anterior_" : ""}${x.archivo}` })),
-      `Respaldo facturas proveedor - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.zip`,
-      [["ID-Factura", "N° factura", "Proveedor", "Monto", "Último pago", "Archivo", "Subido", "Versión"],
-       ...L.map(x => [x.id_factura, x.n_factura || "", x.proveedor || "", x.monto_total == null ? "" : +x.monto_total, fecha(x.ultimo_pago), x.archivo, fecha(x.subido_en), x.reemplazado ? "Reemplazada" : "Vigente"])]);
-    t.disabled = false;
-    if (ok) { RESP.zipIds = new Set(L.map(x => x.respaldo_id)); toast("✓ Respaldo descargado. Guárdalo en la carpeta de respaldos y luego libera el espacio."); dibujarResp(); }
-    return;
-  }
-  if (t.id === "resp-liberar") {
-    const L = (RESP.lib || []).filter(x => RESP.zipIds && RESP.zipIds.has(x.respaldo_id));
-    if (!L.length || !confirm(`¿Borrar ${L.length} PDF (${respMB(sumar(L, x => x.bytes))}) de la base? Ya descargaste el respaldo. Queda el registro de cada factura.`)) return;
-    const { error } = await db.storage.from("respaldos").remove(L.map(x => x.ruta));
-    if (error) return toast("⚠ No se pudieron borrar: " + esc(error.message), 9000);
-    const r = await db.rpc("marcar_respaldos_liberados", { p: { ids: L.map(x => x.respaldo_id) } });
-    if (r.error) return toast("⚠ " + esc(errorAmigable(r.error.message)), 9000);
-    RESP.zipIds = null; toast(`✓ Espacio liberado: ${r.data.n} PDF.`); return cargarResp();
-  }
+  if (t.id === "resp-carpeta") return respCarpeta(t);
 });
 $("vista-resp").addEventListener("change", async e => {
   const t = e.target; if (!t.dataset.respfile) return;
@@ -11769,7 +11910,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 172;
+const VERSION_PAGINA = 174;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -18714,12 +18855,40 @@ function dibujarRfoc(){
   </div></div>`;
 }
 // ¿el clic en un Id de obra debe ir a esta cuadratura? (menú Aquí Club, o usuarios sin Operaciones)
-const RFOC_VISTAS_AQ = ["rfoc", "fesp", "arrfm", "carf", "aqh", "resp", "aqk", "aqc"];
 function rfocDesdeAq(){
-  if (!puedeArea("operaciones")) return true;                        // sin acceso al Resumen Negocio (ej. Felipe Morales): siempre aquí
-  if (typeof MENU !== "undefined" && MENU.area === "Aquí Club") return true;   // dentro del menú Aquí Club
-  return RFOC_VISTAS_AQ.includes(vistaActual());
+  if (!puedeArea("operaciones")) return true;                                   // sin Resumen Negocio (ej. Felipe Morales): siempre
+  return typeof MENU !== "undefined" && MENU.area === "Aquí Club";             // yo: sólo dentro del menú Aquí Club
 }
+// v175 · recuadro al hacer clic en una OPP: Ver resumen OC (Cuadratura) / Ver hoja cliente (Resumen Negocio)
+document.head.insertAdjacentHTML("beforeend", `<style>
+  .ob-pop{position:fixed;z-index:9999;background:#fff;border:1px solid #e3d9d3;border-radius:10px;box-shadow:0 8px 24px rgba(60,30,15,.18);padding:8px;min-width:230px;font-size:13px}
+  .ob-pop .t{font-weight:700;color:#7a2e0b;padding:4px 8px 2px;word-break:break-all} .ob-pop .s{color:#8f8580;font-size:12px;padding:0 8px 6px}
+  .ob-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px;border-radius:7px;cursor:pointer;font:inherit;color:#2b2522}
+  .ob-pop button:hover{background:#fbf0ea;color:#be5014} .ob-pop button small{display:block;color:#8f8580;font-size:11.5px}
+</style>`);
+function obPopCerrar(){ document.querySelectorAll(".ob-pop").forEach(x => x.remove()); }
+function obPop(e, cod){
+  obPopCerrar();
+  const o = (typeof OBRAS !== "undefined" ? OBRAS : []).find(x => x.codigo_atr === cod) || {};
+  const d = document.createElement("div"); d.className = "ob-pop"; d.dataset.nolink = "1";
+  d.innerHTML = `<div class="t">${esc(cod)}</div>${o.cliente ? `<div class="s">${esc(o.cliente)}</div>` : ""}
+    <button data-obp="oc" data-cod="${esc(cod)}">Ver resumen OC<small>Cuadratura OC · facturas · espejos</small></button>
+    ${puedeArea("operaciones") ? `<button data-obp="hoja" data-cod="${esc(cod)}">Ver hoja cliente<small>Resumen Negocio</small></button>` : ""}`;
+  document.body.appendChild(d);
+  const r = d.getBoundingClientRect(), x = Math.min(e.clientX + 6, window.innerWidth - r.width - 8), y = Math.min(e.clientY + 8, window.innerHeight - r.height - 8);
+  d.style.left = Math.max(8, x) + "px"; d.style.top = Math.max(8, y) + "px";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".ob-pop [data-obp]");
+  if (b) { e.preventDefault(); e.stopPropagation(); const cod = b.dataset.cod; obPopCerrar();
+    if (b.dataset.obp === "oc") { RFOC.sel = cod; return irDetalle("rfoc"); }
+    const o = (typeof OBRAS !== "undefined" ? OBRAS : []).find(x => x.codigo_atr === cod);
+    if (!o) return toast("No encontré la obra en la lista (¿actualizaste la página?).");
+    return irDetalle("negocio").then(() => elegirObra(o)); }
+  if (!e.target.closest(".ob-pop") && !e.target.closest("a[data-oblink]")) obPopCerrar();
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") obPopCerrar(); });
+window.addEventListener("scroll", obPopCerrar, true);
 function rfocElegir(v){
   v = String(v || "").trim(); if (!v) { RFOC.sel = ""; return dibujarRfoc(); }
   const dest = [...new Set(RFOC.oc.map(x => x.destino).filter(Boolean))];
@@ -18755,6 +18924,162 @@ document.addEventListener("click", e => {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(det), "Detalle facturas");
     XLSX.writeFile(wb, `Cuadratura OC ${RFOC.sel ? RFOC.sel : "general"} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
   }
+});
+
+/* =====================================================================
+   v176 · REPORTES › AQUÍ CLUB › REBATE PROVEEDORES (bonificación semestral según acuerdo comercial)
+   ===================================================================== */
+const REB_CONTRATOS = [
+  { rut: "799039206", nombre: "CHC · Comercial Hispano Chilena", rutTxt: "79.903.920-6", inicio: "2025-08-08", tipo: "meta",
+    metas: { 2026: 178576000, 2027: 528465000 }, tramos: [[1, 0.05], [0.9, 0.04], [0.6, 0.03], [0.4, 0.02], [0, 0.01]],
+    regla: "Meta semestral 2026 $178.576.000 · 2027 $528.465.000. Cumplimiento ≥100% → 5% · 90–99% → 4% · 60–89% → 3% · 40–59% → 2% · <40% → 1%.",
+    excl: "No cuentan las líneas especiales (Wasser; Franke y Samsung; muebles de cocina; servicios de instalación o montaje): descuéntalas en «Excluir de la base»." },
+  { rut: "969999307", nombre: "Kitchen Center", rutTxt: "96.999.930-7", inicio: "2025-09-01", tipo: "tramo",
+    tramos: [[350000001, 0.035], [250000001, 0.025], [150000001, 0.017], [0, 0.01]],
+    regla: "Compras netas del semestre: hasta $150.000.000 → 1,0% · hasta $250.000.000 → 1,7% · hasta $350.000.000 → 2,5% · más → 3,5% (sobre el total)." },
+  { rut: "769271600", nombre: "Led Studio · Studio Group", rutTxt: "76.927.160-0", inicio: "2025-09-01", tipo: "fijo", pct: 0.05,
+    regla: "5% fijo sobre las compras netas del semestre." }];
+const REB = { docs: null, sem: [], sel: "", prov: "" };
+const rbM = v => (Number(v) < 0 ? "-$ " : "$ ") + nf.format(Math.abs(Math.round(Number(v) || 0)));
+const rbP = v => v == null ? "—" : (Math.round(v * 1000) / 10).toLocaleString("es-CL") + "%";
+const rbF = i => i ? String(i).slice(0, 10).split("-").reverse().join("-") : "";
+const rbSemDe = f => { const m = /^(\d{4})-(\d{2})/.exec(String(f || "")); return m ? `${m[1]}-S${+m[2] <= 6 ? 1 : 2}` : null; };
+const rbSemTxt = s => { const m = /^(\d{4})-S([12])$/.exec(s || ""); return m ? `Semestre ${m[2]} ${m[1]} (${m[2] === "1" ? "ene–jun" : "jul–dic"})` : s; };
+const rbSemFin = s => { const [a, n] = s.split("-S"); return n === "1" ? `${a}-06-30` : `${a}-12-31`; };
+const rbCobro = s => { const [a, n] = s.split("-S"); return n === "1" ? [`${a}-07-01`, `${a}-07-15`] : [`${+a + 1}-01-01`, `${+a + 1}-01-15`]; };
+function rbSemestres(){
+  const hoy = hoyISO(), L = []; let a = 2025, n = 2;
+  while (`${a}-${n === 1 ? "01" : "07"}-01` <= hoy) { L.push(`${a}-S${n}`); if (n === 2) { a++; n = 1; } else n = 2; }
+  return L.reverse();
+}
+async function cargarReb(forzar){
+  if (REB.docs && !forzar) return dibujarReb();
+  $("reb-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const { data, error } = await db.rpc("rebate_datos");
+  if (error) { $("reb-cuerpo").innerHTML = `<div class="cf-aviso rojo">${/does not exist|schema cache/i.test(error.message) ? "Falta ejecutar 173_rebate_proveedores.sql en Supabase." : esc(error.message)}</div>`; return; }
+  REB.docs = data.docs || []; REB.sem = data.sem || [];
+  const S = rbSemestres(), hoy = hoyISO();
+  if (!REB.sel || !S.includes(REB.sel)) REB.sel = S.find(s => rbSemFin(s) < hoy) || S[0];
+  $("reb-sem").innerHTML = S.map(s => `<option value="${s}">${esc(rbSemTxt(s))}${rbSemFin(s) >= hoy ? " · en curso" : ""}</option>`).join("");
+  $("reb-sem").value = REB.sel;
+  $("reb-prov").innerHTML = `<option value="">Todos</option>` + REB_CONTRATOS.map(c => `<option value="${c.rut}">${esc(c.nombre)}</option>`).join("");
+  $("reb-prov").value = REB.prov;
+  dibujarReb();
+}
+// cálculo de un proveedor en un semestre
+function rbCalc(c, s){
+  const docs = (REB.docs || []).filter(d => d.rut === c.rut && rbSemDe(d.fecha) === s && String(d.fecha).slice(0, 10) >= c.inicio)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  const val = d => /^Nota/i.test(d.tipo || "") ? -Math.abs(Number(d.neto) || 0) : Number(d.neto) || 0;
+  const fac = docs.filter(d => !/^Nota/i.test(d.tipo || "")).reduce((t, d) => t + val(d), 0), nc = docs.filter(d => /^Nota/i.test(d.tipo || "")).reduce((t, d) => t + val(d), 0);
+  const reg = (REB.sem || []).find(x => x.proveedor_rut === c.rut && x.semestre === s) || {};
+  const compras = fac + nc, excl = Number(reg.excluir_neto) || 0, base = Math.max(compras - excl, 0);
+  let pct = 0, det = "", meta = null, cumpl = null, aviso = "";
+  if (c.tipo === "fijo") { pct = c.pct; det = "5% fijo"; }
+  else if (c.tipo === "tramo") { pct = (c.tramos.find(t => base >= t[0]) || [0, 0])[1]; det = `Tramo ${rbP(pct)} · compras ${rbM(base)}`; }
+  else { const anio = +s.slice(0, 4), anios = Object.keys(c.metas).map(Number).sort();
+    const am = c.metas[anio] ? anio : anio < anios[0] ? anios[0] : anios[anios.length - 1]; meta = c.metas[am];
+    if (am !== anio) aviso = `El contrato no fija meta para ${anio}: se usa la de ${am}. Confírmalo con CHC.`;
+    cumpl = meta ? base / meta : null; pct = (c.tramos.find(t => (cumpl || 0) >= t[0]) || [0, 0])[1]; det = `Meta ${rbM(meta)} · cumplimiento ${rbP(cumpl)}`; }
+  const rebate = Math.round(base * pct), [desde, hasta] = rbCobro(s), hoy = hoyISO(), cerrado = rbSemFin(s) < hoy;
+  const estado = reg.estado === "Cobrado" ? "Cobrado" : reg.estado === "No aplica" ? "No aplica" : !cerrado ? "En curso" : hoy > hasta ? "Atrasado" : hoy >= desde ? "Por cobrar" : "Pendiente";
+  return { c, s, docs, fac, nc, compras, excl, base, pct, det, meta, cumpl, rebate, desde, hasta, estado, reg, aviso, cerrado, val };
+}
+const rbTag = e => `<span class="tag ${e === "Cobrado" ? "ok" : e === "Atrasado" ? "ro" : e === "Por cobrar" ? "am" : e === "En curso" ? "in" : ""}">${esc(e)}</span>`;
+function dibujarReb(){
+  if (!REB.docs) return;
+  const s = REB.sel, C = REB_CONTRATOS.filter(c => !REB.prov || c.rut === REB.prov), R = C.map(c => rbCalc(c, s)), ed = puedeEditar();
+  const tot = R.reduce((t, r) => t + (r.estado === "No aplica" ? 0 : r.rebate), 0), cob = R.filter(r => r.estado === "Cobrado").reduce((t, r) => t + (Number(r.reg.monto_cobrado) || r.rebate), 0);
+  const cerrado = R[0] ? R[0].cerrado : true, [desde, hasta] = rbCobro(s);
+  const sinFecha = (REB.docs || []).filter(d => !d.fecha && (!REB.prov || d.rut === REB.prov)).length;
+  let h = `<div class="rb-kpis">
+      <div>Semestre<b style="font-size:15px">${esc(rbSemTxt(s))}</b><small>${cerrado ? "cerrado" : "en curso: monto estimado a la fecha"}</small></div>
+      <div class="${tot ? "ambar" : ""}">Rebate a cobrar<b>${rbM(tot)}</b><small>${R.length} proveedor(es)</small></div>
+      <div class="verde">Cobrado<b>${rbM(cob)}</b><small>${R.filter(r => r.estado === "Cobrado").length} de ${R.length}</small></div>
+      <div>Plazo para cobrar<b style="font-size:15px">${rbF(desde)} al ${rbF(hasta)}</b><small>factura de Atrium o NC del proveedor</small></div></div>
+    ${sinFecha ? `<div class="rb-aviso">⚠ ${sinFecha} documento(s) de estos proveedores no tienen fecha y no entran en ningún semestre.</div>` : ""}
+    <h3>Resumen del semestre</h3>
+    <table class="rb"><thead><tr><th>Proveedor</th><th class="n">Facturas (neto)</th><th class="n">Notas de crédito</th><th class="n">Compras netas</th><th class="n">Excluido</th><th class="n">Base</th>
+      <th>Regla del contrato</th><th class="n">% bonificación</th><th class="n">Rebate a cobrar</th><th>Estado</th>${ed ? "<th></th>" : ""}</tr></thead><tbody>
+    ${R.map(r => `<tr><td><b>${esc(r.c.nombre)}</b><div class="rb-nota">RUT ${esc(r.c.rutTxt)} · ${r.docs.length} documento(s)</div></td>
+      <td class="n">${rbM(r.fac)}</td><td class="n">${r.nc ? rbM(r.nc) : "—"}</td><td class="n">${rbM(r.compras)}</td>
+      <td class="n">${r.excl ? rbM(-r.excl) : "—"}${r.reg.nota ? `<div class="rb-nota">${esc(r.reg.nota)}</div>` : ""}</td><td class="n"><b>${rbM(r.base)}</b></td>
+      <td>${esc(r.det)}${r.aviso ? `<div class="rb-aviso">⚠ ${esc(r.aviso)}</div>` : ""}</td><td class="n">${rbP(r.pct)}</td><td class="n"><b>${rbM(r.rebate)}</b></td>
+      <td>${rbTag(r.estado)}${r.reg.documento ? `<div class="rb-nota">Doc. ${esc(r.reg.documento)}${r.reg.fecha_cobro ? " · " + rbF(r.reg.fecha_cobro) : ""}${r.reg.monto_cobrado != null ? " · " + rbM(r.reg.monto_cobrado) : ""}</div>` : ""}${r.estado === "Cobrado" && r.reg.monto_cobrado != null && Math.abs(Number(r.reg.monto_cobrado) - r.rebate) > 1 ? `<div class="rb-aviso">⚠ Cobrado ${rbM(r.reg.monto_cobrado)} ≠ calculado ${rbM(r.rebate)} (dif. ${rbM(Number(r.reg.monto_cobrado) - r.rebate)})</div>` : r.estado === "Cobrado" ? `<div class="rb-nota" style="color:#1d6b3f">✓ calza con el cálculo</div>` : ""}</td>
+      ${ed ? `<td><button class="btn sec" style="padding:3px 9px" data-rbed="${r.c.rut}">✎</button></td>` : ""}</tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${rbM(R.reduce((t, r) => t + r.fac, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.nc, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.compras, 0))}</td>
+      <td class="n">${rbM(-R.reduce((t, r) => t + r.excl, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.base, 0))}</td><td></td><td></td><td class="n">${rbM(tot)}</td><td></td>${ed ? "<td></td>" : ""}</tr></tfoot></table>`;
+  // histórico
+  const S = rbSemestres().slice().reverse();
+  h += `<h3>Histórico por semestre</h3><table class="rb"><thead><tr><th>Semestre</th>${C.map(c => `<th class="n">${esc(c.nombre)}</th>`).join("")}<th class="n">Total</th><th>Plazo de cobro</th></tr></thead><tbody>
+    ${S.map(x => { const RR = C.map(c => rbCalc(c, x)); return `<tr><td>${esc(rbSemTxt(x))}</td>${RR.map(r => `<td class="n">${rbM(r.rebate)}<div class="rb-nota">${rbTag(r.estado)} · base ${rbM(r.base)}</div></td>`).join("")}
+      <td class="n"><b>${rbM(RR.reduce((t, r) => t + (r.estado === "No aplica" ? 0 : r.rebate), 0))}</b></td><td>${rbF(rbCobro(x)[0])} al ${rbF(rbCobro(x)[1])}</td></tr>`; }).join("")}</tbody></table>`;
+  // detalle
+  R.forEach(r => {
+    h += `<h3>Detalle · ${esc(r.c.nombre)} · ${esc(rbSemTxt(s))}</h3><table class="rb"><thead><tr><th>Fecha</th><th>Tipo</th><th>N° documento</th><th>ID</th><th>N° OC</th><th>Obra / destino</th><th>Franquicia</th><th>Pagador</th><th class="n">Neto</th></tr></thead><tbody>
+      ${r.docs.map(d => `<tr><td>${rbF(d.fecha)}</td><td>${esc(d.tipo || "")}</td><td>${esc(d.numero ?? "")}${d.ref ? `<div class="rb-nota">ref. ${esc(d.ref)}</div>` : ""}</td><td>${esc(d.codigo || "")}</td>
+        <td data-nolink="1">${esc(d.oc || "—")}</td><td data-nolink="1">${esc(d.destino || "")}</td><td>${esc(d.franquicia || "")}</td><td>${esc(d.pagador || "")}</td><td class="n">${rbM(r.val(d))}</td></tr>`).join("")
+        || `<tr><td colspan="9" class="cp-vacio">Sin compras en el semestre.</td></tr>`}</tbody>
+      ${r.docs.length ? `<tfoot><tr><td colspan="8">Compras netas (${r.docs.length} documento(s))</td><td class="n">${rbM(r.compras)}</td></tr></tfoot>` : ""}</table>`;
+  });
+  h += `<div class="rb-reglas"><b>Reglas de cada acuerdo comercial</b> (bonificación semestral sobre el neto facturado a Atrium, empresas relacionadas o franquiciados; se liquida en los primeros 15 días del mes siguiente):
+    ${C.map(c => `<div style="margin-top:6px"><b>${esc(c.nombre)}</b> (desde ${rbF(c.inicio)}): ${esc(c.regla)}${c.excl ? " " + esc(c.excl) : ""}</div>`).join("")}
+    <div style="margin-top:6px;color:#8f8580">Las compras se cuentan por la fecha del documento. Las notas de crédito restan en el semestre de su fecha. Sólo se consideran las facturas registradas en ATRIUM GO.</div></div>`;
+  $("reb-cuerpo").innerHTML = h;
+}
+async function rbEditar(rut){
+  const c = REB_CONTRATOS.find(x => x.rut === rut), r = rbCalc(c, REB.sel), g = r.reg;
+  await modal(`<h3>${esc(c.nombre)} · ${esc(rbSemTxt(REB.sel))}</h3><p class="nota-g">Rebate calculado: <b>${rbM(r.rebate)}</b> (${rbP(r.pct)} sobre ${rbM(r.base)}).${c.excl ? "<br>" + esc(c.excl) : ""}</p>
+    <div class="m-campo"><span>Excluir de la base (neto)</span><input id="rbe-ex" value="${g.excluir_neto ? Math.round(g.excluir_neto) : ""}" placeholder="0"></div>
+    <div class="m-campo"><span>Nota</span><input id="rbe-nota" value="${esc(g.nota || "")}" placeholder="Ej. líneas especiales: Wasser F12345…"></div>
+    <div class="m-campo"><span>Estado del cobro</span><select id="rbe-est">${["Pendiente", "Cobrado", "No aplica"].map(x => `<option ${(g.estado || "Pendiente") === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="m-campo"><span>N° factura de Atrium o NC del proveedor</span><input id="rbe-doc" value="${esc(g.documento || "")}"></div>
+    <div class="m-campo"><span>Fecha del cobro</span><input type="date" id="rbe-fec" value="${esc(String(g.fecha_cobro || "").slice(0, 10))}"></div>
+    <div class="m-campo"><span>Monto cobrado (neto)</span><input id="rbe-mon" value="${g.monto_cobrado != null ? Math.round(g.monto_cobrado) : ""}" placeholder="${Math.round(r.rebate)}"></div>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: async f => {
+      const v = id => f.querySelector(id).value;
+      const { error } = await db.rpc("rebate_guardar", { p: { rut, semestre: REB.sel, excluir_neto: v("#rbe-ex"), nota: v("#rbe-nota"), estado: v("#rbe-est"),
+        documento: v("#rbe-doc"), fecha_cobro: v("#rbe-fec"), monto_cobrado: v("#rbe-mon") } });
+      if (error) { toast(error.message); return false; }
+      toast("Guardado."); cargarReb(true); return true; } }]);
+}
+function rbExcel(){
+  if (!REB.docs) return;
+  const FMT = { money: '"$"#,##0;-"$"#,##0', pct: "0.0%", date: "dd-mm-yyyy", int: "#,##0" };
+  const aD = i => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(i || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const hoja = (titulo, cols, filas, total) => {
+    const aoa = [[titulo], [], cols.map(c => c[0]), ...filas];
+    if (total) aoa.push(cols.map((c, i) => i === 0 ? "Total" : c[1] === "money" && c[2] !== false ? filas.reduce((t, r) => t + (Number(r[i]) || 0), 0) : null));
+    const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
+    for (let r = 3; r < aoa.length; r++) cols.forEach((c, i) => { const ref = XLSX.utils.encode_cell({ r, c: i }); if (ws[ref] && ws[ref].t !== "s" && FMT[c[1]]) ws[ref].z = FMT[c[1]]; });
+    ws["!cols"] = cols.map(c => ({ wch: c[3] || (c[1] === "text" ? 22 : 15) }));
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + filas.length, c: cols.length - 1 } }) };
+    return ws;
+  };
+  const C = REB_CONTRATOS.filter(c => !REB.prov || c.rut === REB.prov), R = C.map(c => rbCalc(c, REB.sel));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, hoja(`Rebate proveedores · ${rbSemTxt(REB.sel)}`, [["Proveedor", "text", null, 32], ["RUT", "text", null, 13], ["Facturas (neto)", "money"], ["Notas de crédito", "money"],
+    ["Compras netas", "money"], ["Excluido", "money"], ["Base", "money"], ["Meta", "money", false], ["Cumplimiento", "pct"], ["% bonificación", "pct"], ["Rebate a cobrar", "money"],
+    ["Cobrar desde", "date"], ["Cobrar hasta", "date"], ["Estado", "text", null, 12], ["Documento", "text", null, 14], ["Fecha cobro", "date"], ["Monto cobrado", "money"], ["Nota", "text", null, 40], ["Regla del contrato", "text", null, 70]],
+    R.map(r => [r.c.nombre, r.c.rutTxt, r.fac, r.nc, r.compras, -r.excl, r.base, r.meta, r.cumpl, r.pct, r.rebate, aD(r.desde), aD(r.hasta), r.estado, r.reg.documento || "",
+      aD(r.reg.fecha_cobro), r.reg.monto_cobrado == null ? null : Number(r.reg.monto_cobrado), r.reg.nota || "", r.c.regla + (r.aviso ? " · " + r.aviso : "")]), true), "Resumen semestre");
+  const S = rbSemestres().slice().reverse(), H = [];
+  S.forEach(x => C.forEach(c => { const r = rbCalc(c, x); H.push([rbSemTxt(x), c.nombre, r.compras, -r.excl, r.base, r.pct, r.rebate, r.estado, r.reg.documento || "", aD(r.desde), aD(r.hasta)]); }));
+  XLSX.utils.book_append_sheet(wb, hoja("Rebate · histórico por semestre", [["Semestre", "text", null, 30], ["Proveedor", "text", null, 32], ["Compras netas", "money"], ["Excluido", "money"], ["Base", "money"],
+    ["% bonificación", "pct"], ["Rebate", "money"], ["Estado", "text", null, 12], ["Documento", "text", null, 14], ["Cobrar desde", "date"], ["Cobrar hasta", "date"]], H, true), "Histórico");
+  const D = []; R.forEach(r => r.docs.forEach(d => D.push([r.c.nombre, aD(d.fecha), d.tipo, String(d.numero ?? ""), d.codigo, d.oc || "", d.destino || "", d.franquicia || "", d.pagador || "", r.val(d)])));
+  XLSX.utils.book_append_sheet(wb, hoja(`Detalle de compras · ${rbSemTxt(REB.sel)}`, [["Proveedor", "text", null, 32], ["Fecha", "date"], ["Tipo", "text", null, 13], ["N° documento", "text", null, 14], ["ID", "text", null, 12],
+    ["N° OC", "text", null, 16], ["Obra / destino", "text", null, 30], ["Franquicia", "text", null, 11], ["Pagador", "text", null, 14], ["Neto", "money"]], D, true), "Detalle compras");
+  XLSX.writeFile(wb, `Rebate proveedores - ${rbSemTxt(REB.sel).replace(/\s*\(.*\)$/, "")} - ${hoyISO()}.xlsx`);
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "reb-sem") { REB.sel = e.target.value; dibujarReb(); }
+  if (e.target.id === "reb-prov") { REB.prov = e.target.value; dibujarReb(); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("#vista-reb [data-rbed]"); if (b) return rbEditar(b.dataset.rbed);
+  if (e.target.id === "reb-act") cargarReb(true);
+  if (e.target.id === "reb-xlsx") rbExcel();
 });
 
 </script>
