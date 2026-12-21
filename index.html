@@ -236,7 +236,7 @@
   .lg-firmas{display:flex;gap:24px;justify-content:center;margin:34px 0 10px;text-align:center}.lg-firmas>div{flex:1;max-width:260px}.lg-firmas .lg-linea{border-top:1px solid #333;margin-bottom:4px}.lg-firmas .b{font-weight:700}
   #lgm-txt{width:100%;box-sizing:border-box;height:calc(100vh - 260px);min-height:420px;font:12px/1.5 Consolas,Menlo,monospace;border:1px solid #e3d9d3;border-radius:6px;padding:10px;white-space:pre;overflow:auto}
   .lg-ayuda{background:#fff;border:1px solid #e3d9d3;border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:12.5px}.lg-ayuda summary{cursor:pointer;font-weight:600;color:#7a2e0b}.lg-ayuda code{background:#f6efea;padding:0 3px;border-radius:3px}
-  .lg-hist{display:block;margin:4px 0}
+  .lg-hist{display:block;margin:4px 0}input.lg-mal{border-color:#b42318!important;background:#fff6f5}
   #pant-firma{min-height:100vh;background:#f6f1ec}.fm-barra{display:flex;align-items:center;gap:14px;background:#be5014;color:#fff;padding:10px 20px;font-weight:600}
   .fm-barra #logo-firma img{height:34px;filter:brightness(0) invert(1)}.fm-wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px}
   .fm-card{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(60,20,0,.10);padding:22px}.fm-card h2{margin:0 0 4px;font-size:20px}
@@ -3464,6 +3464,23 @@ function dibujarLegal(){
 }
 const lgFr = id => (LEGAL.d?.franquicias || []).find(f => String(f.id) === String(id));
 const lgFecha = t => t ? new Date(t).toLocaleDateString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+// v179 · RUT: puntos y guion automáticos + dígito verificador (módulo 11)
+function lgRutFmt(v){
+  const t = String(v || "").replace(/[^0-9kK]/g, "").toUpperCase();
+  if (t.length < 2) return String(v || "").trim();
+  const cuerpo = t.slice(0, -1).replace(/^0+/, ""), dv = t.slice(-1);
+  return cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+}
+function lgRutValido(v){
+  const t = String(v || "").replace(/[^0-9kK]/g, "").toUpperCase(); if (t.length < 2 || !/^\d+$/.test(t.slice(0, -1))) return false;
+  let s = 0, m = 2; for (const d of t.slice(0, -1).split("").reverse()) { s += +d * m; m = m === 7 ? 2 : m + 1; }
+  const r = 11 - (s % 11); return (r === 11 ? "0" : r === 10 ? "K" : String(r)) === t.slice(-1);
+}
+document.addEventListener("focusout", e => {
+  const i = e.target; if (!(i.matches && (i.matches('#lgg-form [data-tipo="rut"]') || i.id === "fm-rut"))) return;
+  if (i.value.trim()) { i.value = lgRutFmt(i.value); i.classList.toggle("lg-mal", !lgRutValido(i.value)); i.title = lgRutValido(i.value) ? "" : "RUT no válido: revisa el dígito verificador"; }
+  if (i.closest("#lgg-form")) { lgLeerForm(); lgPrevia(); }
+});
 const lgEstTag = e => `<span class="lg-tag ${{ "Firmado": "ok", "Para firma": "am", "Borrador": "in", "Rechazado": "ro", "Anulado": "gr", "Pendiente": "am" }[e] || ""}">${esc(e)}</span>`;
 
 /* ---------------- 1 · Firma de documentos ---------------- */
@@ -3639,7 +3656,8 @@ function lgDibujarForm(){
   $("lgg-form").innerHTML = h;
 }
 function lgLeerForm(){
-  document.querySelectorAll("#lgg-form [data-lgc]").forEach(i => { let v = i.value; if (i.dataset.tipo === "monto") v = v.replace(/[^\d-]/g, ""); LEGAL.gen.datos[i.dataset.lgc] = v; });
+  document.querySelectorAll("#lgg-form [data-lgc]").forEach(i => { let v = i.value; if (i.dataset.tipo === "monto") v = v.replace(/[^\d-]/g, "");
+    if (i.dataset.tipo === "rut" && v.trim() && document.activeElement !== i) v = lgRutFmt(v); LEGAL.gen.datos[i.dataset.lgc] = v; });
   const g = lgFrGuardado();
   document.querySelectorAll("#lgg-form [data-lgfr]").forEach(i => { g[i.dataset.lgfr] = i.value; });
   document.querySelectorAll("#lgg-form [data-lgrep]").forEach(i => { (g.reps[i.dataset.lgrep] = g.reps[i.dataset.lgrep] || {})[i.dataset.k] = i.value; });
@@ -3658,6 +3676,7 @@ function lgPrevia(){
   const { P, gen } = lgGen(), etq = lgEtiquetas(P);
   document.querySelectorAll("#lgg-form .lg-c[data-si]").forEach(d => { if (d.dataset.si) d.classList.toggle("oculto", !lgCond(d.dataset.si, gen.V)); });
   $("lgg-prev").innerHTML = lgHtml(gen.bloques, etq);
+  P.campos.filter(c => c.tipo === "rut" && lgVisible(c, gen.V) && !lgVacio(gen.V[c.k]) && !lgRutValido(gen.V[c.k])).forEach(c => gen.avisos.push(`${c.label}: ${gen.V[c.k]} no es un RUT válido (revisa el dígito verificador).`));
   $("lgg-estado").innerHTML = (gen.faltas.length ? `<b class="lg-falta">Faltan ${gen.faltas.length} dato(s):</b> ${gen.faltas.map(k => esc(etq[k] || k)).join(" · ")}` : `<b class="lg-listo">✓ Sin datos pendientes</b>`)
     + gen.avisos.map(a => `<div class="lg-aviso">⚠ ${esc(a)}</div>`).join("") + (P.errores.length ? `<div class="lg-aviso">⚠ Modelo: ${esc(P.errores.join(" · "))}</div>` : "");
 }
@@ -3843,7 +3862,8 @@ document.addEventListener("click", async e => {
   if (e.target.id === "fm-firmar") {
     const err = t => { $("fm-err").textContent = t; };
     if (!$("fm-nom").value.trim()) return err("Escribe tu nombre completo.");
-    if (!/^\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]$/.test($("fm-rut").value.trim())) return err("Escribe tu RUT o cédula (ej. 12.345.678-9).");
+    $("fm-rut").value = lgRutFmt($("fm-rut").value);
+    if (!lgRutValido($("fm-rut").value)) return err("El RUT no es válido: revisa el número y el dígito verificador (ej. 12.345.678-9).");
     if (!FIRMA.trazo) return err("Dibuja tu firma (o usa tu nombre escrito).");
     if (!$("fm-acepto").checked) return err("Marca la declaración para poder firmar.");
     const c2 = document.createElement("canvas"); c2.width = 450; c2.height = 130; c2.getContext("2d").drawImage(cv, 0, 0, 450, 130);
@@ -12719,7 +12739,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 178;
+const VERSION_PAGINA = 179;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
