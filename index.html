@@ -214,6 +214,40 @@
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--tinta)}
   .chip.activo{background:var(--cafe);border-color:var(--cafe);color:#fff}
+  /* v178 · Legal */
+  #vista-legal .lg-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}#vista-legal .lg-barra input{flex:1;min-width:200px;max-width:340px;padding:7px 10px;border:1px solid var(--linea);border-radius:8px}
+  .lg-t{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}.lg-t th{background:#be5014;color:#fff;text-align:left;padding:6px 8px;font-weight:600}
+  .lg-t td{padding:7px 8px;border-bottom:1px solid #f0e8e4;vertical-align:top}.lg-mini{font-size:11.5px;color:#8f8580}.lg-nota{font-size:11.5px;color:#8f8580;margin-top:14px;max-width:900px}
+  .lg-tag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;background:#eee;color:#555;white-space:nowrap}.lg-tag.ok{background:#e8f5ee;color:#1d6b3f}.lg-tag.am{background:#fff4e0;color:#9a5b00}
+  .lg-tag.in{background:#e9eff7;color:#35506e}.lg-tag.ro{background:#fde8e6;color:#b42318}.lg-tag.gr{background:#eee;color:#777}
+  .lg-f{display:inline-block;font-size:11.5px;background:#faf6f4;border:1px solid #eee2dc;border-radius:8px;padding:1px 7px;margin:1px 0;white-space:nowrap}.lg-f.ok{background:#e8f5ee;border-color:#cfe9da}.lg-f.ro{background:#fde8e6}
+  .btn.chico{padding:4px 10px;font-size:12px}.btn.rojo{color:#b42318}.lg-botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lg-acc{white-space:nowrap}.lg-acc .btn{margin:1px}
+  .lg-frow{display:grid;grid-template-columns:1.2fr 1.4fr 1fr auto;gap:6px;margin-bottom:6px}.lg-frow input{min-width:0}
+  .lg-gen-top{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}.lg-gen-top .campo{min-width:200px}.lg-gen-top select,.lg-gen-top input{max-width:340px}
+  .lg-gen{display:grid;grid-template-columns:minmax(320px,0.9fr) 1.3fr;gap:16px;align-items:start}
+  @media (max-width:1000px){.lg-gen{grid-template-columns:1fr}}
+  .lg-form fieldset{border:1px solid #e3d9d3;border-radius:10px;background:#fff;padding:8px 12px 12px;margin:0 0 12px}.lg-form legend{font-weight:700;color:#7a2e0b;padding:0 6px;font-size:13px}
+  .lg-c{margin-top:8px}.lg-c label{display:block;font-size:12px;color:#5a504b;margin-bottom:2px}.lg-c input,.lg-c select,.lg-c textarea{width:100%;box-sizing:border-box}
+  .lg-rep{border-top:1px dashed #e3d9d3;margin-top:10px;padding-top:8px}.lg-frset{background:#fcfaf8!important}
+  .lg-prev-w{position:sticky;top:calc(var(--alto-barra,60px) + 10px)}.lg-prev-bar{font-size:12.5px;margin-bottom:8px}.lg-falta{color:#b42318}.lg-listo{color:#1d6b3f}.lg-aviso{color:#9a5b00;margin-top:4px}
+  .lg-prev{background:#fff;border:1px solid #e3d9d3;border-radius:6px;padding:36px 44px;max-height:calc(100vh - 220px);overflow:auto;font:13px/1.55 Georgia,"Times New Roman",serif;color:#222;text-align:justify}
+  .lg-prev h2{text-align:center;font-size:15px;margin:0 0 14px}.lg-prev h4{font-size:13px;margin:14px 0 6px}.lg-prev p{margin:0 0 8px}.lg-prev p.c{text-align:center}.lg-prev ol{margin:0 0 8px 6px;padding-left:22px}
+  .lg-prev mark{background:#fff1c2;color:#8a4b00;border-radius:3px;padding:0 2px;font-family:Arial,sans-serif;font-size:11.5px}.lg-salto{text-align:center;color:#aaa;font-size:11px;margin:10px 0}
+  .lg-firmas{display:flex;gap:24px;justify-content:center;margin:34px 0 10px;text-align:center}.lg-firmas>div{flex:1;max-width:260px}.lg-firmas .lg-linea{border-top:1px solid #333;margin-bottom:4px}.lg-firmas .b{font-weight:700}
+  #lgm-txt{width:100%;box-sizing:border-box;height:calc(100vh - 260px);min-height:420px;font:12px/1.5 Consolas,Menlo,monospace;border:1px solid #e3d9d3;border-radius:6px;padding:10px;white-space:pre;overflow:auto}
+  .lg-ayuda{background:#fff;border:1px solid #e3d9d3;border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:12.5px}.lg-ayuda summary{cursor:pointer;font-weight:600;color:#7a2e0b}.lg-ayuda code{background:#f6efea;padding:0 3px;border-radius:3px}
+  .lg-hist{display:block;margin:4px 0}
+  #pant-firma{min-height:100vh;background:#f6f1ec}.fm-barra{display:flex;align-items:center;gap:14px;background:#be5014;color:#fff;padding:10px 20px;font-weight:600}
+  .fm-barra #logo-firma img{height:34px;filter:brightness(0) invert(1)}.fm-wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px}
+  .fm-card{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(60,20,0,.10);padding:22px}.fm-card h2{margin:0 0 4px;font-size:20px}
+  .fm-visor{border:1px solid #e3d9d3;border-radius:8px;overflow:hidden;margin:10px 0;height:62vh;min-height:360px}.fm-visor iframe{width:100%;height:100%;border:0}
+  .fm-msj{background:#faf6f4;border-left:4px solid #be5014;padding:8px 12px;margin:10px 0;white-space:pre-wrap}.fm-firmantes ul{margin:4px 0 12px;padding-left:20px}
+  .fm-form{border-top:1px solid #eee2dc;margin-top:14px;padding-top:6px}.fm-form label{display:block;margin:10px 0 3px;font-size:13px;font-weight:600}.fm-form input[type=text],.fm-form input:not([type]){width:100%;max-width:420px;box-sizing:border-box;padding:9px 10px;border:1px solid #d8ccc4;border-radius:8px;font-size:15px}
+  #fm-canvas{width:100%;max-width:560px;height:auto;aspect-ratio:900/260;border:1px dashed #b9a89e;border-radius:8px;background:#fffdfb;touch-action:none;display:block}
+  .fm-acc{margin:6px 0}.fm-check{font-weight:400!important;display:flex!important;gap:8px;align-items:flex-start;max-width:640px}.fm-check input{margin-top:3px}
+  .fm-form .btn{margin-top:10px}.fm-pie{text-align:center;color:#8f8580;font-size:12px;margin-top:16px}
+  .modal:has(.lg-h){max-width:880px;width:calc(100vw - 32px)}.modal:has(.lg-h) label{display:block;margin:10px 0 3px;font-size:13px;font-weight:600}.modal:has(.lg-h) textarea,.modal:has(.lg-h) select,.modal:has(.lg-h) input:not([type=checkbox]):not([type=radio]){width:100%;box-sizing:border-box}
+  .modal:has(.lg-h) .lg-frow input{width:auto}
   .chip b{font-weight:700;margin-left:4px}
   .tabla-wrap{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:auto;margin-bottom:18px;max-height:78vh;overscroll-behavior-x:contain}
   .tabla-wrap::-webkit-scrollbar{height:12px;width:12px}.tabla-wrap::-webkit-scrollbar-thumb{background:#d9c3b5;border-radius:8px;border:3px solid #fff}.tabla-wrap::-webkit-scrollbar-track{background:#faf4f1}
@@ -1552,6 +1586,11 @@
 </div>
 
 <!-- ================= APLICACIÓN ================= -->
+<div id="pant-firma" class="oculto">
+  <div class="fm-barra"><div id="logo-firma"></div><span>Firma electrónica de documentos</span></div>
+  <div class="fm-wrap"><div class="fm-card" id="fm-cuerpo"></div>
+  <p class="fm-pie">Inversiones Atrium Chile SpA · Aquí Tu Remodelación · Este enlace es personal: no lo compartas.</p></div>
+</div>
 <div id="pant-app" class="oculto">
   <div class="barra">
     <button class="btn-menu" id="btn-menu" aria-label="Abrir menú" title="Menú">☰</button>
@@ -1741,6 +1780,10 @@
       <button data-rep="cc" data-mod="cobras" data-area="contabilidad" data-solo-supabase="1">Centros de costo · Obras<small>Id franquicia, Id OPP, CC y cliente</small></button>
       <button data-rep="cc" data-mod="cfranq" data-area="contabilidad" data-solo-supabase="1">Centros de costo · Franquiciados<small>Cada ítem de cobro (PT, arriendo, canon…)</small></button>
 
+      <h4 class="sep oculto" id="menu-h-legal">Legal</h4>
+      <button data-rep="legal" data-mod="firmas" id="menu-legal-f" class="oculto" data-solo-supabase="1">Firma de documentos<small>Subir un PDF y enviarlo a firmar · estado de cada firma<span class="n-ctrl" id="legal-n"></span></small></button>
+      <button data-rep="legal" data-mod="contratos" id="menu-legal-c" class="oculto" data-solo-supabase="1">Generación de contratos<small>Modelo + franquiciado + formulario → PDF para firma</small></button>
+      <button data-rep="legal" data-mod="modelos" id="menu-legal-m" class="oculto" data-solo-supabase="1">Modelos de contrato<small>Editar el texto de cada contrato · historial</small></button>
       <h4 class="sep">Administración</h4>
       <h5 class="req-ses oculto">Herramientas</h5>
       <button data-rep="panel" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto" title="PDF, correos y automatizaciones. Corre en este computador (iniciar_panel.py).">Panel de operaciones<small><span class="tag-p">PANEL</span>Inicio · todas las tareas</small></button>
@@ -2326,6 +2369,11 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-legal" class="oculto">
+      <div class="cp-head"><div><h1 id="legal-titulo">Legal</h1><p id="legal-sub"></p></div>
+        <div class="acciones"><button class="btn sec" onclick="cargarLegal()">Actualizar</button></div></div>
+      <div id="legal-cuerpo"></div>
+     </section>
      <section id="vista-reu" class="oculto">
       <div class="cp-head">
         <div><h1>Reunión semanal</h1><p>Temas para cada reunión: cualquiera de los participantes agrega temas y comenta; en la reunión se marca <b>✓ Visto</b> con lo conversado y pasa a <b>Vistos</b>.
@@ -2728,7 +2776,7 @@ const SUPABASE_ANON_KEY_FIJA = "sb_publishable_FdKogkPPk78KpAjsogK98A__uCneCYJ";
 
 /* ---------------- utilidades ---------------- */
 const $ = id => document.getElementById(id);
-const mostrar = id => ["pant-config","pant-login","pant-app"].forEach(p => $(p).classList.toggle("oculto", p !== id));
+const mostrar = id => ["pant-config","pant-login","pant-app","pant-firma"].forEach(p => $(p).classList.toggle("oculto", p !== id));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf = new Intl.NumberFormat("es-CL", {maximumFractionDigits:0});
 const num = v => (v === null || v === undefined || v === "") ? "" : nf.format(Math.round(Number(v)));
@@ -2849,6 +2897,7 @@ async function iniciarRecuperacion(){
 
 async function iniciar(){
   if (!conectar()) return;
+  { const tk = firmaToken(); if (tk) return firmaIniciar(tk); }        // v178 · firma por enlace (sin iniciar sesión)
   if (await iniciarRecuperacion()) return;
   const { data } = await sb.auth.getSession();
   if (data.session) entrarApp(); else mostrar("pant-login");
@@ -2896,7 +2945,7 @@ async function entrarApp(){
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
-    reuAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
+    reuAcceso(); legalAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
@@ -3067,7 +3116,754 @@ function dibujar({ enc, res, oc, mov }){
 }
 
 /* ================= navegación entre reportes ================= */
-const VISTAS = ["reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+/* ===================== v178 · LEGAL ===================== */
+/* ===== LEGAL · motor de modelos de contrato (v178) =====
+   Un modelo es texto con:
+   · líneas de configuración al inicio (@titulo, @pie, @archivo, @seccion, @campo, @fr, @rep, @rep_texto, @calc, @firmante, @firmantes_reps, @suma)
+   · @cuerpo y luego el texto del contrato con {{campo}}, {{campo|formato}}, {{#si cond}}…{{#sino}}…{{/si}}
+   · marcas de bloque: "# título", "#c centrado", "#cn centrado normal", "## cláusula", "---", "-) ítem con letra automática",
+     "[[salto]]", "[[firma]] línea 1 | línea 2 | línea 3" (varias seguidas = misma fila), **negrita** */
+const LG_MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const LG_FALTA = "\u27e6", LG_FALTA_FIN = "\u27e7";            // ⟦clave⟧ = dato que falta
+function lgParse(txt){
+  const out = { meta: {}, campos: [], fr: [], rep: [], repTexto: "", calcs: [], firmantes: [], sumas: [], cuerpo: "", errores: [] };
+  const src = String(txt || "").replace(/\r/g, "");
+  const i = src.search(/^@cuerpo\s*$/m);
+  if (i < 0) { out.errores.push("Falta la línea @cuerpo."); out.cuerpo = src; return out; }
+  const cab = src.slice(0, i), cuerpo = src.slice(i).replace(/^@cuerpo\s*\n?/, "");
+  out.cuerpo = cuerpo;
+  let seccion = "Datos";
+  cab.split("\n").forEach((ln, n) => {
+    const l = ln.trim(); if (!l || l.startsWith("//")) return;
+    const m = l.match(/^@(\w+)\s*(.*)$/); if (!m) { out.errores.push(`Línea ${n + 1}: no se entiende «${l.slice(0, 40)}».`); return; }
+    const [, dir, resto] = m;
+    if (["titulo", "pie", "archivo"].includes(dir)) out.meta[dir] = resto;
+    else if (dir === "seccion") seccion = resto || "Datos";
+    else if (["campo", "fr", "rep"].includes(dir)) {
+      const p = resto.split("|").map(x => x.trim());
+      const c = { k: p[0], label: p[1] || p[0], tipo: "texto", opciones: null, defecto: "", si: "", ayuda: "", seccion };
+      const t = (p[2] || "texto");
+      if (/^opcion\s*:/i.test(t)) { c.tipo = "opcion"; c.opciones = t.replace(/^opcion\s*:/i, "").split(";").map(x => x.trim()).filter(Boolean); }
+      else c.tipo = t.toLowerCase();
+      p.slice(3).forEach(q => { const mm = q.match(/^(defecto|si|ayuda)\s*:\s*(.*)$/i); if (mm) c[mm[1].toLowerCase()] = mm[2]; });
+      if (!/^[a-z0-9_]+$/i.test(c.k)) out.errores.push(`Campo con nombre no válido: «${c.k}».`);
+      (dir === "campo" ? out.campos : out[dir]).push(c);
+    }
+    else if (dir === "rep_texto") out.repTexto = resto;
+    else if (dir === "calc") { const mm = resto.match(/^([\w.]+)\s*=\s*(.*)$/); if (mm) out.calcs.push([mm[1], mm[2]]); else out.errores.push("@calc mal escrito: " + resto); }
+    else if (dir === "firmante") { const p = resto.split("|").map(x => x.trim()); out.firmantes.push({ rol: p[0], nombre: p[1] || "", correo: p[2] || "" }); }
+    else if (dir === "firmantes_reps") out.firmantes.push({ reps: true, rol: resto || "Contratista" });
+    else if (dir === "suma") { const mm = resto.match(/^(.+?)=\s*([\w.]+)\s*(?:\|\s*(.*))?$/); if (mm) out.sumas.push({ partes: mm[1].split("+").map(x => x.trim()).filter(Boolean), total: mm[2], msg: mm[3] || "La suma no calza con el total." }); }
+    else out.errores.push(`Directiva desconocida: @${dir}.`);
+  });
+  return out;
+}
+const lgVacio = v => v === undefined || v === null || String(v).trim() === "";
+const lgVerdad = v => !lgVacio(v) && !/^(no|0|false)$/i.test(String(v).trim());
+function lgNumero(v){ const t = String(v ?? "").replace(/\$|\s/g, "").replace(/\./g, "").replace(",", "."); const n = Number(t); return t !== "" && isFinite(n) ? n : null; }
+function lgLetras(n){
+  n = Math.floor(Math.abs(Number(n) || 0));
+  const U = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince",
+             "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco",
+             "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  const D = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  const C = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+  const m100 = x => x < 30 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? " y " + U[x % 10] : "");
+  const m1000 = x => x === 100 ? "cien" : x < 100 ? m100(x) : C[Math.floor(x / 100)] + (x % 100 ? " " + m100(x % 100) : "");
+  const apoc = s => s.replace(/veintiuno$/, "veintiún").replace(/uno$/, "un");
+  const miles = x => x < 1000 ? m1000(x) : (Math.floor(x / 1000) === 1 ? "mil" : apoc(m1000(Math.floor(x / 1000))) + " mil") + (x % 1000 ? " " + m1000(x % 1000) : "");
+  if (n < 1e6) return miles(n);
+  const mll = Math.floor(n / 1e6), r = n % 1e6;
+  return (mll === 1 ? "un millón" : apoc(miles(mll)) + " millones") + (r ? " " + miles(r) : "");
+}
+function lgFormato(v, f){
+  if (lgVacio(v)) return v;
+  const s = String(v);
+  switch ((f || "").trim()) {
+    case "larga": { const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} de ${LG_MESES[+m[2] - 1]} de ${m[1]}` : s; }
+    case "dia": { const m = s.match(/^\d{4}-\d{2}-(\d{2})/); return m ? String(+m[1]) : s; }
+    case "mes": { const m = s.match(/^\d{4}-(\d{2})/); return m ? LG_MESES[+m[1] - 1] : s; }
+    case "anio": { const m = s.match(/^(\d{4})/); return m ? m[1] : s; }
+    case "monto": { const n = lgNumero(s); return n === null ? s : (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("es-CL").replace(/,/g, "."); }
+    case "num": { const n = lgNumero(s); return n === null ? s : n.toLocaleString("es-CL"); }
+    case "letras": { const n = lgNumero(s); return n === null ? s : lgLetras(n); }
+    case "mayus": return s.toUpperCase();
+    case "minus": return s.toLowerCase();
+    default: return s;
+  }
+}
+function lgCond(expr, V){
+  return String(expr).split("&&").every(part => {
+    const p = part.trim(); if (!p) return true;
+    const m = p.match(/^([\w.]+)\s*(==|!=|>=|<=|>|<)\s*(?:"([^"]*)"|([-\d.,]+))$/);
+    if (m) {
+      const a = V[m[1]], b = m[3] !== undefined ? m[3] : m[4];
+      if (m[2] === "==") return String(a ?? "") === String(b);
+      if (m[2] === "!=") return String(a ?? "") !== String(b);
+      const x = lgNumero(a) ?? 0, y = lgNumero(b) ?? 0;
+      return m[2] === ">" ? x > y : m[2] === "<" ? x < y : m[2] === ">=" ? x >= y : x <= y;
+    }
+    if (p.startsWith("!")) return !lgVerdad(V[p.slice(1).trim()]);
+    return lgVerdad(V[p]);
+  });
+}
+// {{#si}} anidados → texto; {{var|fmt}} → valor (o ⟦var⟧ si falta)
+function lgTexto(tpl, V, marcarFaltas = true){
+  const toks = String(tpl).split(/(\{\{#si\s+[^}]*\}\}|\{\{#sino\}\}|\{\{\/si\}\})/);
+  let i = 0;
+  const bloque = () => {                       // devuelve [texto, terminador]
+    let out = "";
+    while (i < toks.length) {
+      const t = toks[i++];
+      let m;
+      if ((m = t.match(/^\{\{#si\s+([^}]*)\}\}$/))) {
+        const [a, term] = bloque(); let b = "";
+        if (term === "sino") { const r = bloque(); b = r[0]; }
+        out += lgCond(m[1], V) ? a : b;
+      } else if (t === "{{#sino}}") return [out, "sino"];
+      else if (t === "{{/si}}") return [out, "fin"];
+      else out += t.replace(/\{\{\s*([\w.]+)\s*(?:\|\s*(\w+)\s*)?\}\}/g, (_, k, f) => {
+        const v = V[k];
+        return lgVacio(v) ? (marcarFaltas ? LG_FALTA + k + LG_FALTA_FIN : "") : lgFormato(v, f);
+      });
+    }
+    return [out, "eof"];
+  };
+  return bloque()[0];
+}
+const lgRutKey = r => String(r || "").replace(/[^\dkK]/g, "").toUpperCase();
+function lgHoy(){ const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 10); }
+// variables del contrato: campos (con su valor por defecto), datos del franquiciado (fr.*) y cálculos
+function lgVariables(P, datos, fr, frGuardado, fecha){
+  datos = datos || {}; frGuardado = frGuardado || {};
+  const V = { hoy: lgHoy(), fecha_contrato: fecha || lgHoy() };
+  if (fr) {
+    Object.assign(V, { "fr.codigo": fr.codigo, "fr.razon_social": fr.razon_social, "fr.rut": fr.rut, "fr.direccion": fr.direccion, "fr.comuna": fr.comuna,
+      "fr.ciudad": fr.ciudad, "fr.correo": (fr.correos_corp || [])[0] || fr.correo });
+    P.fr.forEach(c => { const g = frGuardado[c.k]; V["fr." + c.k] = !lgVacio(g) ? g : lgTexto(c.defecto || "", V, false); });
+    const reps = (fr.reps || []).map(r => {
+      const g = (frGuardado.reps || {})[lgRutKey(r.rut)] || {}, x = { nombre: r.nombre, rut: r.rut };
+      P.rep.forEach(c => { x[c.k] = !lgVacio(g[c.k]) ? g[c.k] : (c.k === "correo" ? r.correo || "" : lgTexto(c.defecto || "", x, false)); });
+      return x; });
+    V["fr.n_reps"] = reps.length;
+    V["fr.representantes"] = reps.map(x => lgTexto(P.repTexto || "{{nombre}}", x)).join("; y por ");
+    V["fr.representantes_nombres"] = reps.map(x => x.nombre).join(" y ");
+    reps.forEach((x, j) => Object.keys(x).forEach(k => (V[`fr.rep${j + 1}_${k}`] = x[k])));
+    V._reps = reps;
+  }
+  P.campos.forEach(c => { const v = datos[c.k]; V[c.k] = !lgVacio(v) ? v : lgTexto(c.defecto || "", V, false); });
+  P.calcs.forEach(([k, e]) => { V[k] = lgTexto(e, V, false).trim(); });
+  return V;
+}
+const lgVisible = (c, V) => !c.si || lgCond(c.si, V);
+// bloques a partir del texto final
+function lgBloques(texto){
+  const B = []; let par = null, lista = null;
+  const cerrar = () => { if (par) B.push(par); par = null; };
+  const cerrarLista = () => { if (lista) B.push(lista); lista = null; };
+  String(texto).replace(/\r/g, "").split("\n").forEach(raw => {
+    const l = raw.trimEnd(), t = l.trim();
+    if (!t) { cerrar(); cerrarLista(); const u = B[B.length - 1]; if (u && u.t === "firmas") u.abierta = false; return; }
+    let m;
+    if ((m = t.match(/^\[\[firma\]\]\s*(.*)$/))) {
+      cerrar(); cerrarLista();
+      const lineas = m[1].split("|").map(x => x.trim()).filter(Boolean);
+      const ult = B[B.length - 1];
+      if (ult && ult.t === "firmas" && ult.abierta) ult.items.push(lineas); else B.push({ t: "firmas", items: [lineas], abierta: true });
+      return;
+    }
+    const ult = B[B.length - 1]; if (ult && ult.t === "firmas") ult.abierta = false;
+    if (t === "[[salto]]") { cerrar(); cerrarLista(); B.push({ t: "salto" }); return; }
+    if (t === "---") { cerrar(); cerrarLista(); B.push({ t: "hr" }); return; }
+    if ((m = t.match(/^(#cn|#c|##|#)\s+(.*)$/))) { cerrar(); cerrarLista(); B.push({ t: { "#": "titulo", "#c": "centro", "#cn": "centro_n", "##": "clausula" }[m[1]], txt: m[2] }); return; }
+    if ((m = t.match(/^-\)\s*(.*)$/))) { cerrar(); if (!lista) lista = { t: "lista", items: [] }; lista.items.push(m[1]); return; }
+    cerrarLista();
+    if (!par) par = { t: "p", txt: t }; else par.txt += "\n" + t;
+  });
+  cerrar(); cerrarLista();
+  B.forEach(b => { if (b.t === "firmas") delete b.abierta; });
+  return B;
+}
+// texto con **negrita** y ⟦faltas⟧ → trozos
+function lgTrozos(s){
+  const out = []; let neg = false;
+  String(s).split("**").forEach((seg, j) => {
+    if (j > 0) neg = !neg;
+    seg.split(/(\u27e6[\w.]+\u27e7)/).forEach(x => { if (!x) return;
+      const f = x.match(/^\u27e6([\w.]+)\u27e7$/);
+      out.push(f ? { falta: f[1], neg } : { txt: x, neg }); });
+  });
+  return out;
+}
+function lgFaltas(texto){ return [...new Set([...String(texto).matchAll(/\u27e6([\w.]+)\u27e7/g)].map(m => m[1]))]; }
+// generar todo: texto, bloques, faltas, avisos de sumas y firmantes
+function lgGenerar(P, datos, fr, frGuardado, fecha){
+  const V = lgVariables(P, datos, fr, frGuardado, fecha);
+  const texto = lgTexto(P.cuerpo, V);
+  const bloques = lgBloques(texto);
+  const avisos = [];
+  P.sumas.forEach(s => {
+    const tot = lgNumero(V[s.total]); if (tot === null) return;
+    const suma = s.partes.reduce((a, k) => a + (lgNumero(V[k]) || 0), 0);
+    if (Math.round(suma) !== Math.round(tot)) avisos.push(`${s.msg} (suma ${lgFormato(suma, "monto")} · total ${lgFormato(tot, "monto")})`);
+  });
+  const firmantes = [];
+  P.firmantes.forEach(f => {
+    if (f.reps) (V._reps || []).forEach(r => firmantes.push({ rol: f.rol, nombre: r.nombre, correo: r.correo || "" }));
+    else firmantes.push({ rol: f.rol, nombre: lgTexto(f.nombre, V, false).trim(), correo: lgTexto(f.correo, V, false).trim() });
+  });
+  const meta = { titulo: lgTexto(P.meta.titulo || "Documento", V, false), pie: lgTexto(P.meta.pie || "", V, false),
+                 archivo: lgTexto(P.meta.archivo || P.meta.titulo || "Documento", V, false).replace(/[\\/:*?"<>|]+/g, "").trim() };
+  return { V, texto, bloques, faltas: lgFaltas(texto), avisos, firmantes, meta };
+}
+// (node) module.exports = { lgParse, lgGenerar, lgLetras, lgFormato, lgBloques, lgTrozos, lgVariables, lgVisible, lgTexto };
+
+/* ===== LEGAL · PDF del contrato (pdfmake) y copia firmada con constancia (pdf-lib) ===== */
+const LG_LIBS = {
+  pdfmake: ["https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"],
+  pdflib: ["https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"] };
+const LG_CARGADAS = {};
+function lgScript(src){ return LG_CARGADAS[src] || (LG_CARGADAS[src] = new Promise((ok, mal) => {
+  const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { delete LG_CARGADAS[src]; mal(new Error("No se pudo cargar " + src.split("/").pop() + " (¿sin internet?)")); };
+  document.head.appendChild(s); })); }
+async function lgLibs(...q){ for (const k of q) for (const src of LG_LIBS[k]) await lgScript(src); }
+function lgRuns(s, faltaTxt){
+  return lgTrozos(s).map(x => { const r = x.falta ? { text: faltaTxt ? faltaTxt(x.falta) : "______________", color: faltaTxt ? "#b42318" : undefined } : { text: x.txt };
+    if (x.neg) r.bold = true; return r; });
+}
+function lgPdfDef(gen, logo, faltaTxt){
+  const C = [];
+  gen.bloques.forEach(b => {
+    if (b.t === "titulo") C.push({ text: lgRuns(b.txt, faltaTxt), alignment: "center", bold: true, fontSize: 13, margin: [0, 4, 0, 14] });
+    else if (b.t === "centro") C.push({ text: lgRuns(b.txt, faltaTxt), alignment: "center", bold: true, fontSize: 11.5, margin: [0, 2, 0, 8] });
+    else if (b.t === "centro_n") C.push({ text: lgRuns(b.txt, faltaTxt), alignment: "center", fontSize: 11, margin: [0, 0, 0, 8] });
+    else if (b.t === "clausula") C.push({ text: lgRuns(b.txt, faltaTxt), bold: true, margin: [0, 10, 0, 5] });
+    else if (b.t === "hr") C.push({ canvas: [{ type: "line", x1: 0, y1: 4, x2: 468, y2: 4, lineWidth: 0.8, lineColor: "#999" }], margin: [0, 6, 0, 12] });
+    else if (b.t === "salto") C.push({ text: "", pageBreak: "after" });
+    else if (b.t === "p") C.push({ text: lgRuns(b.txt, faltaTxt), alignment: "justify", margin: [0, 0, 0, 7] });
+    else if (b.t === "lista") b.items.forEach((it, j) => C.push({ columns: [{ width: 22, text: String.fromCharCode(97 + j) + ")" }, { width: "*", text: lgRuns(it, faltaTxt), alignment: "justify" }],
+                                                         columnGap: 2, margin: [18, 0, 0, 5] }));
+    else if (b.t === "firmas") C.push({ columns: b.items.map(ls => ({ width: "*", alignment: "center", stack: [
+        { text: " ", margin: [0, 34, 0, 0] }, { canvas: [{ type: "line", x1: 20, y1: 0, x2: 200, y2: 0, lineWidth: 0.8 }], alignment: "center" },
+        ...ls.map((l, j) => ({ text: lgRuns(l, faltaTxt), bold: j === 0, fontSize: 10, margin: [0, j ? 1 : 4, 0, 0] }))] })),
+        columnGap: 16, unbreakable: true, margin: [0, 18, 0, 6] });
+  });
+  return {
+    pageSize: "LETTER", pageMargins: [72, 86, 72, 64], info: { title: gen.meta.titulo, author: "Inversiones Atrium Chile" },
+    defaultStyle: { font: "Roboto", fontSize: 10.5, lineHeight: 1.22 },
+    header: logo ? () => ({ image: logo, width: 74, margin: [72, 26, 0, 0] }) : undefined,
+    footer: (n, tot) => ({ columns: [{ text: gen.meta.pie || "", fontSize: 7.5, color: "#777" }, { text: `${n} / ${tot}`, alignment: "right", fontSize: 8, color: "#777", width: 40 }],
+                           margin: [72, 24, 72, 0] }),
+    content: C };
+}
+async function lgPdfBytes(gen, logo){
+  await lgLibs("pdfmake");
+  const def = lgPdfDef(gen, logo);
+  return new Promise((ok, mal) => { try { pdfMake.createPdf(def).getBuffer(b => ok(new Uint8Array(b))); } catch (e) { mal(e); } });
+}
+const lgB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const lgDeB64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+async function lgSha256(u8){ const h = await crypto.subtle.digest("SHA-256", u8); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+// une PDFs (contrato + anexos)
+async function lgUnir(lista){
+  await lgLibs("pdflib");
+  const out = await PDFLib.PDFDocument.create();
+  for (const u8 of lista) { const d = await PDFLib.PDFDocument.load(u8, { ignoreEncryption: true }); (await out.copyPages(d, d.getPageIndices())).forEach(p => out.addPage(p)); }
+  return new Uint8Array(await out.save());
+}
+async function lgPaginas(u8){ await lgLibs("pdflib"); return (await PDFLib.PDFDocument.load(u8, { ignoreEncryption: true })).getPageCount(); }
+const lgFechaHora = t => t ? new Date(t).toLocaleString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " (hora de Chile)" : "—";
+// copia firmada: PDF original + sello en cada página + constancia con la evidencia de cada firmante
+async function lgCopiaFirmada(doc, pdfB64, firmantes){
+  await lgLibs("pdflib");
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const pdf = await PDFDocument.load(lgDeB64(pdfB64), { ignoreEncryption: true });
+  const F = await pdf.embedFont(StandardFonts.Helvetica), FB = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const ok = s => String(s ?? "").replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, "?");
+  const firmados = firmantes.filter(f => f.estado === "Firmado");
+  const sello = `${firmados.length === firmantes.length ? "Firmado electrónicamente" : "Firmas parciales"} · ${doc.codigo} · SHA-256 ${String(doc.pdf_sha256 || "").slice(0, 16)}… · ver constancia al final`;
+  pdf.getPages().forEach(p => { const { width } = p.getSize(); p.drawText(ok(sello), { x: 24, y: 10, size: 6.5, font: F, color: rgb(0.45, 0.45, 0.45), maxWidth: width - 48 }); });
+  let pg = pdf.addPage([612, 792]), y = 740;
+  const linea = (t, o = {}) => { const size = o.size || 9.5, f = o.b ? FB : F, W = 612 - 100;
+    const pal = ok(t).split(" "); let cur = "";
+    const sale = s => { if (y < 70) { pg = pdf.addPage([612, 792]); y = 740; } pg.drawText(s, { x: 50 + (o.x || 0), y, size, font: f, color: o.c || rgb(0.12, 0.12, 0.12) }); y -= size + 4; };
+    pal.forEach(w => { const t2 = cur ? cur + " " + w : w; if (f.widthOfTextAtSize(t2, size) > W - (o.x || 0)) { sale(cur); cur = w; } else cur = t2; }); if (cur) sale(cur); };
+  linea("CONSTANCIA DE FIRMA ELECTRÓNICA", { b: 1, size: 14 }); y -= 4;
+  linea(`Documento: ${doc.titulo}`, { b: 1 });
+  linea(`Identificador: ${doc.codigo}   ·   Archivo: ${doc.pdf_nombre || "—"}`);
+  linea(`Huella SHA-256 del documento original: ${doc.pdf_sha256 || "—"}`, { size: 8.5 });
+  linea(`Enviado a firma: ${lgFechaHora(doc.enviado_en)}   ·   Por: ${doc.creado_por || "—"}`);
+  linea(`Estado: ${firmados.length === firmantes.length ? "firmado por todos los firmantes" : `${firmados.length} de ${firmantes.length} firmas`}${doc.firmado_en ? " · completado el " + lgFechaHora(doc.firmado_en) : ""}`);
+  y -= 8;
+  for (const f of firmantes) {
+    if (y < 190) { pg = pdf.addPage([612, 792]); y = 740; }
+    pg.drawRectangle({ x: 44, y: y - 118, width: 524, height: 128, borderColor: rgb(0.85, 0.8, 0.77), borderWidth: 0.8 });
+    const y0 = y;
+    if (f.firma_png && f.estado === "Firmado") {
+      try { const img = await pdf.embedPng(lgDeB64(f.firma_png.split(",")[1])); const s = Math.min(170 / img.width, 70 / img.height);
+            pg.drawImage(img, { x: 384, y: y0 - 92, width: img.width * s, height: img.height * s }); } catch (_) {}
+      pg.drawLine({ start: { x: 380, y: y0 - 96 }, end: { x: 556, y: y0 - 96 }, thickness: 0.6, color: rgb(0.5, 0.5, 0.5) });
+    }
+    y -= 4; const x = { x: 0 };
+    linea(`${f.rol ? f.rol + ": " : ""}${f.nombre}`, { b: 1, ...x });
+    linea(`Correo: ${f.correo || "—"}`, { size: 8.5 });
+    if (f.estado === "Firmado") {
+      linea(`Firmó como: ${f.nombre_firma || "—"} · RUT/CI declarado: ${f.rut_firma || "—"}`, { size: 8.5 });
+      linea(`Fecha y hora: ${lgFechaHora(f.firmado_en)}`, { size: 8.5 });
+      linea(`IP: ${f.ip || "—"}`, { size: 8.5 });
+      linea(`Navegador: ${String(f.user_agent || "—").slice(0, 70)}`, { size: 7.5 });
+    } else linea(`Estado: ${f.estado}${f.motivo_rechazo ? " · " + f.motivo_rechazo : ""}`, { size: 8.5 });
+    y = y0 - 136;
+  }
+  y -= 4;
+  linea("Cada firmante accedió al documento mediante un enlace personal enviado a su correo electrónico, revisó el documento y declaró aceptar su contenido, dibujando su firma e indicando su nombre y RUT. La plataforma registró la fecha y hora, la dirección IP y el navegador. La huella SHA-256 permite verificar que el documento original no fue modificado. Firma electrónica simple conforme a la Ley N° 19.799.", { size: 7.5, c: rgb(0.4, 0.4, 0.4) });
+  return new Uint8Array(await pdf.save());
+}
+
+/* =====================================================================
+   v178 · LEGAL: firma electrónica simple por enlace y generación de contratos desde modelos editables
+   (178_legal.sql). La firma la hace cada firmante sin iniciar sesión, en ?firmar=<token>.
+   ===================================================================== */
+const LEGAL = { ok: false, admin: false, d: null, mod: "firmas", chip: "activos", q: "", gen: { plantilla: "", fr: "", fecha: "", datos: {}, frg: null, borrador: null },
+                edit: { codigo: "", txt: "", fr: "", sucio: false } };
+const LEGAL_URL_FIRMA = () => location.origin + location.pathname + "?firmar=";
+const lgErr = e => /legal_|does not exist|schema cache|Could not find/i.test(e.message || "") && /does not exist|schema cache|Could not find/i.test(e.message || "")
+  ? "Falta ejecutar 178_legal.sql en Supabase." : (typeof errorAmigable === "function" ? errorAmigable(e.message) : e.message);
+async function legalAcceso(){
+  let p = null;
+  try { const r = await db.rpc("legal_permisos"); if (!r.error) p = r.data; } catch (_) {}
+  LEGAL.ok = !!(p && p.acceso); LEGAL.admin = !!(p && p.admin);
+  ["menu-h-legal", "menu-legal-f", "menu-legal-c"].forEach(id => $(id) && $(id).classList.toggle("oculto", !LEGAL.ok));
+  if ($("menu-legal-m")) $("menu-legal-m").classList.toggle("oculto", !LEGAL.admin);
+  if (LEGAL.ok) legalCargarDatos().then(legalContador).catch(() => {});
+}
+async function legalCargarDatos(){
+  const r = await db.rpc("legal_datos"); if (r.error) throw r.error;
+  LEGAL.d = r.data; LEGAL.admin = !!r.data.permisos.admin; return LEGAL.d;
+}
+function legalContador(){
+  const n = (LEGAL.d?.documentos || []).filter(d => d.estado === "Para firma").length;
+  if ($("legal-n")) $("legal-n").textContent = n || "";
+}
+async function cargarLegal(mod){
+  LEGAL.mod = mod || LEGAL.mod || "firmas";
+  if (LEGAL.mod === "modelos" && !LEGAL.admin) LEGAL.mod = "firmas";
+  $("legal-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  try { await legalCargarDatos(); } catch (e) { $("legal-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(lgErr(e))}</div>`; return; }
+  legalContador(); dibujarLegal();
+}
+function dibujarLegal(){
+  const t = { firmas: ["Firma de documentos", "Sube un PDF listo, indica quién debe firmarlo y envía a cada firmante su enlace personal. Cada uno firma desde el celular o el computador, sin crear cuenta; al final se descarga la copia firmada con la constancia de cada firma."],
+              contratos: ["Generación de contratos", "Elige el modelo y el franquiciado: sus datos se completan solos. Llena lo que falte (cliente, obra, montos), revisa la vista previa y envía el contrato a firmar. Puedes guardarlo como borrador y seguir después."],
+              modelos: ["Modelos de contrato", "Un solo modelo por tipo de contrato. Edita el texto aquí mismo cuando cambie el contrato: los próximos contratos saldrán con la versión nueva (las anteriores quedan en el historial)."] }[LEGAL.mod];
+  $("legal-titulo").textContent = t[0]; $("legal-sub").innerHTML = t[1];
+  document.querySelectorAll(".menu button[data-rep='legal']").forEach(b => b.classList.toggle("activo", b.dataset.mod === LEGAL.mod));
+  if (LEGAL.mod === "contratos") return lgDibujarContratos();
+  if (LEGAL.mod === "modelos") return lgDibujarModelos();
+  lgDibujarFirmas();
+}
+const lgFr = id => (LEGAL.d?.franquicias || []).find(f => String(f.id) === String(id));
+const lgFecha = t => t ? new Date(t).toLocaleDateString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+const lgEstTag = e => `<span class="lg-tag ${{ "Firmado": "ok", "Para firma": "am", "Borrador": "in", "Rechazado": "ro", "Anulado": "gr", "Pendiente": "am" }[e] || ""}">${esc(e)}</span>`;
+
+/* ---------------- 1 · Firma de documentos ---------------- */
+function lgDibujarFirmas(){
+  const D = LEGAL.d.documentos || [], q = sinTilde(LEGAL.q);
+  const filtros = { activos: d => ["Para firma", "Borrador"].includes(d.estado), firma: d => d.estado === "Para firma", firmados: d => d.estado === "Firmado",
+                    borradores: d => d.estado === "Borrador", otros: d => ["Rechazado", "Anulado"].includes(d.estado), todos: () => true };
+  const cnt = k => D.filter(filtros[k]).length;
+  const L = D.filter(filtros[LEGAL.chip] || filtros.todos).filter(d => !q || sinTilde([d.codigo, d.titulo, d.franquicia, ...(d.firmantes || []).map(f => f.nombre + " " + f.correo)].join(" ")).includes(q));
+  $("legal-cuerpo").innerHTML = `
+    <div class="lg-barra"><button class="btn" id="lg-subir">+ Subir PDF para firma</button>
+      <div class="chips">${[["activos", "En curso"], ["firma", "Esperando firmas"], ["firmados", "Firmados"], ["borradores", "Borradores"], ["otros", "Rechazados / anulados"], ["todos", "Todos"]]
+        .map(([k, t]) => `<button class="chip ${LEGAL.chip === k ? "activo" : ""}" data-lgchip="${k}">${t} (${cnt(k)})</button>`).join("")}</div>
+      <input id="lg-q" placeholder="Buscar documento, franquicia o firmante" value="${esc(LEGAL.q)}"></div>
+    ${L.length ? `<table class="lg-t"><thead><tr><th>Código</th><th>Documento</th><th>Franquicia</th><th>Estado</th><th>Firmantes</th><th>Fecha</th><th></th></tr></thead><tbody>
+      ${L.map(d => `<tr><td>${esc(d.codigo)}</td><td><b>${esc(d.titulo)}</b><div class="lg-mini">${esc(d.origen === "Contrato" ? "Contrato generado" : "PDF subido")}${d.paginas ? " · " + d.paginas + " pág." : ""} · ${esc(d.creado_por || "")}</div></td>
+        <td>${esc(d.franquicia || "—")}</td><td>${lgEstTag(d.estado)}</td>
+        <td>${(d.firmantes || []).map(f => `<span class="lg-f ${f.estado === "Firmado" ? "ok" : f.estado === "Rechazado" ? "ro" : ""}" title="${esc(f.correo)}${f.visto_en ? " · lo abrió el " + lgFecha(f.visto_en) : ""}">${f.estado === "Firmado" ? "✓" : f.estado === "Rechazado" ? "✗" : f.visto_en ? "👁" : "⏳"} ${esc(f.nombre)}</span>`).join(" ") || '<span class="lg-mini">—</span>'}</td>
+        <td>${lgFecha(d.firmado_en || d.enviado_en || d.creado_en)}</td>
+        <td><button class="btn sec chico" data-lgver="${d.id}">${d.estado === "Borrador" ? "Continuar" : "Ver"}</button></td></tr>`).join("")}</tbody></table>`
+      : `<div class="cp-vacio">No hay documentos en esta vista.</div>`}
+    <p class="lg-nota">Firma electrónica simple (Ley 19.799): cada firmante entra con su enlace personal, revisa el documento, indica su nombre y RUT y dibuja su firma. Se registra fecha, hora, IP y navegador, y la huella SHA-256 del PDF. Para documentos que por ley requieran firma electrónica avanzada o notarial, usa esa vía.</p>`;
+}
+document.addEventListener("click", async e => {
+  const v = e.target.closest("#vista-legal"); if (!v) return;
+  const c = e.target.closest("[data-lgchip]"); if (c) { LEGAL.chip = c.dataset.lgchip; return lgDibujarFirmas(); }
+  if (e.target.id === "lg-subir") return lgModalSubir();
+  const ver = e.target.closest("[data-lgver]"); if (ver) { const d = LEGAL.d.documentos.find(x => x.id === +ver.dataset.lgver);
+    if (d && d.estado === "Borrador") { LEGAL.mod = "contratos"; lgAbrirBorrador(d); return dibujarLegal(); } return lgModalDoc(d); }
+});
+document.addEventListener("input", e => { if (e.target.id === "lg-q") { LEGAL.q = e.target.value; const p = e.target.selectionStart; lgDibujarFirmas(); const i = $("lg-q"); i.focus(); i.setSelectionRange(p, p); } });
+
+function lgFilaFirmante(f = {}){
+  return `<div class="lg-frow"><input placeholder="Nombre" data-k="nombre" value="${esc(f.nombre || "")}"><input placeholder="correo@ejemplo.cl" data-k="correo" type="email" value="${esc(f.correo || "")}">
+    <input placeholder="Rol (opcional)" data-k="rol" value="${esc(f.rol || "")}"><button class="btn sec chico" data-lgquitar title="Quitar">✕</button></div>`;
+}
+function lgLeerFirmantes(m){
+  return [...m.querySelectorAll(".lg-frow")].map(r => Object.fromEntries([...r.querySelectorAll("input")].map(i => [i.dataset.k, i.value.trim()])))
+    .filter(f => f.nombre || f.correo);
+}
+function lgOpcionesFr(sel, conVacia){
+  return (conVacia ? `<option value="">${LEGAL.admin ? "(sin franquicia)" : "Elige…"}</option>` : "") +
+    (LEGAL.d.franquicias || []).map(f => `<option value="${f.id}" ${String(sel) === String(f.id) ? "selected" : ""}>${esc(f.codigo)} · ${esc(f.razon_social)}</option>`).join("");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-lgquitar]")) { e.preventDefault(); e.target.closest(".lg-frow").remove(); }
+  if (e.target.closest("[data-lgmas]")) { e.preventDefault(); e.target.closest(".modal").querySelector(".lg-firmantes").insertAdjacentHTML("beforeend", lgFilaFirmante()); }
+});
+async function lgModalSubir(){
+  await modal(`<h3 class="lg-h">Subir PDF para firma</h3>
+    <label>Documento PDF</label><input type="file" id="lgs-pdf" accept="application/pdf">
+    <label>Título</label><input id="lgs-tit" placeholder="Ej. Anexo de contrato · Juan Pérez">
+    <label>Franquicia</label><select id="lgs-fr">${lgOpcionesFr("", true)}</select>
+    <label>Firmantes <small class="lg-mini">(a cada uno le llega su propio enlace)</small></label>
+    <div class="lg-firmantes">${lgFilaFirmante()}${lgFilaFirmante()}</div><button class="btn sec chico" data-lgmas>+ Agregar firmante</button>
+    <label>Mensaje para los firmantes (opcional)</label><textarea id="lgs-msj" rows="2" placeholder="Se muestra en el correo y en la página de firma"></textarea>`, [
+    { t: "Cancelar", sec: 1 },
+    { t: "Enviar a firma", fn: async m => {
+      const f = m.querySelector("#lgs-pdf").files[0]; if (!f) { toast("Elige el PDF."); return false; }
+      if (f.size > 15 * 1024 * 1024) { toast("El PDF pesa más de 15 MB."); return false; }
+      const firmantes = lgLeerFirmantes(m); if (!firmantes.length) { toast("Agrega al menos un firmante."); return false; }
+      const u8 = new Uint8Array(await f.arrayBuffer());
+      let paginas = null; try { paginas = await lgPaginas(u8); } catch (_) { toast("No pude leer ese PDF (¿está protegido o dañado?)."); return false; }
+      const r = await db.rpc("legal_documento_enviar", { p: { titulo: m.querySelector("#lgs-tit").value.trim() || f.name.replace(/\.pdf$/i, ""), origen: "PDF",
+        franquicia_id: m.querySelector("#lgs-fr").value || null, pdf_b64: lgB64(u8), pdf_nombre: f.name, paginas, firmantes, mensaje: m.querySelector("#lgs-msj").value.trim() } });
+      if (r.error) { toast("⚠ " + esc(lgErr(r.error)), 9000); return false; }
+      await legalCargarDatos(); legalContador(); lgDibujarFirmas();
+      setTimeout(() => lgModalDoc(LEGAL.d.documentos.find(x => x.id === r.data.id), true), 50);
+    } }]);
+}
+function lgMailto(d, f){
+  const url = LEGAL_URL_FIRMA() + f.token;
+  const cuerpo = `Hola ${f.nombre}:\n\nTe enviamos el documento «${d.titulo}» (${d.codigo}) para que lo revises y lo firmes electrónicamente.\n\n` +
+    (d.mensaje ? d.mensaje + "\n\n" : "") + `Abre este enlace personal (no lo compartas):\n${url}\n\nAhí puedes leer el documento completo y firmarlo desde el celular o el computador, sin crear cuenta.\n\nSaludos cordiales,\nInversiones Atrium Chile`;
+  return `mailto:${encodeURIComponent(f.correo)}?subject=${encodeURIComponent("Documento para firma: " + d.titulo)}&body=${encodeURIComponent(cuerpo)}`;
+}
+async function lgModalDoc(d, recien){
+  if (!d) return;
+  const pend = (d.firmantes || []).filter(f => f.estado === "Pendiente");
+  const fil = (d.firmantes || []).map(f => `<tr><td><b>${esc(f.nombre)}</b><div class="lg-mini">${esc(f.rol || "")}${f.rol ? " · " : ""}${esc(f.correo)}</div></td>
+     <td>${lgEstTag(f.estado)}<div class="lg-mini">${f.firmado_en ? (f.estado === "Firmado" ? "firmó " : "respondió ") + lgFechaHora(f.firmado_en) : f.visto_en ? "lo abrió " + lgFecha(f.visto_en) : f.enviado_en ? "enviado " + lgFecha(f.enviado_en) + (f.n_envios > 1 ? ` (${f.n_envios} veces)` : "") : "aún no se le envía"}${f.motivo_rechazo ? " · " + esc(f.motivo_rechazo) : ""}</div></td>
+     <td class="lg-acc">${f.estado === "Pendiente" && d.estado === "Para firma" ? `<button class="btn sec chico" data-lgcopiar="${esc(f.token)}">Copiar enlace</button>
+        <a class="btn sec chico" href="${esc(lgMailto(d, f))}" data-lgmail="${f.id}">Abrir correo</a><button class="btn sec chico" data-lgcambiar="${f.id}">Corregir</button>` : ""}</td></tr>`).join("");
+  const r = await modal(`<h3 class="lg-h">${esc(d.titulo)} <small class="lg-mini">${esc(d.codigo)}</small></h3>
+    ${recien ? `<div class="cf-aviso">Listo: el documento quedó <b>esperando firmas</b>. Envía a cada firmante su enlace: con <b>Enviar invitaciones por el Panel</b> (correo automático) o con <b>Abrir correo</b> / <b>Copiar enlace</b>.</div>` : ""}
+    <p class="lg-mini">${lgEstTag(d.estado)} · ${esc(d.franquicia || "sin franquicia")} · ${d.paginas ? d.paginas + " páginas · " : ""}creado por ${esc(d.creado_por || "")} el ${lgFecha(d.creado_en)}${d.pdf_sha256 ? ` · SHA-256 ${esc(d.pdf_sha256.slice(0, 16))}…` : ""}</p>
+    ${d.motivo_anulacion ? `<p class="lg-mini">Anulado: ${esc(d.motivo_anulacion)}</p>` : ""}
+    <table class="lg-t">${fil}</table>
+    <div class="lg-botones">${d.tiene_pdf ? `<button class="btn sec chico" data-lgpdf="${d.id}|orig">⬇ PDF original</button><button class="btn sec chico" data-lgpdf="${d.id}|firmado">⬇ Copia ${d.estado === "Firmado" ? "firmada" : "con firmas hasta ahora"}</button>` : ""}
+      ${pend.length && d.estado === "Para firma" && LEGAL.admin ? `<button class="btn chico" data-lgpanel="${d.id}">✉ Enviar invitaciones por el Panel (${pend.length})</button>` : ""}
+      ${d.estado !== "Anulado" && (d.estado !== "Firmado" || LEGAL.admin) ? `<button class="btn sec chico rojo" data-lganular="${d.id}">Anular</button>` : ""}</div>`, [{ t: "Cerrar", sec: 1 }]);
+  return r;
+}
+document.addEventListener("click", async e => {
+  const cp = e.target.closest("[data-lgcopiar]");
+  if (cp) { e.preventDefault(); try { await navigator.clipboard.writeText(LEGAL_URL_FIRMA() + cp.dataset.lgcopiar); toast("Enlace copiado. Envíalo sólo a esa persona."); } catch (_) { prompt("Copia el enlace:", LEGAL_URL_FIRMA() + cp.dataset.lgcopiar); } return; }
+  const ml = e.target.closest("[data-lgmail]"); if (ml) { db.rpc("legal_firmante_marcar_enviado", { p_ids: [+ml.dataset.lgmail] }).then(() => legalCargarDatos()); return; }
+  const pn = e.target.closest("[data-lgpanel]"); if (pn) { e.preventDefault(); document.querySelector(".modal-fondo")?.remove(); return abrirPanel({ tarea: "legal", doc: +pn.dataset.lgpanel }); }
+  const pd = e.target.closest("[data-lgpdf]"); if (pd) { e.preventDefault(); const [id, tipo] = pd.dataset.lgpdf.split("|"); pd.disabled = true; await lgDescargar({ id: +id }, tipo); pd.disabled = false; return; }
+  const an = e.target.closest("[data-lganular]");
+  if (an) { e.preventDefault(); const motivo = prompt("Motivo de la anulación (los enlaces de firma dejan de funcionar; el registro no se borra):"); if (motivo === null) return;
+    const r = await db.rpc("legal_documento_anular", { p_id: +an.dataset.lganular, p_motivo: motivo }); if (r.error) return toast("⚠ " + esc(lgErr(r.error)));
+    document.querySelector(".modal-fondo")?.remove(); toast("Documento anulado."); return cargarLegal(); }
+  const cb = e.target.closest("[data-lgcambiar]");
+  if (cb) { e.preventDefault(); const f = LEGAL.d.documentos.flatMap(d => d.firmantes || []).find(x => x.id === +cb.dataset.lgcambiar);
+    const correo = prompt(`Correo correcto para ${f.nombre} (el enlace anterior deja de servir):`, f.correo); if (!correo) return;
+    const r = await db.rpc("legal_firmante_cambiar", { p_id: f.id, p_nombre: f.nombre, p_correo: correo }); if (r.error) return toast("⚠ " + esc(lgErr(r.error)));
+    document.querySelector(".modal-fondo")?.remove(); await cargarLegal(); toast("Correo corregido: envía el enlace nuevo."); }
+});
+function lgBajar(u8, nombre){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u8], { type: "application/pdf" })); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+async function lgDescargar(d, tipo){
+  const r = await db.rpc("legal_documento_pdf", { p_id: d.id }); if (r.error) return toast("⚠ " + esc(lgErr(r.error)));
+  const x = r.data; let u8 = lgDeB64(x.pdf_b64);
+  if (tipo === "firmado") { try { u8 = await lgCopiaFirmada(x, x.pdf_b64, x.firmantes); } catch (e) { return toast("⚠ No pude armar la copia firmada: " + esc(e.message)); } }
+  const nom = (x.pdf_nombre || x.titulo).replace(/\.pdf$/i, "") + (tipo === "firmado" ? ` (${x.estado === "Firmado" ? "firmado" : "firmas parciales"} ${x.codigo})` : "") + ".pdf";
+  lgBajar(u8, nom);
+}
+
+/* ---------------- 2 · Generación de contratos ---------------- */
+function lgAbrirBorrador(d){
+  Object.assign(LEGAL.gen, { plantilla: d.plantilla_codigo, fr: String(d.franquicia_id || ""), fecha: d.fecha_documento || "", datos: { ...(d.datos || {}) }, borrador: d.id, frg: null });
+}
+const lgPlantilla = () => (LEGAL.d.plantillas || []).find(p => p.codigo === LEGAL.gen.plantilla);
+function lgFrGuardado(){
+  if (!LEGAL.gen.frg) { const fr = lgFr(LEGAL.gen.fr); LEGAL.gen.frg = JSON.parse(JSON.stringify(fr?.guardado || {})); LEGAL.gen.frg.reps = LEGAL.gen.frg.reps || {}; }
+  return LEGAL.gen.frg;
+}
+function lgInput(c, v, attr){
+  const id = attr;
+  if (c.tipo === "opcion") return `<select ${id}>${(c.opciones || []).map(o => `<option ${String(v) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  if (c.tipo === "si/no") return `<select ${id}><option value="no" ${!lgVerdad(v) ? "selected" : ""}>No</option><option value="si" ${lgVerdad(v) ? "selected" : ""}>Sí</option></select>`;
+  if (c.tipo === "largo") return `<textarea rows="2" ${id}>${esc(v ?? "")}</textarea>`;
+  const typ = { fecha: "date", correo: "email", numero: "number" }[c.tipo] || "text";
+  const val = c.tipo === "monto" && !lgVacio(v) ? lgFormato(v, "num") : (v ?? "");
+  return `<input type="${typ}" ${id} value="${esc(val)}" ${c.tipo === "monto" ? 'inputmode="numeric" placeholder="$"' : ""}>`;
+}
+function lgDibujarContratos(){
+  const P0 = lgPlantilla(), fr = lgFr(LEGAL.gen.fr);
+  const pl = LEGAL.d.plantillas || [];
+  if (!LEGAL.gen.plantilla && pl.length) LEGAL.gen.plantilla = pl[0].codigo;
+  if (!LEGAL.gen.fr && (LEGAL.d.franquicias || []).length === 1) LEGAL.gen.fr = String(LEGAL.d.franquicias[0].id);
+  const borr = (LEGAL.d.documentos || []).filter(d => d.estado === "Borrador");
+  $("legal-cuerpo").innerHTML = `
+    <div class="lg-gen-top">
+      <div class="campo"><label>Tipo de contrato</label><select id="lgg-pl">${pl.map(p => `<option value="${esc(p.codigo)}" ${p.codigo === LEGAL.gen.plantilla ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></div>
+      <div class="campo"><label>Franquiciado (contratista)</label><select id="lgg-fr">${lgOpcionesFr(LEGAL.gen.fr, true)}</select></div>
+      <div class="campo"><label>Fecha del contrato</label><input type="date" id="lgg-fecha" value="${esc(LEGAL.gen.fecha)}"><small class="lg-mini">Vacía = hoy (${lgFormato(lgHoy(), "larga")})</small></div>
+      <div class="campo"><label>Borradores guardados</label><select id="lgg-borr"><option value="">${LEGAL.gen.borrador ? "— nuevo contrato —" : "Nuevo contrato"}</option>${borr.map(d => `<option value="${d.id}" ${d.id === LEGAL.gen.borrador ? "selected" : ""}>${esc(d.codigo)} · ${esc(d.titulo)} · ${esc(d.franquicia || "")}</option>`).join("")}</select></div>
+    </div>
+    <div class="lg-gen"><div class="lg-form" id="lgg-form"></div><div class="lg-prev-w"><div class="lg-prev-bar" id="lgg-estado"></div><div class="lg-prev" id="lgg-prev"></div></div></div>`;
+  if (!P0 || !fr) { $("lgg-form").innerHTML = `<div class="cp-vacio">${!P0 ? "No hay modelos de contrato." : "Elige el franquiciado para completar sus datos."}</div>`; $("lgg-prev").innerHTML = ""; return; }
+  lgDibujarForm(); lgPrevia();
+}
+function lgDibujarForm(){
+  const P = lgParse(lgPlantilla().contenido), fr = lgFr(LEGAL.gen.fr), g = lgFrGuardado();
+  const V = lgVariables(P, LEGAL.gen.datos, fr, g, LEGAL.gen.fecha || null);
+  const secciones = [...new Set(P.campos.map(c => c.seccion))];
+  let h = secciones.map(s => `<fieldset><legend>${esc(s)}</legend>${P.campos.filter(c => c.seccion === s).map(c =>
+    `<div class="lg-c ${lgVisible(c, V) ? "" : "oculto"}" data-si="${esc(c.si || "")}"><label>${esc(c.label)}</label>${lgInput(c, LEGAL.gen.datos[c.k] ?? V[c.k], `data-lgc="${esc(c.k)}" data-tipo="${esc(c.tipo)}"`)}${c.ayuda ? `<small class="lg-mini">${esc(c.ayuda)}</small>` : ""}</div>`).join("")}</fieldset>`).join("");
+  if (P.fr.length || P.rep.length) {
+    h += `<fieldset class="lg-frset"><legend>Datos del contratista · ${esc(fr.codigo)}</legend><p class="lg-mini">De la base: <b>${esc(fr.razon_social)}</b>, RUT ${esc(fr.rut || "—")}. Lo que completes aquí se guarda para los próximos contratos de esta franquicia.</p>
+      ${P.fr.map(c => `<div class="lg-c ${lgVisible(c, V) ? "" : "oculto"}" data-si="${esc(c.si || "")}"><label>${esc(c.label)}</label>${lgInput(c, V["fr." + c.k], `data-lgfr="${esc(c.k)}" data-tipo="${esc(c.tipo)}"`)}</div>`).join("")}
+      ${(fr.reps || []).length ? (fr.reps || []).map(r => `<div class="lg-rep"><b>${esc(r.nombre)}</b> <span class="lg-mini">${esc(r.rut || "sin RUT en la base")}</span>
+        ${P.rep.map(c => { const k = lgRutKey(r.rut), val = (g.reps[k] || {})[c.k] ?? (V._reps || []).find(x => x.nombre === r.nombre)?.[c.k];
+          return `<div class="lg-c"><label>${esc(c.label)}</label>${lgInput(c, val, `data-lgrep="${esc(k)}" data-k="${esc(c.k)}" data-tipo="${esc(c.tipo)}"`)}</div>`; }).join("")}</div>`).join("")
+        : `<div class="cf-aviso">Esta franquicia no tiene representantes legales registrados en la base (Franquicias › representantes).</div>`}</fieldset>`;
+  }
+  h += `<div class="lg-botones"><button class="btn sec" id="lgg-guardar">Guardar borrador</button><button class="btn sec" id="lgg-pdf">⬇ PDF de revisión</button>
+    <button class="btn" id="lgg-enviar">Generar y enviar a firma…</button></div>`;
+  $("lgg-form").innerHTML = h;
+}
+function lgLeerForm(){
+  document.querySelectorAll("#lgg-form [data-lgc]").forEach(i => { let v = i.value; if (i.dataset.tipo === "monto") v = v.replace(/[^\d-]/g, ""); LEGAL.gen.datos[i.dataset.lgc] = v; });
+  const g = lgFrGuardado();
+  document.querySelectorAll("#lgg-form [data-lgfr]").forEach(i => { g[i.dataset.lgfr] = i.value; });
+  document.querySelectorAll("#lgg-form [data-lgrep]").forEach(i => { (g.reps[i.dataset.lgrep] = g.reps[i.dataset.lgrep] || {})[i.dataset.k] = i.value; });
+}
+function lgGen(){ const P = lgParse(lgPlantilla().contenido); return { P, gen: lgGenerar(P, LEGAL.gen.datos, lgFr(LEGAL.gen.fr), lgFrGuardado(), LEGAL.gen.fecha || null) }; }
+function lgEtiquetas(P){ const m = {}; P.campos.forEach(c => (m[c.k] = c.label)); P.fr.forEach(c => (m["fr." + c.k] = c.label + " (contratista)")); return m; }
+function lgHtml(bloques, etq){
+  const run = s => lgTrozos(s).map(x => { const t = x.falta ? `<mark title="Falta completar">[${esc(etq[x.falta] || x.falta)}]</mark>` : esc(x.txt).replace(/\n/g, "<br>"); return x.neg ? `<b>${t}</b>` : t; }).join("");
+  return bloques.map(b => b.t === "titulo" ? `<h2>${run(b.txt)}</h2>` : b.t === "centro" ? `<p class="c"><b>${run(b.txt)}</b></p>` : b.t === "centro_n" ? `<p class="c">${run(b.txt)}</p>`
+    : b.t === "clausula" ? `<h4>${run(b.txt)}</h4>` : b.t === "hr" ? "<hr>" : b.t === "salto" ? `<div class="lg-salto">— salto de página —</div>`
+    : b.t === "lista" ? `<ol type="a">${b.items.map(i => `<li>${run(i)}</li>`).join("")}</ol>`
+    : b.t === "firmas" ? `<div class="lg-firmas">${b.items.map(ls => `<div><div class="lg-linea"></div>${ls.map((l, j) => `<div ${j ? "" : 'class="b"'}>${run(l)}</div>`).join("")}</div>`).join("")}</div>`
+    : `<p>${run(b.txt)}</p>`).join("");
+}
+function lgPrevia(){
+  const { P, gen } = lgGen(), etq = lgEtiquetas(P);
+  document.querySelectorAll("#lgg-form .lg-c[data-si]").forEach(d => { if (d.dataset.si) d.classList.toggle("oculto", !lgCond(d.dataset.si, gen.V)); });
+  $("lgg-prev").innerHTML = lgHtml(gen.bloques, etq);
+  $("lgg-estado").innerHTML = (gen.faltas.length ? `<b class="lg-falta">Faltan ${gen.faltas.length} dato(s):</b> ${gen.faltas.map(k => esc(etq[k] || k)).join(" · ")}` : `<b class="lg-listo">✓ Sin datos pendientes</b>`)
+    + gen.avisos.map(a => `<div class="lg-aviso">⚠ ${esc(a)}</div>`).join("") + (P.errores.length ? `<div class="lg-aviso">⚠ Modelo: ${esc(P.errores.join(" · "))}</div>` : "");
+}
+let lgTimer = null;
+document.addEventListener("input", e => { if (!e.target.closest("#lgg-form")) return; clearTimeout(lgTimer); lgTimer = setTimeout(() => { lgLeerForm(); lgPrevia(); }, 250); });
+document.addEventListener("change", e => {
+  if (e.target.closest("#lgg-form")) { lgLeerForm(); lgPrevia(); return; }
+  if (e.target.id === "lgg-pl") { LEGAL.gen.plantilla = e.target.value; LEGAL.gen.borrador = null; return lgDibujarContratos(); }
+  if (e.target.id === "lgg-fr") { LEGAL.gen.fr = e.target.value; LEGAL.gen.frg = null; return lgDibujarContratos(); }
+  if (e.target.id === "lgg-fecha") { LEGAL.gen.fecha = e.target.value; return lgPrevia(); }
+  if (e.target.id === "lgg-borr") { const d = LEGAL.d.documentos.find(x => x.id === +e.target.value);
+    if (d) lgAbrirBorrador(d); else Object.assign(LEGAL.gen, { datos: {}, borrador: null, fecha: "" }); return lgDibujarContratos(); }
+});
+async function lgGuardarFr(){
+  const g = lgFrGuardado(); const r = await db.rpc("legal_fr_datos_guardar", { p_fid: +LEGAL.gen.fr, p_datos: g });
+  if (r.error) throw r.error; const fr = lgFr(LEGAL.gen.fr); if (fr) fr.guardado = JSON.parse(JSON.stringify(g));
+}
+async function lgGuardarBorrador(silencio){
+  lgLeerForm(); const { gen } = lgGen();
+  try { await lgGuardarFr(); } catch (e) { toast("⚠ " + esc(lgErr(e))); return null; }
+  const r = await db.rpc("legal_borrador_guardar", { p: { id: LEGAL.gen.borrador, franquicia_id: +LEGAL.gen.fr, plantilla_codigo: LEGAL.gen.plantilla,
+    titulo: gen.meta.archivo, datos: LEGAL.gen.datos, fecha_documento: LEGAL.gen.fecha || null } });
+  if (r.error) { toast("⚠ " + esc(lgErr(r.error))); return null; }
+  LEGAL.gen.borrador = r.data.id; if (!silencio) toast(`Borrador ${esc(r.data.codigo)} guardado.`);
+  await legalCargarDatos(); return r.data.id;
+}
+document.addEventListener("click", async e => {
+  if (e.target.id === "lgg-guardar") { await lgGuardarBorrador(); return lgDibujarContratos(); }
+  if (e.target.id === "lgg-pdf") { lgLeerForm(); const { gen } = lgGen(); e.target.disabled = true;
+    try { lgBajar(await lgPdfBytes(gen, LOGO_PNG), gen.meta.archivo + " (revisión).pdf"); } catch (er) { toast("⚠ " + esc(er.message)); } e.target.disabled = false; return; }
+  if (e.target.id === "lgg-enviar") return lgModalEnviarContrato();
+});
+async function lgModalEnviarContrato(){
+  lgLeerForm(); const { P, gen } = lgGen(), etq = lgEtiquetas(P);
+  await modal(`<h3 class="lg-h">Generar y enviar a firma</h3>
+    ${gen.faltas.length ? `<div class="cf-aviso rojo">Faltan ${gen.faltas.length} dato(s): ${gen.faltas.map(k => esc(etq[k] || k)).join(" · ")}. En el PDF quedarán como línea en blanco.</div>` : ""}
+    ${gen.avisos.map(a => `<div class="cf-aviso">⚠ ${esc(a)}</div>`).join("")}
+    <p class="lg-mini">Se genera el PDF de <b>${esc(gen.meta.archivo)}</b> con la fecha ${esc(lgFormato(gen.V.fecha_contrato, "larga"))}.</p>
+    <label>Anexos en PDF (opcional, se agregan al final; ej. Anexo I · Presupuesto)</label><input type="file" id="lge-anx" accept="application/pdf" multiple>
+    <label>Firmantes</label><div class="lg-firmantes">${gen.firmantes.map(lgFilaFirmante).join("")}</div><button class="btn sec chico" data-lgmas>+ Agregar firmante</button>
+    <label>Mensaje para los firmantes (opcional)</label><textarea id="lge-msj" rows="2"></textarea>`, [
+    { t: "Cancelar", sec: 1 },
+    { t: "Generar y enviar", fn: async m => {
+      if (gen.faltas.length && !confirm(`Faltan ${gen.faltas.length} dato(s). ¿Enviar igual?`)) return false;
+      const firmantes = lgLeerFirmantes(m); if (!firmantes.length) { toast("Agrega al menos un firmante."); return false; }
+      if (firmantes.some(f => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo))) { toast("Revisa los correos de los firmantes."); return false; }
+      let u8;
+      try { u8 = await lgPdfBytes(gen, LOGO_PNG);
+        const anx = [...m.querySelector("#lge-anx").files]; if (anx.length) u8 = await lgUnir([u8, ...await Promise.all(anx.map(async f => new Uint8Array(await f.arrayBuffer())))]);
+      } catch (er) { toast("⚠ No pude generar el PDF: " + esc(er.message)); return false; }
+      try { await lgGuardarFr(); } catch (er) { toast("⚠ " + esc(lgErr(er))); return false; }
+      const r = await db.rpc("legal_documento_enviar", { p: { id: LEGAL.gen.borrador, titulo: gen.meta.archivo, origen: "Contrato", plantilla_codigo: LEGAL.gen.plantilla,
+        franquicia_id: +LEGAL.gen.fr, datos: LEGAL.gen.datos, fecha_documento: gen.V.fecha_contrato, pdf_b64: lgB64(u8), pdf_nombre: gen.meta.archivo + ".pdf",
+        paginas: await lgPaginas(u8), firmantes, mensaje: m.querySelector("#lge-msj").value.trim() } });
+      if (r.error) { toast("⚠ " + esc(lgErr(r.error)), 9000); return false; }
+      Object.assign(LEGAL.gen, { datos: {}, borrador: null, fecha: "" });
+      LEGAL.mod = "firmas"; LEGAL.chip = "firma"; await cargarLegal("firmas");
+      setTimeout(() => lgModalDoc(LEGAL.d.documentos.find(x => x.id === r.data.id), true), 50);
+    } }]);
+}
+
+/* ---------------- 3 · Modelos (sólo admin) ---------------- */
+const LG_AYUDA = `<details class="lg-ayuda"><summary>¿Cómo se escribe un modelo?</summary><div>
+<p><b>Configuración</b> (antes de <code>@cuerpo</code>), una por línea:</p>
+<ul><li><code>@titulo …</code>, <code>@pie …</code> (pie de página), <code>@archivo …</code> (nombre del PDF; acepta {{campos}})</li>
+<li><code>@seccion Cliente</code>: agrupa los campos siguientes en el formulario</li>
+<li><code>@campo clave | Etiqueta | tipo | defecto: … | si: condición | ayuda: …</code> · tipos: <code>texto</code>, <code>largo</code>, <code>fecha</code>, <code>monto</code>, <code>numero</code>, <code>correo</code>, <code>rut</code>, <code>si/no</code>, <code>opcion: A; B; C</code></li>
+<li><code>@fr clave | Etiqueta | tipo</code>: dato del contratista que se guarda por franquicia (se usa como {{fr.clave}})</li>
+<li><code>@rep clave | Etiqueta | tipo</code> y <code>@rep_texto …</code>: datos de cada representante y cómo se escriben ({{fr.representantes}})</li>
+<li><code>@calc clave = texto</code>: un valor calculado · <code>@suma a + b + c = total | mensaje</code>: aviso si no calza</li>
+<li><code>@firmante Rol | {{nombre}} | {{correo}}</code> · <code>@firmantes_reps Contratista</code>: firmantes propuestos</li></ul>
+<p><b>Texto</b> (después de <code>@cuerpo</code>): <code>{{clave}}</code> · formatos <code>{{fecha|larga}}</code>, <code>|monto</code>, <code>|letras</code>, <code>|mayus</code>, <code>|num</code> ·
+<code>{{#si clave == "x"}} … {{#sino}} … {{/si}}</code> (también <code>{{#si clave}}</code>, <code>!clave</code>, <code>&gt; 0</code>) ·
+líneas <code># Título</code>, <code>#c centrado</code>, <code>#cn centrado normal</code>, <code>## Cláusula</code>, <code>---</code> (línea), <code>-) ítem</code> (letras a, b, c automáticas),
+<code>[[firma]] línea 1 | línea 2</code> (seguidas = misma fila), <code>[[salto]]</code>, <code>**negrita**</code>.
+Siempre existen <code>{{fecha_contrato}}</code>, <code>{{hoy}}</code>, <code>{{fr.razon_social}}</code>, <code>{{fr.rut}}</code>, <code>{{fr.representantes}}</code>, <code>{{fr.representantes_nombres}}</code>, <code>{{fr.n_reps}}</code>.</p></div></details>`;
+function lgDibujarModelos(){
+  const pl = LEGAL.d.plantillas || [];
+  if (!LEGAL.edit.codigo && pl.length) lgCargarModelo(pl[0].codigo);
+  const p = pl.find(x => x.codigo === LEGAL.edit.codigo);
+  $("legal-cuerpo").innerHTML = `
+    <div class="lg-gen-top"><div class="campo"><label>Modelo</label><select id="lgm-sel">${pl.map(x => `<option value="${esc(x.codigo)}" ${x.codigo === LEGAL.edit.codigo ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}${LEGAL.edit.codigo && !p ? `<option selected>${esc(LEGAL.edit.codigo)} (nuevo)</option>` : ""}</select></div>
+      <div class="campo"><label>Nombre</label><input id="lgm-nom" value="${esc(LEGAL.edit.nombre || "")}"></div>
+      <div class="campo"><label>Vista previa con</label><select id="lgm-fr">${lgOpcionesFr(LEGAL.edit.fr, true)}</select></div>
+      <div class="lg-botones"><button class="btn" id="lgm-guardar">Guardar modelo</button><button class="btn sec" id="lgm-nuevo">+ Nuevo modelo</button><button class="btn sec" id="lgm-hist">Historial${p && p.versiones ? ` (${p.versiones})` : ""}</button></div></div>
+    <p class="lg-mini">${p ? `Última modificación: ${esc(p.actualizado_por || "")} · ${lgFecha(p.actualizado_en)}` : "Modelo nuevo: aún no se guarda."} ${LEGAL.edit.sucio ? '<b class="lg-falta">· cambios sin guardar</b>' : ""}</p>
+    ${LG_AYUDA}
+    <div class="lg-gen"><div class="lg-form"><textarea id="lgm-txt" spellcheck="false">${esc(LEGAL.edit.txt)}</textarea></div>
+      <div class="lg-prev-w"><div class="lg-prev-bar" id="lgm-estado"></div><div class="lg-prev" id="lgm-prev"></div></div></div>`;
+  lgPreviaModelo();
+}
+function lgCargarModelo(cod){ const p = (LEGAL.d.plantillas || []).find(x => x.codigo === cod); Object.assign(LEGAL.edit, { codigo: cod, nombre: p?.nombre || "", txt: p?.contenido || "", sucio: false }); }
+function lgPreviaModelo(){
+  const P = lgParse(LEGAL.edit.txt), fr = lgFr(LEGAL.edit.fr), etq = lgEtiquetas(P);
+  const gen = lgGenerar(P, {}, fr || null, fr ? fr.guardado : {}, null);
+  $("lgm-prev").innerHTML = lgHtml(gen.bloques, etq);
+  $("lgm-estado").innerHTML = (P.errores.length ? `<div class="lg-aviso">⚠ ${esc(P.errores.join(" · "))}</div>` : `<b class="lg-listo">✓ El modelo se entiende</b>`) +
+    ` <span class="lg-mini">${P.campos.length} campos · ${P.firmantes.length} firmantes propuestos · los campos vacíos se ven <mark>[así]</mark></span>`;
+}
+document.addEventListener("input", e => { if (e.target.id !== "lgm-txt") return; LEGAL.edit.txt = e.target.value; LEGAL.edit.sucio = true; clearTimeout(lgTimer); lgTimer = setTimeout(lgPreviaModelo, 400); });
+document.addEventListener("change", e => {
+  if (e.target.id === "lgm-sel") { if (LEGAL.edit.sucio && !confirm("Hay cambios sin guardar en el modelo. ¿Descartarlos?")) { e.target.value = LEGAL.edit.codigo; return; } lgCargarModelo(e.target.value); return lgDibujarModelos(); }
+  if (e.target.id === "lgm-fr") { LEGAL.edit.fr = e.target.value; return lgPreviaModelo(); }
+  if (e.target.id === "lgm-nom") { LEGAL.edit.nombre = e.target.value; LEGAL.edit.sucio = true; }
+});
+document.addEventListener("click", async e => {
+  if (e.target.id === "lgm-guardar") {
+    const P = lgParse(LEGAL.edit.txt); if (P.errores.length && !confirm("El modelo tiene avisos:\n" + P.errores.join("\n") + "\n\n¿Guardar igual?")) return;
+    const r = await db.rpc("legal_plantilla_guardar", { p: { codigo: LEGAL.edit.codigo, nombre: $("lgm-nom").value.trim(), contenido: LEGAL.edit.txt } });
+    if (r.error) return toast("⚠ " + esc(lgErr(r.error)), 9000);
+    LEGAL.edit.sucio = false; toast("Modelo guardado. Los próximos contratos usan esta versión."); await legalCargarDatos(); return lgDibujarModelos();
+  }
+  if (e.target.id === "lgm-nuevo") {
+    const nombre = prompt("Nombre del nuevo modelo (ej. Anexo de contrato):"); if (!nombre) return;
+    const cod = sinTilde(nombre).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "modelo";
+    if ((LEGAL.d.plantillas || []).some(x => x.codigo === cod)) return toast("Ya existe un modelo con ese nombre.");
+    const base = confirm("¿Partir copiando el modelo que tienes abierto? (Cancelar = modelo en blanco)") ? LEGAL.edit.txt : "@titulo " + nombre + "\n@seccion Datos\n@campo dato | Un dato | texto\n\n@cuerpo\n# " + nombre.toUpperCase() + "\n\nTexto con {{dato}}.\n";
+    Object.assign(LEGAL.edit, { codigo: cod, nombre, txt: base, sucio: true }); return lgDibujarModelos();
+  }
+  if (e.target.id === "lgm-hist") {
+    const r = await db.rpc("legal_plantilla_historial", { p_codigo: LEGAL.edit.codigo }); if (r.error) return toast("⚠ " + esc(lgErr(r.error)));
+    if (!(r.data || []).length) return toast("Este modelo aún no tiene versiones anteriores.");
+    const v = await modal(`<h3>Versiones anteriores</h3><p class="lg-mini">Al recuperar una versión se carga en el editor; queda guardada sólo si presionas <b>Guardar modelo</b>.</p>
+      ${r.data.map((h, j) => `<label class="lg-hist"><input type="radio" name="lgh" value="${j}" ${j ? "" : "checked"}> ${lgFechaHora(h.guardado_en)} · ${esc(h.guardado_por || "")}</label>`).join("")}`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Cargar en el editor", fn: m => +m.querySelector("input[name=lgh]:checked").value }]);
+    if (v === null || v === undefined) return;
+    Object.assign(LEGAL.edit, { txt: r.data[v].contenido, sucio: true }); return lgDibujarModelos();
+  }
+});
+
+/* ---------------- página pública de firma: ?firmar=<token> ---------------- */
+const FIRMA = { token: null, d: null, trazo: false };
+function firmaToken(){ const t = new URLSearchParams(location.search).get("firmar"); return t && /^[0-9a-f-]{36}$/i.test(t) ? t : null; }
+async function firmaIniciar(token){
+  FIRMA.token = token; mostrar("pant-firma"); if ($("logo-firma") && !$("logo-firma").innerHTML) $("logo-firma").innerHTML = logoHTML("#fff");
+  $("fm-cuerpo").innerHTML = `<p class="lg-mini">Cargando el documento…</p>`;
+  const r = await sb.rpc("legal_firma_ver", { p_token: token });
+  if (r.error) { $("fm-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(r.error.message)}</div>`; return; }
+  FIRMA.d = r.data; firmaDibujar();
+}
+function firmaDibujar(){
+  const { documento: d, firmante: f, firmantes: F } = FIRMA.d;
+  const url = URL.createObjectURL(new Blob([lgDeB64(FIRMA.d.pdf_b64)], { type: "application/pdf" }));
+  const lista = F.map(x => `<li>${x.estado === "Firmado" ? "✓" : x.estado === "Rechazado" ? "✗" : "⏳"} ${esc(x.nombre)}${x.rol ? ` <small>(${esc(x.rol)})</small>` : ""}</li>`).join("");
+  let h = `<h2>${esc(d.titulo)}</h2><p class="lg-mini">${esc(d.codigo)}${d.paginas ? " · " + d.paginas + " páginas" : ""} · enviado por Inversiones Atrium Chile</p>
+    ${d.mensaje ? `<div class="fm-msj">${esc(d.mensaje)}</div>` : ""}
+    <p>Hola <b>${esc(f.nombre)}</b>: revisa el documento completo antes de firmar.</p>
+    <div class="fm-visor"><iframe src="${url}#view=FitH" title="Documento"></iframe></div>
+    <p><a class="btn sec" href="${url}" target="_blank" rel="noopener">Abrir el documento en otra pestaña</a> <a class="btn sec" href="${url}" download="${esc((d.pdf_nombre || d.titulo).replace(/\.pdf$/i, ""))}.pdf">Descargar</a></p>
+    <div class="fm-firmantes"><b>Firmantes</b><ul>${lista}</ul></div>`;
+  if (d.estado === "Firmado") h += `<div class="cf-aviso">✓ Todos firmaron este documento.</div><button class="btn" id="fm-copia">⬇ Descargar copia firmada</button>`;
+  else if (f.estado === "Firmado") h += `<div class="cf-aviso">✓ Ya firmaste este documento el ${esc(lgFechaHora(f.firmado_en))}. Cuando todos firmen podrás descargar la copia firmada con este mismo enlace.</div>`;
+  else if (f.estado === "Rechazado" || d.estado === "Rechazado") h += `<div class="cf-aviso rojo">Este documento fue rechazado y ya no se puede firmar.</div>`;
+  else h += `<div class="fm-form"><h3>Firmar</h3>
+    <label>Nombre completo</label><input id="fm-nom" value="${esc(f.nombre)}" autocomplete="name">
+    <label>RUT o cédula de identidad</label><input id="fm-rut" placeholder="12.345.678-9">
+    <label>Tu firma <small class="lg-mini">(dibújala con el dedo o el mouse)</small></label>
+    <canvas id="fm-canvas" width="900" height="260"></canvas>
+    <div class="fm-acc"><button class="btn sec chico" id="fm-limpiar" type="button">Borrar</button><button class="btn sec chico" id="fm-escrita" type="button">Usar mi nombre escrito</button></div>
+    <label class="fm-check"><input type="checkbox" id="fm-acepto"> Declaro que leí el documento y acepto firmarlo electrónicamente. Entiendo que esta firma electrónica simple me obliga igual que mi firma manuscrita (Ley N° 19.799), y que se registrarán la fecha, la hora, mi IP y mi navegador.</label>
+    <div class="error" id="fm-err"></div>
+    <button class="btn" id="fm-firmar">Firmar documento</button> <a href="#" id="fm-rechazar" class="lg-mini">No estoy de acuerdo / rechazar</a></div>`;
+  $("fm-cuerpo").innerHTML = h;
+  const cv = $("fm-canvas"); if (cv) firmaPad(cv);
+}
+function firmaPad(cv){
+  const x = cv.getContext("2d"); x.lineWidth = 3.2; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#13233f";
+  let dib = false, last = null; FIRMA.trazo = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { dib = true; last = pos(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (!dib) return; const p = pos(e); x.beginPath(); x.moveTo(...last); x.lineTo(...p); x.stroke(); last = p; FIRMA.trazo = true; };
+  cv.onpointerup = cv.onpointercancel = () => { dib = false; };
+}
+document.addEventListener("click", async e => {
+  if (!e.target.closest("#pant-firma")) return;
+  const cv = $("fm-canvas");
+  if (e.target.id === "fm-limpiar") { cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); FIRMA.trazo = false; }
+  if (e.target.id === "fm-escrita") { const n = $("fm-nom").value.trim(); if (!n) return; const x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
+    let fs = 110; x.font = `italic ${fs}px "Brush Script MT", "Segoe Script", cursive`; while (x.measureText(n).width > cv.width - 60 && fs > 30) { fs -= 6; x.font = `italic ${fs}px "Brush Script MT", "Segoe Script", cursive`; }
+    x.fillStyle = "#13233f"; x.textBaseline = "middle"; x.fillText(n, 30, cv.height / 2); FIRMA.trazo = true; }
+  if (e.target.id === "fm-rechazar") { e.preventDefault(); const m = prompt("¿Por qué rechazas el documento? (se le informa a quien lo envió)"); if (m === null) return;
+    const r = await sb.rpc("legal_firma_rechazar", { p_token: FIRMA.token, p_motivo: m }); if (r.error) return alert(r.error.message); return firmaIniciar(FIRMA.token); }
+  if (e.target.id === "fm-firmar") {
+    const err = t => { $("fm-err").textContent = t; };
+    if (!$("fm-nom").value.trim()) return err("Escribe tu nombre completo.");
+    if (!/^\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]$/.test($("fm-rut").value.trim())) return err("Escribe tu RUT o cédula (ej. 12.345.678-9).");
+    if (!FIRMA.trazo) return err("Dibuja tu firma (o usa tu nombre escrito).");
+    if (!$("fm-acepto").checked) return err("Marca la declaración para poder firmar.");
+    const c2 = document.createElement("canvas"); c2.width = 450; c2.height = 130; c2.getContext("2d").drawImage(cv, 0, 0, 450, 130);
+    e.target.disabled = true; err("");
+    const r = await sb.rpc("legal_firma_firmar", { p_token: FIRMA.token, p: { nombre: $("fm-nom").value.trim(), rut: $("fm-rut").value.trim(), firma_png: c2.toDataURL("image/png"), acepta: true, ua: navigator.userAgent } });
+    e.target.disabled = false;
+    if (r.error) return err(r.error.message);
+    await firmaIniciar(FIRMA.token);
+    $("fm-cuerpo").insertAdjacentHTML("afterbegin", `<div class="cf-aviso">✓ ¡Listo! Tu firma quedó registrada.${r.data.todos ? " Todos firmaron: ya puedes descargar la copia firmada." : ""}</div>`);
+    window.scrollTo(0, 0);
+  }
+  if (e.target.id === "fm-copia") {
+    const d = FIRMA.d.documento;
+    try { const u8 = await lgCopiaFirmada(d, FIRMA.d.pdf_b64, FIRMA.d.firmantes);
+      lgBajar(u8, `${(d.pdf_nombre || d.titulo).replace(/\.pdf$/i, "")} (firmado ${d.codigo}).pdf`);
+    } catch (er) { alert("No pude armar la copia firmada: " + er.message); }
+  }
+});
+
+const VISTAS = ["legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -3093,6 +3889,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "ocf") cargarOcf();
   if (rep === "venc") cargarVenc();
   if (rep === "reu") cargarReu();
+  if (rep === "legal") cargarLegal(mod);
   if (rep === "pend") cargarPend();
   if (rep === "rfoc") cargarRfoc();
   if (rep === "fesp") cargarFesp();
@@ -11922,7 +12719,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 176;
+const VERSION_PAGINA = 178;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -12363,6 +13160,8 @@ const AREA_INFO = {
                       ic: '<path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>' },
   "Contabilidad":   { d: "Solicitudes de factura aprobadas, pagos semanales con visto bueno, pagos conciliados y centros de costo.",
                       ic: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/>' },
+  "Legal":          { d: "Firma electrónica de documentos y generación de contratos desde modelos.",
+                      ic: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 17c1.5-2 2.5-2 3.5 0s2.5 1 4-1"/>' },
   "Administración": { d: "Copia de los Excel (respaldo), Panel de operaciones, usuarios y configuración.",
                       ic: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' },
 };
@@ -12408,9 +13207,9 @@ function ponerArea(g){
 }
 const AREA_SUB = { "Obras": "Seguimiento y control", "Franquiciados": "Gestión de la red", "Control Facturación": "Documentos y cobros",
   "Conciliación": "Obras, franquiciados y saldos", "Aquí Club": "Compras y proveedores", "Contabilidad": "Pagos y solicitudes", "Onboarding": "Alta de franquiciados",
-  "Cobranza franquiciados": "Seguimiento de pagos", "Reportes": "Informes y paneles", "Administración": "Configuración y soporte", "Excel ↔ Web": "Transición y carga de datos" };
+  "Cobranza franquiciados": "Seguimiento de pagos", "Reportes": "Informes y paneles", "Legal": "Firma y contratos", "Administración": "Configuración y soporte", "Excel ↔ Web": "Transición y carga de datos" };
 const AREA_ORDEN = ["Obras", "Franquiciados", "Control Facturación", "Conciliación", "Aquí Club", "Contabilidad", "Onboarding", "Cobranza franquiciados",
-  "Reportes", "Administración", "Excel ↔ Web"];
+  "Reportes", "Legal", "Administración", "Excel ↔ Web"];
 const INI = { q: "" };
 const sinTilde = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function dibujarInicio(){
