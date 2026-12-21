@@ -11922,7 +11922,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 175;
+const VERSION_PAGINA = 176;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -17289,16 +17289,18 @@ $("vista-cont").addEventListener("click", e => { if (e.target.id === "ct-masivo"
    Pagos franquiciados, con la fecha de uso. Sin dobles usos: el servidor valida el saldo de cada fondo.
    ===================================================================== */
 const FD = { tab: "por", tipo: "", q: "", sel: new Map(), lista: null, usos: null, desde: null, sub: "fondos", verCobrar: false, error: null };
-const FD_TIPOS = [["Royalty", "Royalty"], ["Aquí Club", "Aquí Club"], ["Franquiciado", "Franquiciados"]];
-const fdPill = t => `<span class="fd-tipo ${t === "Royalty" ? "r" : t === "Aquí Club" ? "a" : "f"}">${esc(t)}</span>`;
+const FD_TIPOS = [["Royalty", "Royalty"], ["Aquí Club", "Aquí Club"], ["Franquiciado", "Franquiciados"], ["Rebate proveedor", "Rebate proveedores"]];
+const fdPill = t => `<span class="fd-tipo ${t === "Royalty" ? "r" : t === "Aquí Club" ? "a" : "f"}"${t === "Rebate proveedor" ? ' style="background:#efe9f7;color:#5b3a8a"' : ""}>${esc(t)}</span>`;
 const fdEst = e => contPill(e, { "Por usar": "parcial", "Usado parcial": "parcial", "Usado": "ok", "Por cobrar": "sin", "Revisar": "no" }[e] || "sin");
-const fdQuien = x => x.tipo === "Franquiciado" ? `<b>${esc(x.franquicia)}</b><br><small>${esc(x.franquiciado || "")}</small>`
+const fdQuien = x => x.tipo === "Franquiciado" || x.tipo === "Rebate proveedor" ? `<b>${esc(x.franquicia)}</b><br><small>${esc(x.franquiciado || "")}</small>`
   : `<b>${esc(x.obra || "")}</b><br><small>${esc(x.cliente || "")} · ${esc(x.franquicia)}</small>`;
 async function contCargarFondos(){
-  const [l, u, d] = await Promise.all([todo(() => db.from("v_fondos").select("*").order("disponible_desde").order("id")),
-    todo(() => db.from("v_fondos_usos").select("*").order("id", { ascending: false })), db.rpc("app_fondos_desde")]);
+  const [l, u, d, rl, ru] = await Promise.all([todo(() => db.from("v_fondos").select("*").order("disponible_desde").order("id")),
+    todo(() => db.from("v_fondos_usos").select("*").order("id", { ascending: false })), db.rpc("app_fondos_desde"),
+    todo(() => db.from("v_fondos_rebate").select("*")), todo(() => db.from("v_rebate_usos").select("*"))]);   // v179 · rebate de proveedores
   if (l.error) return contError(l.error, "67_fondos_contabilidad.sql");
-  FD.lista = l.data || []; FD.usos = u.data || []; FD.desde = d.data || null;
+  FD.lista = [...(l.data || []), ...(rl.error ? [] : rl.data || [])]; FD.usos = [...(u.data || []), ...(ru.error ? [] : ru.data || [])].sort((a, b) => String(b.usado_en).localeCompare(String(a.usado_en)));
+  FD.desde = d.data || null;
   for (const id of [...FD.sel.keys()]) { const x = FD.lista.find(f => f.id === id); if (!x || !(+x.saldo > 0)) FD.sel.delete(id); }
   contDibujarFondos(); fdContador();
 }
@@ -17331,7 +17333,7 @@ function fdDibPor(disp, cobrar, ed){
   let h = `<div class="fd-kpis">
       <div class="fd-kpi total"><span>Disponible para usar</span><b>${$$(sumar(disp, x => x.saldo))}</b><small>${disp.length} fondo(s)</small></div>
       ${FD_TIPOS.map(([k, t]) => `<button class="fd-kpi ${FD.tipo === k ? "sel" : ""}" data-fdtipo="${FD.tipo === k ? "" : k}"><span>${fdPill(k)}</span><b>${$$(tot(k))}</b>
-        <small>${k === "Franquiciado" ? "Pagado (conciliado o con descuento de obras)" : "Factura emitida"}</small></button>`).join("")}
+        <small>${k === "Franquiciado" ? "Pagado (conciliado o con descuento de obras)" : k === "Rebate proveedor" ? "Pagado por el proveedor (conciliado)" : "Factura emitida"}</small></button>`).join("")}
       <button class="fd-kpi cobrar" data-fdcobrar="1"><span>Por cobrar · aún no disponible</span><b>${$$(sumar(cobrar, x => x.por_cobrar))}</b>
         <small>${cobrar.length} factura(s) a franquiciados sin pagar · ${FD.verCobrar ? "ocultar" : "ver"}</small></button></div>`;
   const L = disp.filter(fdFiltro);
@@ -17380,7 +17382,7 @@ function fdDibUsados(usados, U, ed){
         <th>Registro conciliado</th><th>Quién · cuándo</th><th>Estado</th></tr></thead><tbody>
       ${L.map(x => `<tr class="${x.anulado_en ? "hecha" : ""}"><td><b>${fecha(x.fecha_uso)}</b>${x.banco ? `<br><small>${esc(x.banco)}</small>` : ""}</td><td>${fdPill(x.tipo)}</td><td>${fdQuien(x)}</td>
         <td><small>${esc(x.item)}<br>${esc(x.id_pago_fondo)}</small></td><td>${esc(x.folios || "")}</td><td class="n"><b>${$$(x.monto)}</b></td>
-        <td><small>${x.id_pago_conciliado ? `${esc(x.id_pago_conciliado)} · ${x.tipo === "Franquiciado" ? "egreso en Pagos franquiciados" : "Pagos obras"}` : "—"}${x.id_pago_resto ? `<br>saldo en ${esc(x.id_pago_resto)}` : ""}</small>${x.nota ? `<br><small>${esc(x.nota)}</small>` : ""}</td>
+        <td><small>${x.tipo === "Rebate proveedor" ? "Uso de rebate (sin registro en Pagos)" : x.id_pago_conciliado ? `${esc(x.id_pago_conciliado)} · ${x.tipo === "Franquiciado" ? "egreso en Pagos franquiciados" : "Pagos obras"}` : "—"}${x.id_pago_resto ? `<br>saldo en ${esc(x.id_pago_resto)}` : ""}</small>${x.nota ? `<br><small>${esc(x.nota)}</small>` : ""}</td>
         <td><small>${contUser(x.usado_por)}<br>${new Date(x.usado_en).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" })}</small></td>
         <td>${x.anulado_en ? `<span class="pill sin">Deshecho</span><br><small>${contUser(x.anulado_por)} · ${fecha(String(x.anulado_en).slice(0, 10))}</small>`
           : `<span class="pill ok">Vigente</span>${ed && x.es_ultimo ? `<br><a href="#" class="link-chico" data-fddeshacer="${x.id}">Deshacer…</a>` : ""}`}</td></tr>`).join("")
@@ -17409,10 +17411,15 @@ function fdUsar(){
       const antic = $("fd-antic").checked;
       if (!antic && f < minF) { $("fd-error").textContent = `La fecha es anterior a la que quedó disponible (${fecha(minF)}). Si la plata se movió antes, marca "Uso anticipado" y escribe la nota.`; return false; }
       if (antic && !$("fd-nota").value.trim()) { $("fd-error").textContent = "Para un uso anticipado escribe la nota (por qué se movió antes)."; return false; }
-      const { data, error } = await db.rpc("fondos_usar", { p: { fecha: f, banco: $("fd-banco").value || null, nota: $("fd-nota").value.trim() || null, anticipado: antic,
-        items: S.map(s => ({ id: s.x.id, monto: s.m })) } });
-      if (error) { $("fd-error").textContent = errorAmigable(error.message); return false; }
-      toast(`✓ ${data.n} fondo(s) usados por ${$$(data.total)} el ${fecha(f)}. Quedaron conciliados en Pagos obras / franquiciados.`, 9000);
+      const P = { fecha: f, banco: $("fd-banco").value || null, nota: $("fd-nota").value.trim() || null, anticipado: antic };
+      const SN = S.filter(s => s.x.id > 0), SR = S.filter(s => s.x.id < 0);          // v179 · los de rebate van por su propia función
+      let n = 0, tot = 0;
+      if (SN.length) { const { data, error } = await db.rpc("fondos_usar", { p: { ...P, items: SN.map(s => ({ id: s.x.id, monto: s.m })) } });
+        if (error) { $("fd-error").textContent = errorAmigable(error.message); return false; } n += data.n; tot += +data.total; }
+      if (SR.length) { const { data, error } = await db.rpc("rebate_fondo_usar", { p: { ...P, items: SR.map(s => ({ id: s.x.id, monto: s.m })) } });
+        if (error) { $("fd-error").textContent = errorAmigable(error.message) + (SN.length ? " (los otros fondos sí quedaron usados)" : ""); if (SN.length) await contCargarFondos(); return false; }
+        n += data.n; tot += +data.total; }
+      toast(`✓ ${n} fondo(s) usados por ${$$(tot)} el ${fecha(f)}.${SN.length ? " Quedaron conciliados en Pagos obras / franquiciados." : ""}${SR.length ? " Rebate: uso registrado." : ""}`, 9000);
       FD.sel.clear(); FD.tab = "usado"; FD.sub = "mov"; await contCargarFondos(); return true; } }]);
 }
 function fdXlsx(){
@@ -17441,7 +17448,7 @@ $("vista-cont").addEventListener("click", async e => {
   if (t.dataset.fddeshacer) { e.preventDefault();
     const x = FD.usos.find(u => u.id === +t.dataset.fddeshacer);
     if (!confirm(`¿Deshacer el uso de ${$$(x.monto)} del ${fecha(x.fecha_uso)} (${x.id_pago_fondo})?\n\nEl fondo vuelve a quedar disponible y se revierte la conciliación en ${x.tipo === "Franquiciado" ? "Pagos franquiciados (se elimina el egreso)" : "Pagos obras"}.`)) return;
-    const { error } = await db.rpc("fondos_deshacer", { p_uso: x.id });
+    const { error } = x.id < 0 ? await db.rpc("rebate_fondo_deshacer", { p_uso: x.id }) : await db.rpc("fondos_deshacer", { p_uso: x.id });
     if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 9000);
     toast("✓ Uso deshecho: el fondo volvió a Por usar."); return contCargarFondos(); }
 });
@@ -17463,8 +17470,9 @@ $("vista-cont").addEventListener("input", e => {
 const contContadoresFd = contContadores;
 contContadores = async function(){
   await contContadoresFd();
-  try { const { data, error } = await db.from("v_fondos").select("id,saldo").gt("saldo", 0);
-    if (!error && $("cont-n-fondos")) $("cont-n-fondos").textContent = data && data.length ? ` · ${$$(sumar(data, x => x.saldo))} por usar` : ""; } catch (_) {}
+  try { const [a, b] = await Promise.all([db.from("v_fondos").select("id,saldo").gt("saldo", 0), db.from("v_fondos_rebate").select("id,saldo").gt("saldo", 0)]);
+    const data = [...(a.error ? [] : a.data || []), ...(b.error ? [] : b.data || [])];
+    if (!a.error && $("cont-n-fondos")) $("cont-n-fondos").textContent = data.length ? ` · ${$$(sumar(data, x => x.saldo))} por usar` : ""; } catch (_) {}
 };
 
 /* ---------------- v98 · Franquicia nueva: Id ATR correlativo (automático) e Id UMB correlativo (sugerido, editable) ---------------- */
@@ -19017,7 +19025,7 @@ function dibujarReb(){
       <td class="n">${rbM(r.fac)}</td><td class="n">${r.nc ? rbM(r.nc) : "—"}</td><td class="n">${rbM(r.compras)}</td>
       <td class="n">${r.excl ? rbM(-r.excl) : "—"}${r.reg.nota ? `<div class="rb-nota">${esc(r.reg.nota)}</div>` : ""}</td><td class="n"><b>${rbM(r.base)}</b></td>
       <td>${esc(r.det)}${r.aviso ? `<div class="rb-aviso">⚠ ${esc(r.aviso)}</div>` : ""}</td><td class="n">${rbP(r.pct)}</td><td class="n"><b>${rbM(r.rebate)}</b></td>
-      <td>${rbTag(r.estado)}${r.reg.documento ? `<div class="rb-nota">Doc. ${esc(r.reg.documento)}${r.reg.fecha_cobro ? " · " + rbF(r.reg.fecha_cobro) : ""}${r.reg.monto_cobrado != null ? " · " + rbM(r.reg.monto_cobrado) : ""}</div>` : ""}${r.estado === "Cobrado" && r.reg.monto_cobrado != null && Math.abs(Number(r.reg.monto_cobrado) - r.rebate) > 1 ? `<div class="rb-aviso">⚠ Cobrado ${rbM(r.reg.monto_cobrado)} ≠ calculado ${rbM(r.rebate)} (dif. ${rbM(Number(r.reg.monto_cobrado) - r.rebate)})</div>` : r.estado === "Cobrado" ? `<div class="rb-nota" style="color:#1d6b3f">✓ calza con el cálculo</div>` : ""}</td>
+      <td>${rbTag(r.estado)}${r.estado === "Cobrado" ? (r.reg.fecha_conciliacion ? `<div class="rb-nota" style="color:#1d6b3f">💰 Llegó el ${rbF(r.reg.fecha_conciliacion)} · ${rbM(r.reg.monto_recibido)}${r.reg.banco ? " · " + esc(r.reg.banco) : ""} → fondo por usar</div>` : `<div class="rb-aviso">Falta registrar la llegada del dinero (✎)</div>`) : ""}${r.reg.documento ? `<div class="rb-nota">Doc. ${esc(r.reg.documento)}${r.reg.fecha_cobro ? " · " + rbF(r.reg.fecha_cobro) : ""}${r.reg.monto_cobrado != null ? " · " + rbM(r.reg.monto_cobrado) : ""}</div>` : ""}${r.estado === "Cobrado" && r.reg.monto_cobrado != null && Math.abs(Number(r.reg.monto_cobrado) - r.rebate) > 1 ? `<div class="rb-aviso">⚠ Cobrado ${rbM(r.reg.monto_cobrado)} ≠ calculado ${rbM(r.rebate)} (dif. ${rbM(Number(r.reg.monto_cobrado) - r.rebate)})</div>` : r.estado === "Cobrado" ? `<div class="rb-nota" style="color:#1d6b3f">✓ calza con el cálculo</div>` : ""}</td>
       ${ed ? `<td><button class="btn sec" style="padding:3px 9px" data-rbed="${r.c.rut}">✎</button></td>` : ""}</tr>`).join("")}</tbody>
     <tfoot><tr><td>Total</td><td class="n">${rbM(R.reduce((t, r) => t + r.fac, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.nc, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.compras, 0))}</td>
       <td class="n">${rbM(-R.reduce((t, r) => t + r.excl, 0))}</td><td class="n">${rbM(R.reduce((t, r) => t + r.base, 0))}</td><td></td><td></td><td class="n">${rbM(tot)}</td><td></td>${ed ? "<td></td>" : ""}</tr></tfoot></table>`;
@@ -19047,13 +19055,25 @@ async function rbEditar(rut){
     <div class="m-campo"><span>Estado del cobro</span><select id="rbe-est">${["Pendiente", "Cobrado", "No aplica"].map(x => `<option ${(g.estado || "Pendiente") === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
     <div class="m-campo"><span>N° factura de Atrium o NC del proveedor</span><input id="rbe-doc" value="${esc(g.documento || "")}"></div>
     <div class="m-campo"><span>Fecha del cobro</span><input type="date" id="rbe-fec" value="${esc(String(g.fecha_cobro || "").slice(0, 10))}"></div>
-    <div class="m-campo"><span>Monto cobrado (neto)</span><input id="rbe-mon" value="${g.monto_cobrado != null ? Math.round(g.monto_cobrado) : ""}" placeholder="${Math.round(r.rebate)}"></div>`,
+    <div class="m-campo"><span>Monto cobrado (neto)</span><input id="rbe-mon" value="${g.monto_cobrado != null ? Math.round(g.monto_cobrado) : ""}" placeholder="${Math.round(r.rebate)}"></div>
+    <h4 style="margin:14px 0 4px;color:#7a2e0b">Llegada del dinero (conciliación)</h4>
+    <p class="nota-g" style="margin-top:0">Cuando el proveedor pague, pon la <b>fecha de la cartola</b>: el monto queda como <b>fondo por usar</b> en Contabilidad › Fondos. Sólo para un rebate Cobrado.</p>
+    <div class="m-campo"><span>Fecha de conciliación</span><input type="date" id="rbe-fcon" max="${hoyISO()}" value="${esc(String(g.fecha_conciliacion || "").slice(0, 10))}"></div>
+    <div class="m-campo"><span>Banco</span><select id="rbe-banco">${["SANTANDER", "SECURITY"].map(b => `<option ${(g.banco || "SANTANDER") === b ? "selected" : ""}>${b}</option>`).join("")}</select></div>
+    <div class="m-campo"><span>Monto recibido (con IVA)</span><input id="rbe-mrec" value="${g.monto_recibido != null ? Math.round(g.monto_recibido) : ""}" placeholder="total de la factura"></div>`,
     [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: async f => {
       const v = id => f.querySelector(id).value;
       const { error } = await db.rpc("rebate_guardar", { p: { rut, semestre: REB.sel, excluir_neto: v("#rbe-ex"), nota: v("#rbe-nota"), estado: v("#rbe-est"),
         documento: v("#rbe-doc"), fecha_cobro: v("#rbe-fec"), monto_cobrado: v("#rbe-mon") } });
       if (error) { toast(error.message); return false; }
-      toast("Guardado."); cargarReb(true); return true; } }]);
+      const fc = v("#rbe-fcon"), antes = String(g.fecha_conciliacion || "").slice(0, 10);
+      if (fc !== antes || (fc && (v("#rbe-banco") !== (g.banco || "SANTANDER") || v("#rbe-mrec") !== (g.monto_recibido != null ? String(Math.round(g.monto_recibido)) : "")))) {
+        if (fc && v("#rbe-est") !== "Cobrado") { toast("Para registrar la llegada del dinero el rebate debe estar Cobrado."); return false; }
+        const c = await db.rpc("rebate_conciliar", { p: { rut, semestre: REB.sel, fecha: fc, banco: v("#rbe-banco"), monto: v("#rbe-mrec") } });
+        if (c.error) { toast(c.error.message); return false; }
+        if (fc) toast(`✓ Guardado. ${rbM(c.data.monto)} quedó como fondo por usar en Contabilidad › Fondos.`, 8000); else toast("✓ Guardado. Se quitó la fecha de conciliación.");
+      } else toast("Guardado.");
+      cargarReb(true); return true; } }]);
 }
 function rbExcel(){
   if (!REB.docs) return;
@@ -19072,9 +19092,9 @@ function rbExcel(){
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, hoja(`Rebate proveedores · ${rbSemTxt(REB.sel)}`, [["Proveedor", "text", null, 32], ["RUT", "text", null, 13], ["Facturas (neto)", "money"], ["Notas de crédito", "money"],
     ["Compras netas", "money"], ["Excluido", "money"], ["Base", "money"], ["Meta", "money", false], ["Cumplimiento", "pct"], ["% bonificación", "pct"], ["Rebate a cobrar", "money"],
-    ["Cobrar desde", "date"], ["Cobrar hasta", "date"], ["Estado", "text", null, 12], ["Documento", "text", null, 14], ["Fecha cobro", "date"], ["Monto cobrado", "money"], ["Nota", "text", null, 40], ["Regla del contrato", "text", null, 70]],
+    ["Cobrar desde", "date"], ["Cobrar hasta", "date"], ["Estado", "text", null, 12], ["Documento", "text", null, 14], ["Fecha cobro", "date"], ["Monto cobrado", "money"], ["Fecha conciliación (llegó)", "date"], ["Monto recibido", "money"], ["Banco", "text", null, 12], ["Nota", "text", null, 40], ["Regla del contrato", "text", null, 70]],
     R.map(r => [r.c.nombre, r.c.rutTxt, r.fac, r.nc, r.compras, -r.excl, r.base, r.meta, r.cumpl, r.pct, r.rebate, aD(r.desde), aD(r.hasta), r.estado, r.reg.documento || "",
-      aD(r.reg.fecha_cobro), r.reg.monto_cobrado == null ? null : Number(r.reg.monto_cobrado), r.reg.nota || "", r.c.regla + (r.aviso ? " · " + r.aviso : "")]), true), "Resumen semestre");
+      aD(r.reg.fecha_cobro), r.reg.monto_cobrado == null ? null : Number(r.reg.monto_cobrado), aD(r.reg.fecha_conciliacion), r.reg.monto_recibido == null ? null : Number(r.reg.monto_recibido), r.reg.banco || "", r.reg.nota || "", r.c.regla + (r.aviso ? " · " + r.aviso : "")]), true), "Resumen semestre");
   const S = rbSemestres().slice().reverse(), H = [];
   S.forEach(x => C.forEach(c => { const r = rbCalc(c, x); H.push([rbSemTxt(x), c.nombre, r.compras, -r.excl, r.base, r.pct, r.rebate, r.estado, r.reg.documento || "", aD(r.desde), aD(r.hasta)]); }));
   XLSX.utils.book_append_sheet(wb, hoja("Rebate · histórico por semestre", [["Semestre", "text", null, 30], ["Proveedor", "text", null, 32], ["Compras netas", "money"], ["Excluido", "money"], ["Base", "money"],
