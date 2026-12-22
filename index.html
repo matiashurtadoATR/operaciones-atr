@@ -1739,7 +1739,7 @@
       <h4 class="sep">Aquí Club</h4>
       <h5>Control y cuadratura</h5>
       <button data-rep="rfoc" data-area="facturacion" data-solo-supabase="1">Cuadratura OC · facturas · espejos<small>Cada OC ↔ facturas de proveedor ↔ espejos, por cliente · diferencias</small></button>
-      <button data-rep="fesp" data-area="facturacion" data-solo-supabase="1">Control facturas espejo<small>Factura original ↔ espejo · por franquicia u OC · alertas</small></button>
+      <button data-rep="fesp" data-area="facturacion" data-solo-supabase="1">Control facturas espejo<small>Factura original ↔ espejo · por franquicia u OC · alertas<span class="n-ctrl" id="fesp-n"></span></small></button>
       <button data-rep="ctrl" data-mod="oc" data-area="operaciones" data-solo-supabase="1">Órdenes de compra · cierre<small>Cierre automático o manual<span class="n-ctrl" data-ctrl-n="oc"></span></small></button>
       <h5>Arriendo y cartelería</h5>
       <button data-rep="arrfm" data-area="facturacion" data-solo-supabase="1">Arriendo · solicitar a Contabilidad<small>V°B° de Matías (Panel) → Contabilidad<span class="n-ctrl" id="arrfm-n"></span></small></button>
@@ -1764,7 +1764,7 @@
       <button data-rep="cont" data-mod="fobras" data-area="contabilidad" data-solo-supabase="1">Facturas de obras<small>Royalty y Aquí Club · aprobadas por Patricio<span class="n-ctrl" id="cont-n-fobras"></span></small></button>
       <button data-rep="cont" data-mod="ffranq" data-area="contabilidad" data-solo-supabase="1">Facturas de franquiciados<small>Canon, arriendo, plataforma, mínimos…<span class="n-ctrl" id="cont-n-ffranq"></span></small></button>
       <button data-rep="cont" data-mod="fcli" data-area="contabilidad" data-solo-supabase="1">Facturas a clientes<small>Dominicos · Nostradomus: emitir y registrar N°<span class="n-ctrl" id="cont-n-fcli"></span></small></button>
-      <button data-rep="cesp" data-area="contabilidad" data-solo-supabase="1">Facturas espejo Aquí Club<small>Materiales: re-facturar a la franquicia o a Nostradomus<span class="n-ctrl" id="cont-n-cesp"></span></small></button>
+      <!-- v181 · Contabilidad › Facturas espejo Aquí Club: retirada (Contabilidad las emite por fuera) -->
       <h5 data-area="contabilidad">Pagos</h5>
       <button data-rep="cont" data-mod="pagos" data-area="contabilidad" data-solo-supabase="1">Pagos para la semana<small>Enviados por Operaciones · marcar pagada<span class="n-ctrl" id="cont-n-pagos"></span></small></button>
       <button data-rep="cont" data-mod="conc" data-area="contabilidad" data-solo-supabase="1">Pagos conciliados<small>Obras y franquiciados · histórico</small></button>
@@ -2948,13 +2948,13 @@ async function entrarApp(){
     reuAcceso(); legalAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
-      if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
+      if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); setTimeout(() => espSinEspejoAviso(true), 2500); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
       else if (puedeArea("cont_movimientos")) { revisarVersion(); irA("ing", "cmov_pagos_obra"); }
       if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
       return; }
     if (puedeArea("contabilidad")) contContadores();
     if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
-    sugfContador(); solContadorVb(); arrfmContador(); cprechContador(); respContador(); cobzContador(); fpdfCargar(); transContador(); twContador(); transAvisos(); cfxContador();
+    setTimeout(() => espSinEspejoAviso(false), 3000); sugfContador(); solContadorVb(); arrfmContador(); cprechContador(); respContador(); cobzContador(); fpdfCargar(); transContador(); twContador(); transAvisos(); cfxContador();
   }
   if (SESION.ok) revisarVersion();
   if (location.hash === "#panel" && SESION.ok) { try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {} irA("panel"); }
@@ -5531,6 +5531,7 @@ async function guardarTodo(){
     const { data, error } = await db.rpc(cfg.guardar, { p });
     if (error) { G.errores.set(t.key, errorAmigable(error.message)); malos++; continue; }
     ok++;
+    if (cfg === MODULOS.facturas && t.key.startsWith("n:") && data && data.id) setTimeout(() => espAvisoFactura(data.id), 1500);   // v181
     (data.avisos || []).forEach(a => avisos.push(`${data.codigo}: ${a}`));
     const { data: fila } = await db.from(cfg.vista).select("*").eq("id", data.id).maybeSingle();
     if (t.key.startsWith("n:")) G.nuevas = G.nuevas.filter(n => n.key !== t.key);
@@ -8653,7 +8654,7 @@ async function contContadores(){
     if ($("cont-n-fobras")) $("cont-n-fobras").textContent = nf("Obras") ? req(nf("Obras")) : "";
     if ($("cont-n-ffranq")) $("cont-n-ffranq").textContent = nf("Franquiciados") ? req(nf("Franquiciados")) : "";
     if ($("cont-n-pagos")) $("cont-n-pagos").textContent = np ? ` · ${np} nueva(s)` : "";
-    cespContador();                                            // v159 · facturas espejo Aquí Club
+    // v181 · (retirado) cespContador(): Contabilidad ya no ve la sección Facturas espejo Aquí Club
     if (SESION.areas && SESION.areas.includes("contabilidad") && !CONT.avisoArr) {        // v163 · aviso: arriendos que envió Felipe
       const na = (f.data || []).filter(x => x.estado_cont === "Nueva" && /arriendo/i.test(String(x.tipo || x.tipo_solicitud || ""))).length;
       if (na) { CONT.avisoArr = true; setTimeout(() => toast(`🏬 Llegaron <b>${na}</b> solicitud${na === 1 ? "" : "es"} de <b>arriendo</b> para emitir. <a href="#" onclick="irA('cont','ffranq');return false">Ver</a>`, 9000), 1200); } }
@@ -12739,7 +12740,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 179;
+const VERSION_PAGINA = 180;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14794,7 +14795,8 @@ async function abrirFormulario(key){
       const pr = (fondo.querySelector('input[name="ff-prio"]:checked') || {}).value;
       if (pr !== undefined && pr !== prAct) await prioGuardar(data.id, pr);
       const pdf = fondo.querySelector("#ff-pdf")?.files?.[0];
-      if (pdf && !(await respSubir(data.id, pdf))) toast("⚠ La factura se guardó, pero el PDF no se pudo subir: súbelo desde Respaldos.", 9000); }
+      if (pdf && !(await respSubir(data.id, pdf))) toast("⚠ La factura se guardó, pero el PDF no se pudo subir: súbelo desde Respaldos.", 9000);
+      if (nueva) setTimeout(() => espAvisoFactura(data.id), 1200); }
     const { data: fila } = await db.from(cfg.vista).select("*").eq("id", data.id).maybeSingle();
     if (!nueva) G.filas = G.filas.filter(r => claveFila(r) !== key);
     if (fila) G.filas.unshift(fila);
@@ -15216,6 +15218,29 @@ const espAlerta = x => ESP_ALERTAS.includes(x.estado);
 const espLista = x => x.espejos || [];
 const espGlosa = x => `Materiales OC ${x.numero_oc || x.oc || ""} · Fact. ${x.proveedor || ""} N° ${x.numero} · Obra ${x.obra || x.franquicia || ""}${x.cliente ? " - " + x.cliente : ""}`;
 const espNostra = "R76901";
+/* v181 · Facturas sin espejo: plazo de 5 días desde la fecha de la factura. Aviso a Felipe al crearla y al entrar, contador en el menú. */
+const ESP_PLAZO = 5;
+const espDias = x => { const f = String(x.fecha || "").slice(0, 10); if (!f) return 0; return Math.max(0, Math.round((new Date(hoyISO() + "T12:00:00") - new Date(f + "T12:00:00")) / 864e5)); };
+const espDiasPill = x => { if (x.estado !== "Sin espejo") return ""; const d = espDias(x), m = d > ESP_PLAZO;
+  return `<span style="display:inline-block;margin-bottom:3px;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:600;${m ? "background:#fde8e6;color:#b42318" : "background:#fff4e0;color:#9a5b00"}">${m ? "⚠ " : ""}${d} día${d === 1 ? "" : "s"} sin espejo${m ? ` (plazo ${ESP_PLAZO})` : ` · quedan ${ESP_PLAZO - d}`}</span><br>`; };
+async function espPendientes(){
+  const r = await db.rpc("espejo_datos", { p: { cola: "si" } }); if (r.error) return null;
+  return (r.data || []).filter(x => x.estado === "Sin espejo").map(x => ({ ...x, dias: espDias(x) }));
+}
+async function espSinEspejoAviso(conToast){
+  try { const L = await espPendientes(); if (!L) return;
+    const atr = L.filter(x => x.dias > ESP_PLAZO);
+    if ($("fesp-n")) $("fesp-n").innerHTML = L.length ? ` · ${L.length} sin espejo${atr.length ? ` · <b style="color:#b42318">${atr.length} con más de ${ESP_PLAZO} días</b>` : ""}` : "";
+    if (conToast && L.length) toast(`🧾 <b>${L.length}</b> factura${L.length === 1 ? "" : "s"} de proveedor sin su factura espejo${atr.length ? `: <b style="color:#ffb4a8">${atr.length} ${atr.length === 1 ? "lleva" : "llevan"} más de ${ESP_PLAZO} días</b> (${atr.slice(0, 4).map(x => "N° " + esc(x.numero) + " · " + x.dias + " d").join(", ")}${atr.length > 4 ? "…" : ""})` : ""}. <a href="#" onclick="irA('fesp');return false">Ver Control facturas espejo</a>`, atr.length ? 15000 : 9000);
+  } catch (_) {}
+}
+async function espAvisoFactura(id){
+  try { const L = await espPendientes(); if (!L) return; const x = L.find(y => y.id === id);
+    espSinEspejoAviso(false); if (!x) return;
+    const lim = new Date(String(x.fecha).slice(0, 10) + "T12:00:00"); lim.setDate(lim.getDate() + ESP_PLAZO);
+    toast(`🧾 La factura <b>N° ${esc(x.numero)}</b> de ${esc(x.proveedor || "")} quedó <b>sin factura espejo</b>. Debe quedar registrada en Aquí Club › <a href="#" onclick="irA('fesp');return false">Control facturas espejo</a> a más tardar el <b>${lim.toLocaleDateString("es-CL")}</b> (${ESP_PLAZO} días). Te seguiré avisando hasta que esté.`, 14000);
+  } catch (_) {}
+}
 async function espCargar(cola){
   const r = await db.rpc("espejo_datos", { p: cola ? { cola: "si" } : {} });
   if (r.error) throw new Error(/does not exist|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 159_facturas_espejo_aquiclub.sql en Supabase." : errorAmigable(r.error.message));
@@ -15247,7 +15272,7 @@ function dibujarFesp(){
   const fol = e => { const t = (e.tipo === "Nota Crédito" ? "NC " : "") + e.folio, r = e.pdf || fpdfDe(e.folio); return r ? `<a href="#" data-fpdf="${esc(r)}" title="Abrir PDF">${esc(t)}</a>` : esc(t); };
   const espC = (x, k) => espLista(x).map(e => k === "f" ? `<b>${fol(e)}</b> <small class="nota-g">${fecha(e.fecha)}</small>${e.glosa ? `<br><small class="${e.glosa_calza === false ? "rojo" : "nota-g"}" style="display:inline-block;max-width:260px">${esc(e.glosa)}</small>` : ""}${ed && e.factura_id ? `<br>${e.nc_pedida ? `<small class="pill parcial">NC pedida</small>` : `<a href="#" class="link-chico" data-fespnc="${x.id}|${e.factura_id}" title="Anular esta espejo: Contabilidad emite la NC">Pedir NC…</a>`} · <a href="#" class="link-chico" data-fespdes="${x.id}|${e.factura_id}" title="Quitar el vínculo (si se asoció por error)">desligar</a>` : ""}` : k === "r" ? esc(e.receptor || "") : $$(e.neto)).join("<br>") || (k === "r" ? `<small class="nota-g">va a ${esc(x.rec_razon || "")}</small>` : "—");
   const acc = x => !ed ? "" : `<button class="cf-btn" data-fespcar="${x.id}" title="Registrar la espejo: N°, a quién se emitió, neto y PDF">${espLista(x).length ? "+ Otra espejo…" : "Cargar espejo…"}</button><br>` + accEst(x);
-  const accEst = x => x.estado === "Sin espejo" ? `${x.nueva || x.espejo_solicitado_en ? `<small class="nota-g">En Contabilidad${x.espejo_solicitado_en ? " · solicitada " + fecha(x.espejo_solicitado_en) : ""}</small>` : `<button class="cf-btn" data-fespsol="${x.id}">Solicitar a Contabilidad</button>`}
+  const accEst = x => x.estado === "Sin espejo" ? `${espDiasPill(x)}${x.nueva || x.espejo_solicitado_en ? `<small class="nota-g">En Contabilidad${x.espejo_solicitado_en ? " · solicitada " + fecha(x.espejo_solicitado_en) : ""}</small>` : `<button class="cf-btn" data-fespsol="${x.id}">Solicitar a Contabilidad</button>`}
       <button class="cf-btn" data-fespno="${x.id}" title="No corresponde espejo">OK sin espejo…</button>`
     : x.estado === "No lleva espejo" ? `<small class="nota-g">${esc(x.motivo_sin_espejo || "")}${x.espejo_revisado_por ? " · " + esc(String(x.espejo_revisado_por).split("@")[0]) : ""}</small> <a href="#" class="link-chico" data-fesplleva="${x.id}">↺ sí lleva</a>`
     : x.estado === "OK (revisado)" ? `<small class="nota-g">✓ ${esc(x.espejo_ok_nota || "")}${x.espejo_revisado_por ? " · " + esc(String(x.espejo_revisado_por).split("@")[0]) : ""}</small> <a href="#" class="link-chico" data-fespquitar="${x.id}">quitar</a>`
