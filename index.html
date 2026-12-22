@@ -2925,6 +2925,7 @@ async function entrarApp(){
   { const em = u?.user?.email || "", p = em.split("@")[0].split(/[._-]+/).filter(Boolean);
     $("usr-mail").textContent = em; $("usr-av").textContent = ((p[0] || "")[0] || "") .toUpperCase() + ((p[1] || p[0] || "").slice(p[1] ? 0 : 1, p[1] ? 1 : 2)).toUpperCase(); }
   await cargarSesion();
+  try { sb.rpc("app_franquicia_estados_refrescar").then(() => {}, () => {}); } catch (e) {}   // v182: pausas vencidas vuelven a su estado
   if (!SESION.ok) {
     $("menu-nota").innerHTML = `El ingreso de datos no está disponible: ${esc(SESION.error || "")}.<br>Revisa que se haya ejecutado <b>08_ingreso_datos.sql</b> en este proyecto.`;
     $("menu-nota").classList.remove("oculto");
@@ -5079,7 +5080,8 @@ const MODULOS = {
       { k: "rut_rrll1", t: "RUT RRLL 1", tipo: "rut", w: 110 },
       { k: "rrll2", t: "Nombre RRLL 2", w: 200 },
       { k: "rut_rrll2", t: "RUT RRLL 2", tipo: "rut", w: 110 },
-      { k: "estado", t: "Estado", tipo: "lista", lista: "estado_franquicia", w: 160 },
+      { k: "estado", t: "Estado", ro: 1, w: 175, deriva: r => estadoFrCalc(r),
+        ayuda: "Automático: Renunciado (Fecha Renuncia) · Operativa (Fecha activación AQUÍ ONE) · En pausa (En pausa hasta, fecha futura) · Contratada - Onboarding (Fecha Contrato) · Reserva" },
       { k: "expansion_manager", t: "Expansion Manager", tipo: "lista", lista: "colaborador", libre: 1, w: 140 },
       { k: "monto_reserva", t: "Monto Reserva", tipo: "monto", w: 115 },
       { k: "canon_entrada_neto", t: "Canon Entrada Neto", tipo: "monto", w: 130 },
@@ -5087,7 +5089,9 @@ const MODULOS = {
         deriva: r => numTxt(r.canon_entrada_neto) === null ? "" : Math.round(numTxt(r.canon_entrada_neto) * 1.19) },
       { k: "fecha_reserva", t: "Fecha Reserva", tipo: "fecha", w: 100 },
       { k: "fecha_contrato", t: "Fecha Contrato", tipo: "fecha", w: 100 },
-      { k: "fecha_renuncia", t: "Fecha Renuncia", tipo: "fecha", w: 100 },
+      { k: "fecha_renuncia", t: "Fecha Renuncia", tipo: "fecha", w: 100, ayuda: "Con fecha de renuncia el estado pasa solo a Renunciado" },
+      { k: "pausa_hasta", t: "En pausa hasta", tipo: "fecha", w: 110, ayuda: "Si el onboarding no empieza hasta cierta fecha: el estado queda En pausa hasta ese día y después vuelve solo a Contratada - Onboarding (o Reserva)" },
+      { k: "pausa_motivo", t: "Motivo pausa", w: 200, ayuda: "Obligatorio si hay fecha de pausa" },
       { k: "fecha_termino_carencia", t: "Fecha Término Carencia", tipo: "fecha", w: 140 },
       { k: "fecha_apertura_tienda", t: "Fecha Apertura Tienda", tipo: "fecha", w: 135 },
       { k: "fecha_activacion", t: "Fecha activación", tipo: "fecha", w: 110 },
@@ -5701,23 +5705,29 @@ async function mpMerge(L){
 const esTiendaFr = r => /tienda/i.test(r.tipo || r.tipo_fr || r.tipo_franquicia || "");
 const PASOS = [
   ["fecha_contrato", "Contrato firmado", r => !!r.fecha_contrato],
-  ["canon_ok", "Canon de entrada 100% pagado (o al día con su plan de pago)", r => r.canon_ok === true || r.canon_plan === true],
+  ["canon_ok", "Canon de entrada 100% pagado (o al día con su plan de pago)", r => r.canon_ok === true || r.canon_plan === true,
+   r => !(r.canon_entrada_neto !== null && r.canon_entrada_neto !== undefined && r.canon_entrada_neto !== "" && Number(r.canon_entrada_neto) === 0)],   // canon $0 → no aplica
   ["vb_legal", "V°B° legal", r => r.vb_legal === true],
   ["medios_pago", "Habilitación de medios de pago", r => r.medios_pago === true],
-  ["cesion_derechos", "Cesión de derechos", r => r.cesion_derechos === "Realizada" || r.cesion_derechos === "No necesaria"],
-  ["contrato_arriendo", "Contrato arriendo tienda (sólo con tienda)", r => !esTiendaFr(r) || r.contrato_arriendo === "Firmado"],
+  ["cesion_derechos", "Cesión de derechos", r => r.cesion_derechos === "Realizada" || r.cesion_derechos === "No necesaria", r => r.cesion_derechos !== "No necesaria"],
+  ["contrato_arriendo", "Contrato arriendo tienda", r => !esTiendaFr(r) || r.contrato_arriendo === "Firmado", r => esTiendaFr(r)],
   ["formacion_inicial", "Formación inicial realizada", r => r.formacion_inicial === true],
   ["entrevista_tecnica", "Entrevista técnica realizada", r => r.entrevista_tecnica === true],
   ["test_crm", "Test CRM y Metodología de Ventas realizado", r => r.test_crm === true],
   ["garantia_obra", "Garantía de obra pagada", r => r.garantia_obra === true],
   ["seguros_ok", "Seguros TRC y RC pagados", r => r.seguros_ok === true],
 ];
+// v182 · 4º elemento de cada paso = ¿aplica a esta franquicia? (si no aplica, no se muestra ni se cuenta)
+const pasosAplican = r => PASOS.filter(p => !p[3] || p[3](r));
+const pasosN = r => pasosAplican(r).length;
+const pasosOk = r => pasosAplican(r).filter(([, , ok]) => ok(r)).length;
 
 async function cargarFranquicias(forzar){
   if (FQ.cargada && !forzar) return true;
   const { data, error } = await todo(() => db.from("v_rep_franquicia").select("*").order("codigo_atr"));
   if (error) { toast("⚠ No pude leer las franquicias: " + esc(error.message) + "<br>¿Ejecutaste 09_reportes_franquicias.sql?", 10000); return false; }
   FQ.lista = data || []; FQ.cargada = true; await mpMerge(FQ.lista);
+  FQ.lista.forEach(f => { f.pasos_ok = pasosOk(f); });       // v182 · sólo los pasos que aplican
   const ex = await db.from("v_rep_franquicia_extra").select("*");          // 12_acciones_control_pagos.sql
   const mapa = Object.fromEntries((ex.data || []).map(x => [x.codigo_atr, x]));
   FQ.lista.forEach(f => {
@@ -5825,8 +5835,8 @@ function dibujarFranquicia(A){
         <tr><td>&nbsp;· vencido</td><td class="n">${pesos(F.deudaVenc)}</td></tr>
         <tr><td>Pagado por conciliar <small>(cheques / comprobantes)</small></td><td class="n">${pesos(F.porConciliar)}</td></tr>
       </tbody></table></div>`;
-  const activ = `<div class="seccion"><div class="cab">ACTIVACIÓN (${f.pasos_ok}/${PASOS.length})</div><table class="pasos">
-        <tbody>${PASOS.map(([k, t, ok]) => `<tr><td>${t}${k === "canon_ok" && !Number(f.canon_entrada_neto) ? ` <span style="color:#a1281f;font-size:.9em">(sin monto de canon en la ficha)</span>` : k === "canon_ok" && !ok(f) && f.pct_canon != null ? ` <span style="font-size:.9em">(${Math.round(100 * f.pct_canon)}% pagado)</span>` : ""}</td><td class="c">${siNo(ok(f))}</td></tr>`).join("")}</tbody></table></div>`;
+  const activ = `<div class="seccion"><div class="cab">ACTIVACIÓN (${f.pasos_ok}/${pasosN(f)})</div><table class="pasos">
+        <tbody>${pasosAplican(f).map(([k, t, ok]) => `<tr><td>${t}${k === "canon_ok" && !Number(f.canon_entrada_neto) ? ` <span style="color:#a1281f;font-size:.9em">(sin monto de canon en la ficha)</span>` : k === "canon_ok" && !ok(f) && f.pct_canon != null ? ` <span style="font-size:.9em">(${Math.round(100 * f.pct_canon)}% pagado)</span>` : ""}</td><td class="c">${siNo(ok(f))}</td></tr>`).join("")}</tbody></table></div>`;
   const sinDatos = A.cobros === null ? `<div class="alerta-deuda"><b class="t">Faltan datos de cobros</b>No se pudo leer v_cobros_franquicia (¿ejecutaste 18 y 19 en Supabase?).</div>` : "";
   const obrasTabla = obras.length ? `<div class="seccion"><div class="cab">OBRAS DE LA FRANQUICIA</div><table>
       <thead><tr><th style="text-align:left">Id ATR obra</th><th style="text-align:left">Cliente</th><th>CC</th><th>Estado</th><th>Contrato</th><th>Cobrado conciliado</th><th>Saldo en obra</th></tr></thead>
@@ -6058,7 +6068,7 @@ function dibujarActivacion(){
         <td class="c">${siNo(f.vb_legal)}</td><td class="c">${siNo(f.formacion_inicial)}</td><td class="c">${siNo(f.entrevista_tecnica)}</td><td class="c">${siNo(f.test_crm)}</td><td class="c">${siNo(f.garantia_obra)}</td>
         <td>${ck(f.seguros_ok, "Pagado", "Falta")}</td>
         <td>${f.fecha_activacion ? `<b>${fecha(f.fecha_activacion)}</b>` : `<span class="gris">Sin activar</span>`}</td>
-        <td><div class="pasos-bar" title="${f.pasos_ok} de ${PASOS.length} pasos">${PASOS.map(([, t, ok]) => `<i class="${ok(f) ? "ok" : ""}" title="${esc(t)}"></i>`).join("")}</div><small>${f.pasos_ok}/${PASOS.length}</small></td>
+        <td><div class="pasos-bar" title="${f.pasos_ok} de ${pasosN(f)} pasos">${pasosAplican(f).map(([, t, ok]) => `<i class="${ok(f) ? "ok" : ""}" title="${esc(t)}"></i>`).join("")}</div><small>${f.pasos_ok}/${pasosN(f)}</small></td>
       </tr>`).join("") + `</tbody>`;
   } else {
     const filas = L.filter(f => f.fecha_contrato && !f.fecha_renuncia && f.etapa !== "Renunciada").sort((a, b) => b.codigo_atr.localeCompare(a.codigo_atr));
@@ -6083,9 +6093,9 @@ $("act-pdf").onclick = () => { const t = document.title; document.title = `Activ
 $("act-xlsx").onclick = () => {
   const wb = XLSX.utils.book_new(), b = v => v === true ? "si" : v === false ? "no" : "";
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id ATR Franquicia", "Nombre Franquiciado", "Etapa", "Fecha Contrato", "Pago canon 100%", "V°B° legal",
-    "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Garantía obra", "Pago TRC y RC", "Fecha activación", `Pasos (de ${PASOS.length})`],
+    "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Garantía obra", "Pago TRC y RC", "Fecha activación", "Pasos"],
     ...FQ.lista.map(f => [f.codigo_atr, f.franquiciado, f.etapa, fecha(f.fecha_contrato) || "Sin contrato", f.canon_ok ? "OK" : "No", b(f.vb_legal),
-      b(f.formacion_inicial), b(f.entrevista_tecnica), b(f.test_crm), f.garantia_obra ? "sí" : "no", f.seguros_ok ? "Pagado" : "Falta", fecha(f.fecha_activacion) || "Sin activar", f.pasos_ok])]), "ACT-FRA");
+      b(f.formacion_inicial), b(f.entrevista_tecnica), b(f.test_crm), f.garantia_obra ? "sí" : "no", f.seguros_ok ? "Pagado" : "Falta", fecha(f.fecha_activacion) || "Sin activar", `${f.pasos_ok}/${pasosN(f)}`])]), "ACT-FRA");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Id ATR Franquicia", "Nombre Franquiciado", "RUT Franquiciado", "Ciudad", "Comuna", "Fecha Contrato",
     "Canon entrada pagado", "Pago TRC y RC", "Fecha activación TRC", "Fecha vencimiento TRC", "Fecha activación RC", "Fecha vencimiento RC"],
     ...FQ.lista.filter(f => f.fecha_contrato && f.etapa !== "Renunciada").sort((a, b) => b.codigo_atr.localeCompare(a.codigo_atr)).map(f => [f.codigo_atr, f.franquiciado,
@@ -6491,7 +6501,7 @@ function dibujarGerencial(){
       ${filasR.map(r => `<tr class="fila" data-franq="${esc(r.f.codigo_atr)}">
         <td class="ob"><b>${esc(r.f.codigo_atr)}</b><span>${esc(r.f.franquiciado)}</span><span>${esc(r.f.tipo_fr)} · ${esc(r.f.ubicacion)}</span></td>
         <td>${estadoPill(r.f)}</td>
-        <td><div class="pasos-bar">${PASOS.map(([, t, ok]) => `<i class="${ok(r.f) ? "ok" : ""}"></i>`).join("")}</div><small>${r.f.pasos_ok}/${PASOS.length}</small></td>
+        <td><div class="pasos-bar">${pasosAplican(r.f).map(([, t, ok]) => `<i class="${ok(r.f) ? "ok" : ""}"></i>`).join("")}</div><small>${r.f.pasos_ok}/${pasosN(r.f)}</small></td>
         <td class="n">${r.ob.filter(o => ["En reserva", "Operativa"].includes(o.estado)).length} / ${r.ob.length}</td>
         <td><div class="hbar" data-tip="Contratado: ${pesos(r.c)}"><i style="width:${100 * r.c / maxC}%"></i></div><small>${r.c ? millones(r.c) : "—"}</small></td>
         <td>${r.c ? `<div class="barra-p" data-tip="Cobrado: ${pesos(r.cob)} de ${pesos(r.c)}"><i style="width:${Math.min(100, 100 * r.cob / r.c)}%;background:${COL.fran}"></i></div><small>${pct(100 * r.cob / r.c, 0)}</small>` : `<span class="gris">—</span>`}</td>
@@ -10375,7 +10385,7 @@ async function cargarOnb(forzar){
     if (r.canon_plan) r.faltantes = (r.faltantes || []).filter(f => !/canon/i.test(f));
     else if (r.canon_vencido > 0) r.faltantes = [...(r.faltantes || []).filter(f => !/canon/i.test(f)), `Canon: cuota(s) vencida(s) ${$$(r.canon_vencido)}`];
     if (r.docs_pend > 0) r.faltantes = [...(r.faltantes || []), `Documentación legal (${r.docs_pend} pendiente${r.docs_pend === 1 ? "" : "s"})`];
-    r.pasos_ok = PASOS.filter(([, , ok]) => ok(r)).length;
+    r.pasos_ok = pasosOk(r);
     if (r.medios_pago !== true && !(r.faltantes || []).includes("Medios de pago")) r.faltantes = [...(r.faltantes || []), "Medios de pago"];
     if (!["Realizada", "No necesaria"].includes(r.cesion_derechos)) r.faltantes = [...(r.faltantes || []), r.cesion_derechos === "No realizada" ? "Cesión de derechos (no realizada)" : "Cesión de derechos (sin registrar)"];
     if (esTiendaFr(r) && r.contrato_arriendo !== "Firmado") r.faltantes = [...(r.faltantes || []), r.contrato_arriendo === "No firmado" ? "Contrato arriendo tienda (no firmado)" : "Contrato arriendo tienda (sin registrar)"]; });
@@ -10901,7 +10911,7 @@ function dibujarOnb(){
       <td>${esc(r.etapa)}${r.excepcion ? `<br><small style="color:#a1281f">opera con pendientes</small>` : ""}</td>
       <td>${fecha(r.fecha_reserva) || "—"}<br><small>${r.fecha_contrato ? "contrato " + fecha(r.fecha_contrato) : "sin contrato"}${r.dias_sin_activar ? ` · <b ${r.dias_sin_activar > 120 ? 'style="color:#a1281f"' : ""}>${r.dias_sin_activar} días</b>` : ""}${r.dias_en_reserva ? ` · ${r.dias_en_reserva} días en reserva` : ""}</small></td>
       <td>${r.fecha_activacion ? `<span class="onb-ok">${fecha(r.fecha_activacion)}</span>` : `<span class="cf-gris">sin activar</span>${r.etapa === "En activación" && puedeEditar() ? `<br><button class="cf-btn" data-onbact="${esc(r.codigo_atr)}" title="Pone la fecha de activación: pasa a Activada">Activar</button>` : ""}`}</td>
-      <td style="min-width:120px"><div class="pasos-bar">${PASOS.map(([, t, ok]) => `<i class="${ok(r) ? "ok" : ""}" title="${esc(t)}${ok(r) ? " ✓" : " · falta"}"></i>`).join("")}</div><small title="${esc(PASOS.filter(([, , ok]) => !ok(r)).map(([, t]) => "Falta: " + t).join("\n") || "Todo listo")}">${r.pasos_ok}/${PASOS.length}</small></td>
+      <td style="min-width:120px"><div class="pasos-bar">${pasosAplican(r).map(([, t, ok]) => `<i class="${ok(r) ? "ok" : ""}" title="${esc(t)}${ok(r) ? " ✓" : " · falta"}"></i>`).join("")}</div><small title="${esc(pasosAplican(r).filter(([, , ok]) => !ok(r)).map(([, t]) => "Falta: " + t).join("\n") || "Todo listo")}">${r.pasos_ok}/${pasosN(r)}</small></td>
       <td>${r.canon_plan ? `<span class="onb-al-dia" title="Canon en cuotas: ninguna cuota vencida sin pagar">✓ Canon al día con plan de pago</span>` : ""}${(r.faltantes || []).map(f => `<span class="onb-falta">${esc(f)}</span>`).join("") || (r.fecha_activacion ? `<span class="onb-ok">✓ completo</span>` : `<span class="onb-ok">✓ requisitos completos</span><br><small>falta activarla →</small>`)}</td>
       <td>${r.credenciales_en ? `<span class="onb-ok">${fecha(String(r.credenciales_en).slice(0, 10))}</span><br><small>${esc(r.correo_corporativo || "")}</small>`
             : r.fecha_contrato ? `<button class="cf-btn" data-onbcred="${esc(r.codigo_atr)}">Enviar credenciales</button>` : `<span class="cf-gris">—</span>`}</td>
@@ -10933,7 +10943,7 @@ $("onb-xlsx").onclick = () => {
   const b = v => v === true ? "sí" : v === false ? "no" : "";
   const ws = XLSX.utils.aoa_to_sheet([["Id franquicia", "Franquiciado", "Tipo", "Etapa", "Fecha reserva", "Fecha contrato", "Fecha activación", "Días sin activar", "Pasos", "Contrato",
     "Canon 100%", "V°B° legal", "Formación inicial", "Entrevista técnica", "Test CRM y Metodología de Ventas", "Garantía obra", "Seguros TRC y RC", "Falta", "Credenciales enviadas", "Correo corporativo", "Bienvenida AquíClub enviada", "Proveedores presentados"],
-    ...L.map(r => [r.codigo_atr, r.franquiciado, r.tipo, r.etapa, fecha(r.fecha_reserva), fecha(r.fecha_contrato), fecha(r.fecha_activacion), r.dias_sin_activar ?? "", `${r.pasos_ok}/${PASOS.length}`,
+    ...L.map(r => [r.codigo_atr, r.franquiciado, r.tipo, r.etapa, fecha(r.fecha_reserva), fecha(r.fecha_contrato), fecha(r.fecha_activacion), r.dias_sin_activar ?? "", `${r.pasos_ok}/${pasosN(r)}`,
       r.fecha_contrato ? "sí" : "no", b(r.canon_ok), b(r.vb_legal), b(r.formacion_inicial), b(r.entrevista_tecnica), b(r.test_crm), b(r.garantia_obra), b(r.seguros_ok),
       (r.faltantes || []).join(", "), r.credenciales_en ? fecha(String(r.credenciales_en).slice(0, 10)) : "", r.correo_corporativo || "",
       r.bienvenida_aqc_en ? fecha(String(r.bienvenida_aqc_en).slice(0, 10)) : "", r.bienvenida_aqc_n_proveedores ?? ""])]);
@@ -12740,7 +12750,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 180;
+const VERSION_PAGINA = 183;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -14554,7 +14564,7 @@ const FORM_CFG = {
         secc: [["Franquicia", ["codigo_atr", "codigo_umb", "tipo", "estado", "expansion_manager", "n_obras", "link_drive"]],
                ["Franquiciado", ["franquiciado", "rut_franquiciado", "direccion", "comuna", "ciudad", "telefono", "email"]],
                ["Representantes legales", ["rrll1", "rut_rrll1", "rrll2", "rut_rrll2"]],
-               ["Contrato y canon", ["monto_reserva", "canon_entrada_neto", "canon_entrada_total", "fecha_reserva", "fecha_contrato", "fecha_renuncia", "fecha_termino_carencia", "fecha_apertura_tienda", "fecha_activacion"]],
+               ["Contrato y canon", ["monto_reserva", "canon_entrada_neto", "canon_entrada_total", "fecha_reserva", "fecha_contrato", "fecha_renuncia", "pausa_hasta", "pausa_motivo", "fecha_termino_carencia", "fecha_apertura_tienda", "fecha_activacion"]],
                ["Activación", ["vb_legal", "medios_pago", "formacion_inicial", "entrevista_tecnica", "test_crm"]],
                ["Seguros", ["trc_desde", "trc_hasta", "rc_desde", "rc_hasta"]],
                ["Correos corporativos", ["nombre_correo_1", "correo_corporativo_1", "nombre_correo_2", "correo_corporativo_2", "nombre_correo_3", "correo_corporativo_3",
@@ -14691,6 +14701,40 @@ function formValor(c, v){
   if (c.tipo === "monto") { const n = numTxt(v); return n === null ? String(v) : nf.format(Math.round(n * 100) / 100); }
   if (c.tipo === "pct") return mostrarValor(c, v);
   return String(v);
+}
+/* v183 · Getnet (tarjeta, comisión Getnet, servicios de adquirencia) llega SIEMPRE al Santander: el banco se pone solo y no se pregunta
+   (181_getnet_siempre_santander.sql lo asegura también en la base). */
+const esGetnetForm = (medio, item) => /tarjeta/i.test(medio || "") || /comisi[oó]n getnet|adquirencia/i.test(item || "");
+function getnetBanco(raiz){
+  ["ff", "np", "vp"].forEach(px => {
+    const b = (raiz || document).querySelector ? document.getElementById(px + "-banco") : null; if (!b) return;
+    const m = document.getElementById(px + "-medio"), it = document.getElementById(px + "-item");
+    const g = esGetnetForm(m && m.value, it && it.value);
+    if (g) {
+      const santo = [...b.options || []].find(o => /santander/i.test(o.value || o.textContent));
+      if (b.tagName === "SELECT" && santo) b.value = santo.value; else if (b.tagName === "INPUT") b.value = "SANTANDER";
+      b.style.pointerEvents = "none"; b.style.background = "#f3eeea"; b.tabIndex = -1; b.title = "Getnet: siempre Santander";
+      if (!b.parentNode.querySelector(".gn-sant")) b.insertAdjacentHTML("afterend", `<small class="gn-sant f-ayuda">Getnet llega siempre al Santander</small>`);
+    } else if (b.title === "Getnet: siempre Santander") {
+      b.style.pointerEvents = ""; b.style.background = ""; b.tabIndex = 0; b.title = ""; b.parentNode.querySelector(".gn-sant")?.remove();
+    }
+  });
+}
+document.addEventListener("change", e => { if (/^(ff|np|vp)-(medio|item)$/.test(e.target.id || "")) getnetBanco(); });
+new MutationObserver(() => { if (document.getElementById("ff-banco") || document.getElementById("np-banco") || document.getElementById("vp-banco")) getnetBanco(); })
+  .observe(document.body, { childList: true, subtree: true });
+/* v182 · Estado de la franquicia automático (182_estado_franquicia_automatico.sql hace lo mismo en la base) */
+const frFechaISO = v => { const t = String(v ?? "").trim(); let m;
+  if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return t ? t : ""; };
+function estadoFrCalc(r){
+  if (frFechaISO(r.fecha_renuncia)) return "Renunciado";
+  if (frFechaISO(r.fecha_aqui_one)) return "Operativa";
+  const pz = frFechaISO(r.pausa_hasta); if (pz && pz > hoyISO()) return "En pausa";
+  if (frFechaISO(r.fecha_contrato)) return "Contratada - Onboarding";
+  if (frFechaISO(r.fecha_reserva) || (numTxt(r.monto_reserva) || 0) > 0) return "Reserva";
+  return /^R/i.test(r.codigo_atr || "") ? "Contratada - Onboarding" : "Reserva";
 }
 function formCampo(c, v, ro){
   const id = `ff-${c.k}`, req = c.req && !c.ro ? ' <b style="color:#a1281f">*</b>' : "";
