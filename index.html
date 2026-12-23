@@ -1784,6 +1784,18 @@
       <button data-rep="legal" data-mod="firmas" id="menu-legal-f" class="oculto" data-solo-supabase="1">Firma de documentos<small>Subir un PDF y enviarlo a firmar · estado de cada firma<span class="n-ctrl" id="legal-n"></span></small></button>
       <button data-rep="legal" data-mod="contratos" id="menu-legal-c" class="oculto" data-solo-supabase="1">Generación de contratos<small>Modelo + franquiciado + formulario → PDF para firma</small></button>
       <button data-rep="legal" data-mod="modelos" id="menu-legal-m" class="oculto" data-solo-supabase="1">Modelos de contrato<small>Editar el texto de cada contrato · historial</small></button>
+      <h4 class="sep oculto emp-h" data-emp="R75701">Dominicos GO</h4>
+      <button data-rep="emp" data-mod="R75701:clientes" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
+      <button data-rep="emp" data-mod="R75701:banco" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
+      <button data-rep="emp" data-mod="R75701:eerr" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
+      <h4 class="sep oculto emp-h" data-emp="R76901">Nostradomus GO</h4>
+      <button data-rep="emp" data-mod="R76901:clientes" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
+      <button data-rep="emp" data-mod="R76901:banco" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
+      <button data-rep="emp" data-mod="R76901:eerr" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
+      <h4 class="sep oculto emp-h" data-emp="R93601">Chicureo GO</h4>
+      <button data-rep="emp" data-mod="R93601:clientes" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
+      <button data-rep="emp" data-mod="R93601:banco" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
+      <button data-rep="emp" data-mod="R93601:eerr" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
       <h4 class="sep oculto" id="menu-h-cpic">CPI</h4>
       <button data-rep="cpic" data-mod="control" id="menu-cpic-c" class="oculto" data-solo-supabase="1">Control de facturas<small>Lo que le facturan a Atrium y lo que Atrium emite · originales y espejos</small></button>
       <button data-rep="cpic" data-mod="cruce" id="menu-cpic-x" class="oculto" data-solo-supabase="1">Cruce con Softland<small>Libro de ventas y estado de cuenta de proveedores vs ATRIUM GO</small></button>
@@ -2372,6 +2384,11 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-emp" class="oculto">
+      <div class="cp-head"><div><h1 id="emp-tit">Empresa</h1><p id="emp-sub"></p></div>
+        <div class="acciones"><button class="btn sec" onclick="empExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarEmp(EMPV.cod, true)">Actualizar</button></div></div>
+      <div id="emp-cuerpo"></div>
+     </section>
      <section id="vista-cpic" class="oculto">
       <div class="cp-head"><div><h1 id="cpic-tit">CPI · Control de facturas</h1><p id="cpic-sub">Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.</p></div>
         <div class="acciones" id="cpic-acc"><button class="btn sec" onclick="CPIC.mod === 'cruce' ? cpxExcel() : cpicExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarCpic(true)">Actualizar</button></div></div>
@@ -2954,7 +2971,7 @@ async function entrarApp(){
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
-    reuAcceso(); legalAcceso(); await cpiAcceso();
+    reuAcceso(); legalAcceso(); await cpiAcceso(); await empAcceso();
     setTimeout(fcgAvisos, 3000); setInterval(fcgAvisos, 180000);                  // v190 · avisos de facturas a clientes (solicitante)                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
@@ -3707,6 +3724,227 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-cpxband]"); if (b) { CPX2.band = b.dataset.cpxband; return dibujarCruce(); }
 });
 document.addEventListener("change", e => { if (e.target.id === "cpx-anio") { CPIC.anio = +e.target.value; cargarCruce(); } });
+/* =====================================================================
+   v191 · EMPRESAS DEL GRUPO (191_empresas_go.sql): Atrium GO · Dominicos GO · Nostradomus GO · Chicureo GO.
+   Cada empresa vista desde su punto de vista: lo que Atrium le transfiere es INGRESO para ella.
+   ===================================================================== */
+const EMP = { ok: false, empresas: [], nivel: "grupo" };
+const EMPV = { cod: "", d: null, tab: "clientes", anio: "", origen: "", q: "", eAnio: String(new Date().getFullYear()) };
+const EMP_CAT = { Ingreso: ["Transferencia desde ATRIUM", "Aporte de socios", "Préstamo recibido", "Devolución / reembolso", "Otros ingresos"],
+                  Egreso: ["Pago a constructora", "Sueldos y honorarios", "Arriendo", "Impuestos (IVA, PPM)", "Comisiones bancarias", "Retiro de socios", "Traspaso entre cuentas", "Otros egresos"] };
+const EMP_NO_RES = ["Aporte de socios", "Préstamo recibido", "Retiro de socios", "Traspaso entre cuentas", "Transferencia desde ATRIUM", "Pago a ATRIUM"];
+async function empAcceso(){
+  let p = null; try { const r = await db.rpc("emp_permisos"); if (!r.error) p = r.data; } catch (_) {}
+  EMP.ok = !!(p && p.acceso); EMP.empresas = (p && p.empresas) || [];
+  document.querySelectorAll(".menu .emp-h, .menu .emp-btn").forEach(b => b.classList.toggle("oculto", !EMP.ok || !EMP.empresas.some(e => e.codigo === b.dataset.emp)));
+}
+const _dibujarInicioBase191 = dibujarInicio;
+const EMP_INI = { h1: null };
+// EMP.nivel: "grupo" (4 tarjetas) · "atrium" (Atrium GO) · código de empresa (solo esa empresa, como entrar a Atrium GO)
+dibujarInicio = function(){
+  _dibujarInicioBase191.apply(this, arguments);
+  if (!EMP.ok) return;
+  const ar = $("ini-areas"), h1 = document.querySelector("#vista-inicio .ag-h1");
+  if (EMP_INI.h1 === null && h1) EMP_INI.h1 = h1.textContent;
+  ["Empresas GO", ...EMP.empresas.map(e => e.nombre)].forEach(g => ar.querySelector(`[data-ir-area="${CSS.escape(g)}"]`)?.remove());
+  const sub = document.querySelector("#vista-inicio .ag-sub"), bus = document.querySelector("#vista-inicio .ag-buscar");
+  const em = EMP.empresas.find(e => e.codigo === EMP.nivel);
+  if (bus) bus.style.display = EMP.nivel === "atrium" ? "" : "none";
+  $("emp-volver")?.remove();
+  const volver = donde => ar.insertAdjacentHTML("beforebegin", `<div id="emp-volver" style="margin:0 0 10px"><a href="#" data-emp-grupo="1" style="font-weight:600">← Empresas del grupo</a> <small style="color:var(--gris)">· estás en ${esc(donde)}</small></div>`);
+  const card = (attr, t, sub2, desc, letra) => `<button class="area-card" ${attr} style="min-height:190px;padding:28px 18px">
+      <div class="ic" style="width:64px;height:64px;border-radius:18px;font-size:26px;font-weight:800;color:var(--cafe);display:flex;align-items:center;justify-content:center">${esc(letra || t[0])}</div>
+      <div class="tx"><h3 style="font-size:22px">${esc(t)}</h3><div class="cnt">${esc(sub2)}</div><small style="color:var(--gris)">${esc(desc)}</small></div></button>`;
+  if (EMP.nivel === "atrium") {
+    if (h1) h1.textContent = EMP_INI.h1; if (sub) sub.textContent = "Accede a las áreas de control de Atrium.";
+    volver("Atrium GO"); return;
+  }
+  $("ini-mods").innerHTML = "";
+  if (em) {
+    if (h1) h1.textContent = em.nombre; if (sub) sub.textContent = `${em.razon_social || ""} · sus clientes le pagan a ATRIUM y ATRIUM le transfiere su parte.`;
+    volver(em.nombre);
+    ar.innerHTML = `<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+      ${card(`data-emp-mod="${em.codigo}:clientes"`, "Resumen de clientes", "Hoja de control por obra", "Lo pagado por los clientes a ATRIUM, cargos, proveedores, transferencias y saldo", "C")}
+      ${card(`data-emp-mod="${em.codigo}:banco"`, "Registro bancario", "Banco de la empresa", "Ingresos «Transferencia desde ATRIUM» y egresos: constructora, ATRIUM, sueldos…", "B")}
+      ${card(`data-emp-mod="${em.codigo}:eerr"`, "Estado de resultados", "Por mes", "Ventas, descuentos de ATRIUM, costos y gastos · cuadre con ATRIUM", "R")}</div>`;
+    return;
+  }
+  EMP.nivel = "grupo";
+  if (h1) h1.textContent = "¿Qué empresa quieres gestionar?"; if (sub) sub.textContent = "Elige la empresa del grupo.";
+  ar.innerHTML = `<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+    ${card('data-emp-ir="atrium"', "Atrium GO", "Inversiones Atrium Chile SpA", "Dirección, obras, franquicias, bancos de Atrium y control")}
+    ${EMP.empresas.map(e => card(`data-emp-ir="${e.codigo}"`, e.nombre, e.razon_social || e.codigo, "Clientes, banco y estado de resultados de la empresa")).join("")}</div>`;
+};
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-emp-grupo]"); if (g) { e.preventDefault(); EMP.nivel = "grupo"; return irA("inicio"); }
+  const m = e.target.closest("[data-emp-mod]"); if (m) return irA("emp", m.dataset.empMod);
+  const c = e.target.closest("[data-emp-ir]"); if (!c) return;
+  EMP.nivel = c.dataset.empIr; irA("inicio");
+});
+async function cargarEmp(cod, forzar){
+  if (!cod) return;
+  if (cod.includes(":")) { const [c, t] = cod.split(":"); cod = c; EMPV.tab = t || "clientes"; }
+  EMP.nivel = cod;
+  if (EMPV.cod !== cod) { EMPV.cod = cod; EMPV.d = null; }
+  if (!EMPV.d || forzar) {
+    $("emp-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+    const r = await db.rpc("emp_datos", { p_codigo: cod });
+    if (r.error) { $("emp-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(/emp_datos|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 191_empresas_go.sql en Supabase." : r.error.message)}</div>`; return; }
+    EMPV.d = r.data;
+  }
+  dibujarEmp();
+}
+const empS = (L, k) => L.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+function empMovsFiltrados(){
+  const q = sinTilde(EMPV.q || "");
+  return (EMPV.d.movs || []).filter(m => (!EMPV.anio || String(m.fecha || "").startsWith(EMPV.anio)) && (!EMPV.origen || m.origen === EMPV.origen)
+    && (!q || sinTilde([m.categoria, m.obra, m.cliente, m.contraparte, m.descripcion, m.n_documento].filter(Boolean).join(" ")).includes(q)));
+}
+function dibujarEmp(){
+  const d = EMPV.d, e = d.empresa || {}, O = d.obras || [];
+  $("emp-tit").textContent = `${e.nombre || "Empresa"} · ${({ clientes: "Resumen de clientes", banco: "Registro bancario", eerr: "Estado de resultados" })[EMPV.tab] || ""}`;
+  $("emp-sub").innerHTML = `${esc(e.razon_social || "")}${e.rut ? " · RUT " + esc(rut(e.rut)) : ""} · Los clientes le pagan a <b>ATRIUM</b>; ATRIUM le transfiere a la empresa su parte después de descontar royalty, Aquí Club, comisiones y proveedores. En el banco de la empresa eso es un <b>ingreso «Transferencia desde ATRIUM»</b>.`;
+  const K = (t, v, sub, cls = "") => `<div class="sf-kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  let h = "";
+  if (EMPV.tab === "clientes") {
+    const ct = empS(O, "contrato_total"), rc = empS(O, "recibido_cliente");
+    h += `<div class="sf-kpis">
+      ${K("Contratos", $$(ct), `${O.length} obra(s) · neto ${$$(empS(O, "contrato_neto"))}`)}
+      ${K("Pagado por los clientes a ATRIUM", $$(rc), `por cobrar ${$$(ct - rc)}`, "verde")}
+      ${K("Transferido por ATRIUM a la empresa", $$(empS(O, "transferido")), "ingresos en el banco de la empresa", "verde")}
+      ${K("Proveedores pagados por ATRIUM", $$(empS(O, "proveedores")), "materiales de las obras, con fondos de la empresa")}
+      ${K("Cargos de ATRIUM (royalty, Aquí Club, Getnet)", $$(empS(O, "cargos")), "descontados antes de transferir")}
+      ${K("Saldo en ATRIUM", $$(empS(O, "saldo_atrium")), "dinero de la empresa que aún tiene ATRIUM", empS(O, "saldo_atrium") < 0 ? "al" : "")}
+      ${K("Facturado a clientes", $$(empS(O, "facturado_cliente")), `por facturar ${$$(Math.max(0, rc - empS(O, "facturado_cliente")))}`)}</div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Cliente</th><th>Obra · CC</th><th>Estado</th><th>Fecha contrato</th><th class="n">Contrato</th><th class="n">Recibido cliente</th><th class="n">Por cobrar</th>
+      <th class="n">Facturado</th><th class="n">Proveedores</th><th class="n">Cargos</th><th class="n">Transferido por ATRIUM</th><th class="n">Otros</th><th class="n">Saldo en ATRIUM</th></tr></thead><tbody>
+      ${O.map(o => `<tr><td><b>${esc(o.cliente || "")}</b><br><small>${esc(o.rut_cliente ? rut(o.rut_cliente) : "")}</small></td><td><small>${esc(o.obra)}${o.cc ? "<br>CC " + esc(o.cc) : ""}</small></td><td>${esc(o.estado || "")}</td><td>${fecha(o.fecha_contrato)}</td>
+        <td class="n">${$$(o.contrato_total)}</td><td class="n">${$$(o.recibido_cliente)}${Number(o.cliente_por_conciliar) ? `<br><small>+${$$(o.cliente_por_conciliar)} por conciliar</small>` : ""}</td><td class="n">${$$(Number(o.contrato_total || 0) - Number(o.recibido_cliente || 0))}</td>
+        <td class="n">${$$(o.facturado_cliente)}</td><td class="n">${$$(o.proveedores)}</td><td class="n">${$$(o.cargos)}</td><td class="n"><b>${$$(o.transferido)}</b></td><td class="n">${$$(o.otros)}</td><td class="n"><b>${$$(o.saldo_atrium)}</b></td></tr>`).join("") || `<tr><td colspan="13" class="cp-vacio">La empresa aún no tiene obras.</td></tr>`}
+      ${O.length ? `<tr style="font-weight:700;background:#f1e9e4"><td colspan="4">Total</td><td class="n">${$$(ct)}</td><td class="n">${$$(rc)}</td><td class="n">${$$(ct - rc)}</td><td class="n">${$$(empS(O, "facturado_cliente"))}</td><td class="n">${$$(empS(O, "proveedores"))}</td>
+        <td class="n">${$$(empS(O, "cargos"))}</td><td class="n">${$$(empS(O, "transferido"))}</td><td class="n">${$$(empS(O, "otros"))}</td><td class="n">${$$(empS(O, "saldo_atrium"))}</td></tr>` : ""}</tbody></table></div>
+    <p class="nota-g">Hoja de control (validador): todo esto pasa por la cuenta de ATRIUM. Saldo en ATRIUM = pagado por el cliente − proveedores − cargos − transferido ± otros (lo conciliado o N/A). Es lo que ATRIUM aún debe transferir a la empresa por esa obra.</p>
+    ${(d.cargos || []).length ? `<h3 style="margin:16px 0 6px">Cobros de ATRIUM a la empresa</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Concepto</th><th class="n">N°</th><th class="n">Cobrado</th><th class="n">Pagado</th><th class="n">Pendiente</th></tr></thead><tbody>
+      ${d.cargos.map(c => `<tr><td>${esc(c.item)}</td><td class="n">${c.n}</td><td class="n">${$$(c.cobrado)}</td><td class="n">${$$(c.pagado)}</td><td class="n">${$$(Number(c.cobrado) - Number(c.pagado))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  } else if (EMPV.tab === "banco") {
+    const M = empMovsFiltrados(), anios = [...new Set((d.movs || []).map(m => String(m.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
+    const ing = empS(M.filter(m => m.sentido === "Ingreso"), "monto"), egr = empS(M.filter(m => m.sentido === "Egreso"), "monto");
+    h += `<div class="rf-top sf-ctrl"><label>Año<select id="emp-anio"><option value="">Todos</option>${anios.map(a => `<option ${EMPV.anio === a ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      <label>Origen<select id="emp-origen"><option value="">Todos</option><option value="ATRIUM" ${EMPV.origen === "ATRIUM" ? "selected" : ""}>Desde registros de ATRIUM</option><option value="MANUAL" ${EMPV.origen === "MANUAL" ? "selected" : ""}>Ingresados a mano</option></select></label>
+      <label>Buscar<input id="emp-q" value="${esc(EMPV.q)}" placeholder="Categoría, obra, cliente, contraparte…" style="min-width:220px"></label>
+      <button class="btn" data-empnuevo="1" style="align-self:flex-end">+ Nuevo movimiento</button></div>
+      <div class="sf-kpis">${K("Ingresos", $$(ing), `${M.filter(m => m.sentido === "Ingreso").length} movimiento(s)`, "verde")}${K("Egresos", $$(egr), `${M.filter(m => m.sentido === "Egreso").length} movimiento(s)`)}${K("Saldo del período", $$(ing - egr), "ingresos − egresos", ing - egr < 0 ? "al" : "")}</div>`;
+    let ac = 0;
+    h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Categoría</th><th>Obra · cliente</th><th>Contraparte</th><th>Descripción</th><th>N° doc.</th><th class="n">Ingreso</th><th class="n">Egreso</th><th class="n">Saldo</th><th>Origen</th><th></th></tr></thead><tbody>
+      ${M.map(m => { ac += (m.sentido === "Ingreso" ? 1 : -1) * Number(m.monto || 0);
+        return `<tr><td style="white-space:nowrap">${fecha(m.fecha)}</td><td>${esc(m.categoria)}</td><td><small>${esc([m.cliente, m.obra].filter(Boolean).join(" · "))}</small></td><td><small>${esc(m.contraparte || "")}</small></td>
+          <td><small>${esc(m.descripcion || "")}${m.banco ? " · " + esc(m.banco) : ""}</small></td><td><small>${esc(m.n_documento || "")}</small></td>
+          <td class="n">${m.sentido === "Ingreso" ? $$(m.monto) : ""}</td><td class="n">${m.sentido === "Egreso" ? $$(m.monto) : ""}</td><td class="n">${$$(ac)}</td>
+          <td>${m.origen === "ATRIUM" ? `<span class="pill parcial" title="Viene de los registros de ATRIUM">ATRIUM${m.conciliado ? "" : " · sin conciliar"}</span>` : `<span class="pill ok">Manual</span>`}</td>
+          <td>${m.origen === "MANUAL" ? `<button class="cf-btn" data-empedit="${esc(m.id)}">Editar</button> <button class="cf-btn" data-empanular="${esc(m.id)}">Anular</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="11" class="cp-vacio">Sin movimientos con estos filtros.</td></tr>`}</tbody></table></div>
+      <p class="nota-g">Los movimientos marcados <b>ATRIUM</b> salen solos de los registros de ATRIUM: las <b>transferencias desde ATRIUM</b> (el único ingreso por obras de la empresa) y los pagos de la empresa a ATRIUM (canon, arriendo, plataforma…). Agrega con <b>+ Nuevo movimiento</b> lo demás que pasa por el banco de la empresa: pagos a la constructora, sueldos, impuestos, comisiones del banco… Anular no borra: queda en el historial.</p>`;
+  } else if (EMPV.tab === "eerr") h += empEerrHTML();
+  $("emp-cuerpo").innerHTML = h;
+}
+function empEerrLineas(pred){
+  const d = EMPV.d, P = (d.pagos || []).filter(x => pred(String(x.fecha || ""))), C = (d.cobros_atrium || []).filter(x => x.pagado && pred(String(x.fecha || "")));
+  const M = (d.movs || []).filter(m => m.origen === "MANUAL" && pred(String(m.fecha || "")));
+  const sumP = f => P.filter(f).reduce((a, x) => a + Number(x.monto || 0), 0);
+  const ventas = sumP(x => x.clase === "cliente"), roy = -sumP(x => /^royalty/i.test(x.item)), aqc = -sumP(x => /^aqu. club/i.test(x.item)),
+    com = -sumP(x => /comisi.n getnet|adquirencia/i.test(x.item)), prov = -sumP(x => x.clase === "prov"), otros = sumP(x => x.clase === "otro"), transf = -sumP(x => x.clase === "transfer");
+  const cobros = C.reduce((a, x) => a + Number(x.monto || 0), 0);
+  const constr = M.filter(m => m.sentido === "Egreso" && m.categoria === "Pago a constructora").reduce((a, m) => a + Number(m.monto), 0);
+  const gastos = M.filter(m => m.sentido === "Egreso" && m.categoria !== "Pago a constructora" && !EMP_NO_RES.includes(m.categoria)).reduce((a, m) => a + Number(m.monto), 0);
+  const oting = M.filter(m => m.sentido === "Ingreso" && !EMP_NO_RES.includes(m.categoria)).reduce((a, m) => a + Number(m.monto), 0);
+  const transfBanco = transf + M.filter(m => m.sentido === "Ingreso" && m.categoria === "Transferencia desde ATRIUM").reduce((a, m) => a + Number(m.monto), 0);
+  const res = ventas - roy - aqc - com - prov + otros - cobros - constr - gastos + oting;
+  return { ventas, roy, aqc, com, prov, otros, cobros, constr, gastos, oting, res, transf, transfBanco, varSaldo: ventas - roy - aqc - com - prov + otros - transf };
+}
+function empEerrHTML(){
+  const d = EMPV.d, anios = [...new Set([...(d.pagos || []), ...(d.movs || [])].map(x => String(x.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (!anios.includes(EMPV.eAnio) && anios.length) EMPV.eAnio = anios[0];
+  const A = EMPV.eAnio, MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const cols = MES.map((m, i) => empEerrLineas(f => f.startsWith(`${A}-${String(i + 1).padStart(2, "0")}`))), tot = empEerrLineas(f => f.startsWith(A));
+  const fila = (t, k, sign, cls = "") => `<tr class="${cls}"><td>${t}</td>${cols.map(c => `<td class="n">${c[k] ? $$(sign * c[k]) : ""}</td>`).join("")}<td class="n"><b>${$$(sign * tot[k])}</b></td></tr>`;
+  const sep = t => `<tr><td colspan="14" style="background:#f6f0ec;font-weight:700;font-size:12px">${t}</td></tr>`;
+  const ok = Math.abs(tot.transf - tot.transfBanco) <= 2;
+  return `<div class="rf-top sf-ctrl"><label>Año<select id="emp-eanio">${(anios.length ? anios : [A]).map(a => `<option ${a === A ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
+    <div class="sf-kpis">
+      <div class="sf-kpi verde"><span>Pagado por clientes a ATRIUM</span><b>${$$(tot.ventas)}</b><small>ventas de la empresa (con IVA) · neto ≈ ${$$(Math.round(tot.ventas / 1.19))}</small></div>
+      <div class="sf-kpi"><span>Transferido por ATRIUM</span><b>${$$(tot.transf)}</b><small>ingreso en el banco de la empresa</small></div>
+      <div class="sf-kpi ${tot.res < 0 ? "al" : "verde"}"><span>Resultado ${A}</span><b>${$$(tot.res)}</b><small>montos con IVA (aproximado, flujo)</small></div></div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Concepto</th>${MES.map(m => `<th class="n">${m}</th>`).join("")}<th class="n">Total ${A}</th></tr></thead><tbody>
+      ${sep("Ingresos")}${fila("Ventas: pagado por los clientes a ATRIUM", "ventas", 1)}${fila("Otros ingresos de la empresa (banco)", "oting", 1)}
+      ${sep("Descuentos de ATRIUM (validador: deben calzar con lo pactado)")}${fila("Royalty canal y marketing", "roy", -1)}${fila("Aquí Club", "aqc", -1)}${fila("Comisiones Getnet y servicios de adquirencia", "com", -1)}
+      ${sep("Costos de las obras")}${fila("Materiales / proveedores pagados por ATRIUM", "prov", -1)}${fila("Pagos a la constructora (banco)", "constr", -1)}${fila("Otros movimientos de obras en ATRIUM", "otros", 1)}
+      ${sep("Gastos de la empresa")}${fila("Cobros de ATRIUM (canon, arriendo, plataforma, cartelería)", "cobros", -1)}${fila("Otros gastos (sueldos, impuestos, banco…)", "gastos", -1)}
+      ${fila("<b>Resultado</b>", "res", 1, "tot")}</tbody></table></div>
+    <h3 style="margin:16px 0 6px">Cuadre con ATRIUM ${A}</h3>
+    <div class="tabla-wrap"><table class="cp" style="max-width:720px"><tbody>
+      <tr><td>Pagado por los clientes a ATRIUM</td><td class="n">${$$(tot.ventas)}</td></tr>
+      <tr><td>− Royalty, Aquí Club y comisiones</td><td class="n">${$$(-(tot.roy + tot.aqc + tot.com))}</td></tr>
+      <tr><td>− Proveedores pagados por ATRIUM</td><td class="n">${$$(-tot.prov)}</td></tr><tr><td>± Otros movimientos de obras en ATRIUM</td><td class="n">${$$(tot.otros)}</td></tr>
+      <tr><td>− Transferido por ATRIUM a la empresa</td><td class="n">${$$(-tot.transf)}</td></tr>
+      <tr style="font-weight:700;background:#f1e9e4"><td>= Variación del saldo de la empresa en ATRIUM</td><td class="n">${$$(tot.varSaldo)}</td></tr>
+      <tr><td>Transferencias desde ATRIUM registradas en el banco de la empresa</td><td class="n">${$$(tot.transfBanco)} ${ok ? '<span class="pill ok">calza</span>' : `<span class="pill no">dif. ${$$(tot.transfBanco - tot.transf)}</span>`}</td></tr></tbody></table></div>
+    <p class="nota-g">El estado de resultados usa lo registrado en ATRIUM (conciliado o N/A, por fecha de cartola) y los movimientos del banco de la empresa ingresados a mano. No cuenta como resultado: transferencias desde ATRIUM (ya están reflejadas en las ventas menos descuentos), aportes, préstamos, retiros ni traspasos. Montos con IVA: el IVA y los costos que la empresa paga por fuera se ven en su contabilidad.</p>`;
+}
+async function empEditar(m){
+  const O = EMPV.d.obras || [], v = m || { fecha: hoyISO(), sentido: "Egreso" };
+  const r = await modal(`<h3>${m ? "Editar" : "Nuevo"} movimiento · ${esc(EMPV.d.empresa.nombre)}</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 10px">
+      <label class="campo">Fecha<input type="date" id="em-f" value="${esc(String(v.fecha || "").slice(0, 10))}"></label>
+      <label class="campo">Tipo<select id="em-s"><option ${v.sentido === "Ingreso" ? "selected" : ""}>Ingreso</option><option ${v.sentido === "Egreso" ? "selected" : ""}>Egreso</option></select></label>
+      <label class="campo">Categoría<input id="em-c" list="em-cats" value="${esc(v.categoria || "")}" placeholder="Elige o escribe"></label>
+      <label class="campo">Monto<input id="em-m" inputmode="numeric" value="${v.monto ? nf.format(v.monto) : ""}"></label>
+      <label class="campo">Obra (opcional)<select id="em-o"><option value="">—</option>${O.map(o => `<option value="${esc(o.obra)}" ${v.obra === o.obra ? "selected" : ""}>${esc(o.cliente || "")} · ${esc(o.obra)}</option>`).join("")}</select></label>
+      <label class="campo">Contraparte<input id="em-cp" value="${esc(v.contraparte || "")}" placeholder="Cliente, proveedor, banco…"></label>
+      <label class="campo">Banco / cuenta<input id="em-b" value="${esc(v.banco || "")}"></label>
+      <label class="campo">N° documento<input id="em-n" value="${esc(v.n_documento || "")}" placeholder="Factura, transferencia…"></label></div>
+    <label class="campo">Descripción<input id="em-d" value="${esc(v.descripcion || "")}"></label>
+    <datalist id="em-cats">${[...EMP_CAT.Ingreso, ...EMP_CAT.Egreso].map(c => `<option value="${esc(c)}">`).join("")}</datalist>`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Guardar", fn: async f => {
+      const g = id => f.querySelector(id).value;
+      const { data, error } = await db.rpc("emp_mov_guardar", { p: { id: m ? String(m.id).slice(1) : null, codigo: EMPV.cod, fecha: g("#em-f"), sentido: g("#em-s"), categoria: g("#em-c"),
+        monto: g("#em-m"), obra: g("#em-o"), contraparte: g("#em-cp"), descripcion: g("#em-d"), banco: g("#em-b"), n_documento: g("#em-n") } });
+      if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return data; } }]);
+  if (r) { toast("✓ Movimiento guardado."); cargarEmp(EMPV.cod, true); }
+}
+function empExcel(){
+  if (!EMPV.d) return;
+  const d = EMPV.d, wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Cliente", "RUT", "Obra", "CC", "Estado", "Fecha contrato", "Contrato", "Recibido cliente", "Por conciliar", "Por cobrar", "Facturado", "Proveedores", "Cargos", "Transferido a la empresa", "Otros", "Saldo en Atrium"],
+    ...(d.obras || []).map(o => [o.cliente, o.rut_cliente, o.obra, o.cc, o.estado, fecha(o.fecha_contrato), +o.contrato_total || 0, +o.recibido_cliente, +o.cliente_por_conciliar, (+o.contrato_total || 0) - (+o.recibido_cliente),
+      +o.facturado_cliente, +o.proveedores, +o.cargos, +o.transferido, +o.otros, +o.saldo_atrium])]), "Resumen clientes");
+  let ac = 0;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Tipo", "Categoría", "Obra", "Cliente", "Contraparte", "Descripción", "Banco", "N° doc.", "Ingreso", "Egreso", "Saldo", "Origen"],
+    ...empMovsFiltrados().map(m => { ac += (m.sentido === "Ingreso" ? 1 : -1) * Number(m.monto || 0);
+      return [fecha(m.fecha), m.sentido, m.categoria, m.obra || "", m.cliente || "", m.contraparte || "", m.descripcion || "", m.banco || "", m.n_documento || "", m.sentido === "Ingreso" ? +m.monto : "", m.sentido === "Egreso" ? +m.monto : "", ac, m.origen]; })]), "Registro bancario");
+  const A = EMPV.eAnio, cols = Array.from({ length: 12 }, (_, i) => empEerrLineas(f => f.startsWith(`${A}-${String(i + 1).padStart(2, "0")}`))), tot = empEerrLineas(f => f.startsWith(A));
+  const F = (t, k, sg) => [t, ...cols.map(c => sg * c[k]), sg * tot[k]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Concepto", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic", `Total ${A}`],
+    F("Ventas: pagado por clientes a ATRIUM", "ventas", 1), F("Otros ingresos (banco)", "oting", 1), F("Royalty canal y marketing", "roy", -1), F("Aquí Club", "aqc", -1),
+    F("Comisiones Getnet y adquirencia", "com", -1), F("Proveedores pagados por ATRIUM", "prov", -1), F("Pagos a la constructora (banco)", "constr", -1), F("Otros movimientos de obras en ATRIUM", "otros", 1),
+    F("Cobros de ATRIUM (canon, arriendo, plataforma, cartelería)", "cobros", -1), F("Otros gastos (banco)", "gastos", -1), F("Resultado", "res", 1), [],
+    F("Transferido por ATRIUM (según ATRIUM)", "transf", 1), F("Transferencias desde ATRIUM en el banco", "transfBanco", 1)]), `Estado resultados ${A}`);
+  XLSX.writeFile(wb, `${d.empresa.nombre} - ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-emptab]"); if (t) { EMPV.tab = t.dataset.emptab; return dibujarEmp(); }
+  if (e.target.closest("[data-empnuevo]")) return empEditar(null);
+  const ed = e.target.closest("[data-empedit]"); if (ed) return empEditar((EMPV.d.movs || []).find(m => m.id === ed.dataset.empedit));
+  const an = e.target.closest("[data-empanular]");
+  if (an) { const ok = await modal(`<h3>Anular movimiento</h3><p class="nota-g">No se borra: queda en el historial con el motivo.</p><label class="campo">Motivo<input id="em-mot"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Anular", fn: async f => { const { error } = await db.rpc("emp_mov_anular", { p: { id: an.dataset.empanular.slice(1), motivo: f.querySelector("#em-mot").value } });
+        if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return true; } }]);
+    if (ok) { toast("Movimiento anulado."); cargarEmp(EMPV.cod, true); } }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "emp-anio") { EMPV.anio = e.target.value; dibujarEmp(); }
+  if (e.target.id === "emp-origen") { EMPV.origen = e.target.value; dibujarEmp(); }
+  if (e.target.id === "emp-eanio") { EMPV.eAnio = e.target.value; dibujarEmp(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "emp-q") { EMPV.q = e.target.value; clearTimeout(EMPV.t); EMPV.t = setTimeout(() => { dibujarEmp(); const i = $("emp-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
 async function legalAcceso(){
   let p = null;
   try { const r = await db.rpc("legal_permisos"); if (!r.error) p = r.data; } catch (_) {}
@@ -4161,7 +4399,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const VISTAS = ["cpic", "legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["emp", "cpic", "legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -4189,6 +4427,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "reu") cargarReu();
   if (rep === "legal") cargarLegal(mod);
   if (rep === "cpic") { CPIC.mod = mod || "control"; cargarCpic(); }
+  if (rep === "emp") cargarEmp(mod);
   if (rep === "pend") cargarPend();
   if (rep === "rfoc") cargarRfoc();
   if (rep === "fesp") cargarFesp();
@@ -13055,7 +13294,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 190;
+const VERSION_PAGINA = 192;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
