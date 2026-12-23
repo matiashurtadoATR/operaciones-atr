@@ -3643,8 +3643,8 @@ function dibujarCruce(){
   const d = CPX2.d; if (!d) return;
   const anios = (CPIC.d && CPIC.d.anios && CPIC.d.anios.length) ? CPIC.d.anios : [CPIC.anio, CPIC.anio - 1];
   let h = `<div class="rf-top sf-ctrl"><label>Año<select id="cpx-anio">${anios.map(a => `<option ${+a === +CPIC.anio ? "selected" : ""}>${a}</option>`).join("")}</select></label>
-      <label class="btn" style="cursor:pointer">Subir Libro de ventas (Excel)<input type="file" id="cpx-fven" accept=".xlsx,.xls" style="display:none"></label>
-      <label class="btn" style="cursor:pointer">Subir Estado de cuenta proveedores (Excel)<input type="file" id="cpx-fprov" accept=".xlsx,.xls" style="display:none"></label></div>
+      <label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Libro de ventas (Excel)<input type="file" id="cpx-fven" accept=".xlsx,.xls" style="display:none"></label>
+      <label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Estado de cuenta proveedores (Excel)<input type="file" id="cpx-fprov" accept=".xlsx,.xls" style="display:none"></label></div>
     <div class="chips" style="margin-bottom:12px"><button class="chip ${CPX2.tab === "ventas" ? "activo" : ""}" data-cpxtab="ventas">Ventas (lo que emite Atrium)${CPX2.nomV ? " · " + esc(CPX2.nomV) : ""}</button>
       <button class="chip ${CPX2.tab === "prov" ? "activo" : ""}" data-cpxtab="prov">Proveedores (lo que le facturan a Atrium)${CPX2.nomP ? " · " + esc(CPX2.nomP) : ""}</button></div>`;
   const K = (k, t, n, sub, cls) => `<div class="sf-kpi ${cls} sf-clic ${CPX2.band === k ? "sf-on" : ""}" data-cpxband="${k}" style="cursor:pointer"><span>${t}</span><b>${n}</b><small>${sub}</small></div>`;
