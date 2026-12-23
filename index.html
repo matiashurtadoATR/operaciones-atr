@@ -1786,6 +1786,7 @@
       <button data-rep="legal" data-mod="modelos" id="menu-legal-m" class="oculto" data-solo-supabase="1">Modelos de contrato<small>Editar el texto de cada contrato · historial</small></button>
       <h4 class="sep oculto" id="menu-h-cpic">CPI</h4>
       <button data-rep="cpic" data-mod="control" id="menu-cpic-c" class="oculto" data-solo-supabase="1">Control de facturas<small>Lo que le facturan a Atrium y lo que Atrium emite · originales y espejos</small></button>
+      <button data-rep="cpic" data-mod="cruce" id="menu-cpic-x" class="oculto" data-solo-supabase="1">Cruce con Softland<small>Libro de ventas y estado de cuenta de proveedores vs ATRIUM GO</small></button>
       <h4 class="sep">Administración</h4>
       <h5 class="req-ses oculto">Herramientas</h5>
       <button data-rep="panel" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto" title="PDF, correos y automatizaciones. Corre en este computador (iniciar_panel.py).">Panel de operaciones<small><span class="tag-p">PANEL</span>Inicio · todas las tareas</small></button>
@@ -2372,8 +2373,8 @@
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
      <section id="vista-cpic" class="oculto">
-      <div class="cp-head"><div><h1>CPI · Control de facturas</h1><p>Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.</p></div>
-        <div class="acciones"><button class="btn sec" onclick="cpicExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarCpic(true)">Actualizar</button></div></div>
+      <div class="cp-head"><div><h1 id="cpic-tit">CPI · Control de facturas</h1><p id="cpic-sub">Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.</p></div>
+        <div class="acciones" id="cpic-acc"><button class="btn sec" onclick="CPIC.mod === 'cruce' ? cpxExcel() : cpicExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarCpic(true)">Actualizar</button></div></div>
       <div id="cpic-cuerpo"></div>
      </section>
      <section id="vista-legal" class="oculto">
@@ -3448,9 +3449,14 @@ async function cpiAcceso(){
   let p = null;
   try { const r = await db.rpc("cpi_permisos"); if (!r.error) p = r.data; } catch (_) {}
   CPIC.ok = !!(p && p.acceso);
-  ["menu-h-cpic", "menu-cpic-c"].forEach(id => $(id) && $(id).classList.toggle("oculto", !CPIC.ok));
+  ["menu-h-cpic", "menu-cpic-c", "menu-cpic-x"].forEach(id => $(id) && $(id).classList.toggle("oculto", !CPIC.ok));
 }
 async function cargarCpic(forzar){
+  const cruce = CPIC.mod === "cruce";
+  $("cpic-tit").textContent = cruce ? "CPI · Cruce con Softland" : "CPI · Control de facturas";
+  $("cpic-sub").innerHTML = cruce ? "Sube el <b>Libro de ventas</b> y/o el <b>Estado de cuenta de proveedores</b> exportados de Softland (Excel): se cruzan con ATRIUM GO por folio (ventas) y por RUT + N° de documento (proveedores). Los archivos se leen en este computador; no se guardan en la base."
+    : "Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.";
+  if (cruce) return cargarCruce(forzar);
   if (CPIC.d && CPIC.d.anio === CPIC.anio && !forzar) return dibujarCpic();
   $("cpic-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
   const r = await db.rpc("cpi_datos", { p_anio: CPIC.anio });
@@ -3555,6 +3561,151 @@ document.addEventListener("click", e => {
   const m = e.target.closest("[data-cpicmes]"); if (m) { const k = +m.dataset.cpicmes; CPIC.abiertos.has(k) ? CPIC.abiertos.delete(k) : CPIC.abiertos.add(k); return dibujarCpic(); }
   const pv = e.target.closest("[data-cpicprov]"); if (pv) { CPIC.prov = CPIC.prov === pv.dataset.cpicprov ? "" : pv.dataset.cpicprov; return dibujarCpic(); }
 });
+/* ---------- v188 · CPI · Cruce con Softland ---------- */
+const CPX2 = { anio: null, d: null, ven: null, prov: null, nomV: "", nomP: "", tab: "ventas", band: "" };
+const cpxRut = v => { const t = String(v ?? "").replace(/[^0-9kK]/g, ""); return t.length > 1 ? t.slice(0, -1).replace(/^0+/, "") : ""; };
+const cpxIso = v => { if (!v) return ""; if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v)); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : String(v).slice(0, 10); };
+async function cargarCruce(forzar){
+  const anio = CPIC.anio;
+  if (!CPX2.d || CPX2.anio !== anio || forzar) {
+    $("cpic-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+    const r = await db.rpc("cpi_cruce_datos", { p_anio: anio });
+    if (r.error) { $("cpic-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(/cpi_cruce_datos|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 188_cpi_cruce_softland.sql en Supabase." : r.error.message)}</div>`; return; }
+    CPX2.d = r.data; CPX2.anio = anio;
+  }
+  dibujarCruce();
+}
+function cpxLeerVentas(wb){
+  const ws = wb.Sheets[wb.SheetNames[0]], rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }), out = [];
+  rows.forEach(r => { const cod = Number(r[0]); if ((cod === 33 || cod === 61) && r[1] != null && !isNaN(Number(r[1])))
+    out.push({ cod, folio: Number(r[1]), fecha: cpxIso(r[2]), rut: cpxRut(r[3]), nombre: String(r[4] || "").trim(), exento: +r[5] || 0, neto: +r[6] || 0, iva: +r[7] || 0, total: +r[8] || 0 }); });
+  return out;
+}
+function cpxLeerProv(wb){
+  const ws = wb.Sheets[wb.SheetNames[0]], rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }), m = new Map();
+  let rut = "", nom = "";
+  rows.forEach(r => {
+    if (String(r[0] || "").trim().startsWith("Código")) { rut = String(r[1] ?? "").replace(/\D/g, "").replace(/^0+/, ""); nom = String(r[4] || "").trim(); return; }
+    const t = r[0], n = r[1];
+    if (typeof t === "number" && t >= 1 && t <= 4 && typeof n === "number") {
+      const monto = t === 3 ? -(+r[10] || 0) : (+r[11] || 0), k = `${rut}|${n}|${t === 3 ? "NC" : "F"}`;
+      if (m.has(k)) m.get(k).monto += monto;
+      else m.set(k, { rut, proveedor: nom, tipo: t, nc: t === 3, numero: n, fecha: cpxIso(r[2]), monto, desc: String(r[13] || "") });
+    }
+  });
+  return [...m.values()];
+}
+async function cpxSubir(e, cual){
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
+    if (cual === "ven") { CPX2.ven = cpxLeerVentas(wb); CPX2.nomV = f.name; if (!CPX2.ven.length) return toast("No encontré documentos (códigos 33/61) en ese archivo: ¿es el Libro de ventas de Softland?"); CPX2.tab = "ventas"; }
+    else { CPX2.prov = cpxLeerProv(wb); CPX2.nomP = f.name; if (!CPX2.prov.length) return toast("No encontré documentos de proveedores en ese archivo: ¿es el Estado de cuenta auxiliares de Softland?"); CPX2.tab = "prov"; }
+    CPX2.band = ""; dibujarCruce();
+  } catch (err) { toast("No pude leer el archivo: " + esc(err.message)); }
+}
+function cpxVentas(){
+  const S = (CPX2.ven || []).filter(x => x.fecha.slice(0, 4) === String(CPX2.anio));
+  if (!S.length) return null;
+  const desde = S.reduce((a, x) => x.fecha < a ? x.fecha : a, "9999"), hasta = S.reduce((a, x) => x.fecha > a ? x.fecha : a, "");
+  const A = new Map(); (CPX2.d.emi || []).forEach(e => { const n = parseInt(e.numero, 10); if (!isNaN(n)) A.set(`${e.tipo_doc === "Nota Crédito" ? 61 : 33}|${n}`, e); });
+  const B = { ok: [], monto: [], anul: [], rev: [], fecha: [], soloS: [], soloA: [] }, vistos = new Set();
+  S.forEach(s => { const k = `${s.cod}|${s.folio}`, a = A.get(k); vistos.add(k);
+    if (!a) return B.soloS.push({ s });
+    const ra = cpxRut(a.rut_receptor), dm = Math.abs(Math.abs(s.total) - Math.abs(+a.total || 0));
+    if (a.estado === "Anulada" && s.total) B.anul.push({ s, a });
+    else if (dm > 2) B.monto.push({ s, a, dif: Math.abs(s.total) - Math.abs(+a.total || 0) });
+    else if (s.rut && ra && s.rut !== ra) B.rev.push({ s, a });
+    else if (a.fecha && a.fecha !== s.fecha) B.fecha.push({ s, a });
+    else B.ok.push({ s, a }); });
+  A.forEach((a, k) => { if (!vistos.has(k) && a.fecha && a.fecha >= desde && a.fecha <= hasta && a.estado !== "Anulada") B.soloA.push({ a }); });
+  return { B, desde, hasta, n: S.length };
+}
+function cpxProv(){
+  const anio = String(CPX2.anio), ruts = new Set((CPX2.d.ruts_prov || []).map(cpxRut));
+  const all = (CPX2.prov || []).filter(x => x.fecha.slice(0, 4) === anio);
+  if (!all.length) return null;
+  const S = all.filter(x => ruts.has(x.rut)), otros = all.filter(x => !ruts.has(x.rut));
+  const A = new Map(); (CPX2.d.comp || []).forEach(c => { const n = String(c.numero || "").replace(/\D/g, ""); if (n) A.set(`${cpxRut(c.rut)}|${+n}|${c.tipo_doc === "Nota Crédito" ? "NC" : "F"}`, c); });
+  const B = { ok: [], monto: [], digit: [], soloS: [], soloA: [] }, vistos = new Set();
+  S.forEach(s => { const k = `${s.rut}|${s.numero}|${s.nc ? "NC" : "F"}`, a = A.get(k); vistos.add(k);
+    if (!a) return B.soloS.push({ s });
+    const dm = Math.abs(Math.abs(s.monto) - Math.abs(+a.total || 0));
+    (dm > 2 ? B.monto : B.ok).push({ s, a, dif: Math.abs(s.monto) - Math.abs(+a.total || 0) }); });
+  A.forEach((a, k) => { if (!vistos.has(k)) B.soloA.push({ a }); });
+  // posibles errores de digitación: mismo proveedor y mismo monto, distinto N°
+  B.soloA = B.soloA.filter(x => { const i = B.soloS.findIndex(y => y.s.rut === cpxRut(x.a.rut) && Math.abs(Math.abs(y.s.monto) - Math.abs(+x.a.total || 0)) <= 2 && Math.abs(+x.a.total || 0) > 0);
+    if (i < 0) return true; B.digit.push({ s: B.soloS[i].s, a: x.a }); B.soloS.splice(i, 1); return false; });
+  return { B, n: S.length, otros };
+}
+function dibujarCruce(){
+  const d = CPX2.d; if (!d) return;
+  const anios = (CPIC.d && CPIC.d.anios && CPIC.d.anios.length) ? CPIC.d.anios : [CPIC.anio, CPIC.anio - 1];
+  let h = `<div class="rf-top sf-ctrl"><label>Año<select id="cpx-anio">${anios.map(a => `<option ${+a === +CPIC.anio ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      <label class="btn" style="cursor:pointer">Subir Libro de ventas (Excel)<input type="file" id="cpx-fven" accept=".xlsx,.xls" style="display:none"></label>
+      <label class="btn" style="cursor:pointer">Subir Estado de cuenta proveedores (Excel)<input type="file" id="cpx-fprov" accept=".xlsx,.xls" style="display:none"></label></div>
+    <div class="chips" style="margin-bottom:12px"><button class="chip ${CPX2.tab === "ventas" ? "activo" : ""}" data-cpxtab="ventas">Ventas (lo que emite Atrium)${CPX2.nomV ? " · " + esc(CPX2.nomV) : ""}</button>
+      <button class="chip ${CPX2.tab === "prov" ? "activo" : ""}" data-cpxtab="prov">Proveedores (lo que le facturan a Atrium)${CPX2.nomP ? " · " + esc(CPX2.nomP) : ""}</button></div>`;
+  const K = (k, t, n, sub, cls) => `<div class="sf-kpi ${cls} sf-clic ${CPX2.band === k ? "sf-on" : ""}" data-cpxband="${k}" style="cursor:pointer"><span>${t}</span><b>${n}</b><small>${sub}</small></div>`;
+  const tabla = (cab, filas) => `<div class="tabla-wrap"><table class="cp"><thead><tr>${cab.map(c => `<th${/Total|Monto|Dif/.test(c) ? ' class="n"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${filas.join("") || `<tr><td colspan="${cab.length}" class="cp-vacio">Nada en esta bandeja.</td></tr>`}</tbody></table></div>`;
+  if (CPX2.tab === "ventas") {
+    const R = CPX2.ven ? cpxVentas() : null;
+    if (!CPX2.ven) h += `<div class="cp-vacio">Sube el <b>Libro de ventas</b> de Softland (Excel, «Libro de Ventas Ordenado Por fecha»).</div>`;
+    else if (!R) h += `<div class="cf-aviso">El archivo no tiene documentos del año ${CPIC.anio}.</div>`;
+    else { const B = R.B, b = CPX2.band || "rev";
+      h += `<p class="nota-g">Softland: ${R.n} documentos del ${fecha(R.desde)} al ${fecha(R.hasta)}. «Solo en ATRIUM GO» considera solo ese rango de fechas.</p><div class="sf-kpis">
+        ${K("ok", "Calzan", B.ok.length, "mismo folio, total, receptor y fecha", "verde")}${K("monto", "Monto distinto", B.monto.length, "total distinto (más de $2)", B.monto.length ? "al" : "")}
+        ${K("anul", "Anulada en ATRIUM GO", B.anul.length, "vigente en Softland", B.anul.length ? "al" : "")}${K("rev", "Pendientes de revisión", B.rev.length, "receptor distinto (ej. cliente vs franquiciado)", B.rev.length ? "al" : "")}
+        ${K("fecha", "Fecha distinta", B.fecha.length, "mismo documento, otra fecha", "")}${K("soloS", "Solo en Softland", B.soloS.length, "no está en ATRIUM GO", B.soloS.length ? "al" : "")}
+        ${K("soloA", "Solo en ATRIUM GO", B.soloA.length, "no está en el libro de Softland", B.soloA.length ? "al" : "")}</div>`;
+      const doc = x => `${x.cod === 61 || x.tipo_doc === "Nota Crédito" ? "NC" : "F"} ${esc(x.folio ?? x.numero)}`;
+      const L = B[b] || [];
+      if (b === "soloA") h += tabla(["Documento", "Fecha", "Receptor", "Tipo", "Total", "Ligada a"], L.map(({ a }) => `<tr><td>${doc(a)}</td><td>${fecha(a.fecha)}</td><td>${esc(a.receptor || "")}</td><td>${esc(a.tipo)}</td><td class="n">${$$(a.total)}</td><td><small>${esc(a.pagos || a.originales || "")}</small></td></tr>`));
+      else if (b === "soloS") h += tabla(["Documento", "Fecha", "RUT", "Cliente (Softland)", "Neto", "IVA", "Total"], L.map(({ s }) => `<tr><td>${doc(s)}</td><td>${fecha(s.fecha)}</td><td>${esc(s.rut)}</td><td>${esc(s.nombre)}</td><td class="n">${$$(s.neto + s.exento)}</td><td class="n">${$$(s.iva)}</td><td class="n">${$$(s.total)}</td></tr>`));
+      else h += tabla(["Documento", "Fecha Softland", "Fecha ATRIUM", "Receptor Softland", "Receptor ATRIUM", "Tipo ATRIUM", "Total Softland", "Total ATRIUM", "Ligada a"],
+        L.map(({ s, a }) => `<tr><td>${doc(s)}</td><td>${fecha(s.fecha)}</td><td>${a.fecha ? fecha(a.fecha) : "<small>sin fecha</small>"}</td><td>${esc(s.nombre)}</td><td>${esc(a.receptor || "")}</td><td>${esc(a.tipo)}${a.estado === "Anulada" ? " · <b>Anulada</b>" : ""}</td>
+          <td class="n">${$$(s.total)}</td><td class="n">${$$(a.total)}</td><td><small>${esc(a.pagos || a.originales || "")}</small></td></tr>`));
+    }
+  } else {
+    const R = CPX2.prov ? cpxProv() : null;
+    if (!CPX2.prov) h += `<div class="cp-vacio">Sube el <b>Estado de cuenta auxiliares</b> de proveedores de Softland (Excel).</div>`;
+    else if (!R) h += `<div class="cf-aviso">El archivo no tiene documentos del año ${CPIC.anio}.</div>`;
+    else { const B = R.B, b = CPX2.band || "soloS";
+      h += `<p class="nota-g">Se cruzan los ${R.n} documentos ${CPIC.anio} de los proveedores que se registran en ATRIUM GO (Aquí Club, arriendos, cartelería). Otros ${R.otros.length} documentos de ${new Set(R.otros.map(x => x.rut)).size} proveedores que no se gestionan en ATRIUM GO (abogados, servicios…) no se comparan.</p><div class="sf-kpis">
+        ${K("ok", "Calzan", B.ok.length, "mismo proveedor, N° y monto", "verde")}${K("monto", "Monto distinto", B.monto.length, "más de $2 de diferencia", B.monto.length ? "al" : "")}
+        ${K("digit", "Posible error de N°", B.digit.length, "mismo proveedor y monto, distinto N°", B.digit.length ? "al" : "")}
+        ${K("soloS", "Solo en Softland", B.soloS.length, "facturas o NC no registradas en ATRIUM GO", B.soloS.length ? "al" : "")}${K("soloA", "Solo en ATRIUM GO", B.soloA.length, "no están en Softland ese año", B.soloA.length ? "al" : "")}</div>`;
+      const doc = (nc, n) => `${nc ? "NC" : "F"} ${esc(n)}`, L = B[b] || [];
+      if (b === "soloS") h += tabla(["Proveedor", "Documento", "Fecha", "Monto", "Descripción Softland"], L.map(({ s }) => `<tr><td>${esc(s.proveedor)}</td><td>${doc(s.nc, s.numero)}</td><td>${fecha(s.fecha)}</td><td class="n">${$$(s.monto)}</td><td><small>${esc(s.desc)}</small></td></tr>`));
+      else if (b === "soloA") h += tabla(["Proveedor", "Documento", "Fecha", "Categoría", "Total", "ID"], L.map(({ a }) => `<tr><td>${esc(a.proveedor)}</td><td>${doc(a.tipo_doc === "Nota Crédito", a.numero)}</td><td>${fecha(a.fecha)}</td><td>${esc(a.categoria || "")}</td><td class="n">${$$(a.total)}</td><td>${esc(a.codigo)}</td></tr>`));
+      else h += tabla(["Proveedor", "N° Softland", "N° ATRIUM", "Fecha Softland", "Fecha ATRIUM", "Monto Softland", "Total ATRIUM", "Dif.", "ID"],
+        L.map(({ s, a }) => `<tr><td>${esc(s.proveedor)}</td><td>${doc(s.nc, s.numero)}</td><td>${doc(a.tipo_doc === "Nota Crédito", a.numero)}</td><td>${fecha(s.fecha)}</td><td>${fecha(a.fecha)}</td>
+          <td class="n">${$$(s.monto)}</td><td class="n">${$$(a.total)}</td><td class="n">${$$(Math.abs(s.monto) - Math.abs(+a.total || 0))}</td><td>${esc(a.codigo)}</td></tr>`));
+    }
+  }
+  $("cpic-cuerpo").innerHTML = h;
+  $("cpx-fven").onchange = e => cpxSubir(e, "ven"); $("cpx-fprov").onchange = e => cpxSubir(e, "prov");
+}
+function cpxExcel(){
+  if (!CPX2.d) return toast("Primero carga el cruce.");
+  const wb = XLSX.utils.book_new(), V = CPX2.ven ? cpxVentas() : null, P = CPX2.prov ? cpxProv() : null;
+  if (!V && !P) return toast("Sube al menos un archivo de Softland.");
+  const nomV = { ok: "Ventas calzan", monto: "Ventas monto distinto", anul: "Ventas anuladas ATRIUM", rev: "Ventas pend revision", fecha: "Ventas fecha distinta", soloS: "Ventas solo Softland", soloA: "Ventas solo ATRIUM" };
+  if (V) Object.entries(V.B).forEach(([k, L]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tipo", "Folio", "Fecha Softland", "Fecha ATRIUM", "RUT Softland", "Receptor Softland", "Receptor ATRIUM", "Tipo ATRIUM", "Estado ATRIUM", "Total Softland", "Total ATRIUM", "Ligada a"],
+    ...L.map(({ s, a }) => [(s ? s.cod : (a.tipo_doc === "Nota Crédito" ? 61 : 33)) === 61 ? "NC" : "Factura", s ? s.folio : a.numero, s ? fecha(s.fecha) : "", a ? fecha(a.fecha) : "", s ? s.rut : "", s ? s.nombre : "", a ? a.receptor || "" : "",
+      a ? a.tipo : "", a ? a.estado : "", s ? s.total : "", a ? +a.total : "", a ? (a.pagos || a.originales || "") : ""])]), nomV[k]));
+  const nomP = { ok: "Prov calzan", monto: "Prov monto distinto", digit: "Prov posible error N", soloS: "Prov solo Softland", soloA: "Prov solo ATRIUM" };
+  if (P) Object.entries(P.B).forEach(([k, L]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Proveedor", "Documento", "N° Softland", "N° ATRIUM", "Fecha Softland", "Fecha ATRIUM", "Monto Softland", "Total ATRIUM", "ID ATRIUM", "Descripción Softland"],
+    ...L.map(({ s, a }) => [s ? s.proveedor : a.proveedor, (s ? s.nc : a.tipo_doc === "Nota Crédito") ? "NC" : "Factura", s ? s.numero : "", a ? a.numero : "", s ? fecha(s.fecha) : "", a ? fecha(a.fecha) : "",
+      s ? s.monto : "", a ? +a.total : "", a ? a.codigo : "", s ? s.desc : ""])]), nomP[k]));
+  XLSX.writeFile(wb, `CPI Cruce Softland ${CPX2.anio}.xlsx`);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-cpxtab]"); if (t) { CPX2.tab = t.dataset.cpxtab; CPX2.band = ""; return dibujarCruce(); }
+  const b = e.target.closest("[data-cpxband]"); if (b) { CPX2.band = b.dataset.cpxband; return dibujarCruce(); }
+});
+document.addEventListener("change", e => { if (e.target.id === "cpx-anio") { CPIC.anio = +e.target.value; cargarCruce(); } });
 async function legalAcceso(){
   let p = null;
   try { const r = await db.rpc("legal_permisos"); if (!r.error) p = r.data; } catch (_) {}
@@ -4036,7 +4187,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "venc") cargarVenc();
   if (rep === "reu") cargarReu();
   if (rep === "legal") cargarLegal(mod);
-  if (rep === "cpic") cargarCpic();
+  if (rep === "cpic") { CPIC.mod = mod || "control"; cargarCpic(); }
   if (rep === "pend") cargarPend();
   if (rep === "rfoc") cargarRfoc();
   if (rep === "fesp") cargarFesp();
@@ -12903,7 +13054,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 187;
+const VERSION_PAGINA = 188;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
