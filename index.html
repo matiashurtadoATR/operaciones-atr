@@ -2954,7 +2954,8 @@ async function entrarApp(){
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
-    reuAcceso(); legalAcceso(); await cpiAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
+    reuAcceso(); legalAcceso(); await cpiAcceso();
+    setTimeout(fcgAvisos, 3000); setInterval(fcgAvisos, 180000);                  // v190 · avisos de facturas a clientes (solicitante)                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); setTimeout(() => espSinEspejoAviso(true), 2500); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
@@ -2962,7 +2963,7 @@ async function entrarApp(){
       else if (puedeArea("cpi") && CPIC.ok) { irA("cpic", "control"); }
       if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
       return; }
-    if (puedeArea("contabilidad")) contContadores();
+    if (puedeArea("contabilidad")) { contContadores(); setInterval(() => contContadores(), 180000); }
     if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
     setTimeout(() => espSinEspejoAviso(false), 3000); sugfContador(); solContadorVb(); arrfmContador(); cprechContador(); respContador(); cobzContador(); fpdfCargar(); transContador(); twContador(); transAvisos(); cfxContador();
   }
@@ -13054,7 +13055,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 189;
+const VERSION_PAGINA = 190;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -16918,30 +16919,114 @@ async function cfxFcFolio(pagoId){
   toast(`✓ ${esc(r.id_pago || "")}: quedó con la factura N° ${esc(r.folio)}${r.pdf ? " y su PDF" : ""}.`);
   CFX.filas = null; await cargarCfx();
 }
+/* v190 · factura a clientes agrupada por cliente (190_factura_cliente_agrupada.sql) */
+const FCG = { mias: null, avisoAbierto: false, emisores: [], vendedores: [] };
+const fcgSuma = L => L.reduce((a, x) => a + Number(x.monto || 0), 0);
+function fcgForm(k, v, pagos, emisores, vendedores){
+  const falta = c => !String(v[c] ?? "").trim() ? ' style="border-color:#c0392b;background:#fff6f5"' : "";
+  const suma = fcgSuma(pagos), ems = [...new Set([v.emisor, ...emisores].filter(Boolean))];
+  return `<div class="fcg-card" data-fcg="${k}" style="border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin:8px 0;background:#fffdfb">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="color:var(--cafe)">${esc(v.obra || "")}</b><span>${pagos.length} pago(s) · suma <b>${$$(suma)}</b></span></div>
+    <div class="tabla-wrap" style="max-height:150px;margin:6px 0"><table class="cp"><thead><tr><th>Pago</th><th>Fecha del pago</th><th class="n">Monto</th></tr></thead><tbody>
+      ${pagos.map(x => `<tr><td>${esc(x.id_pago || "")}</td><td>${fecha(x.fecha || x.fecha_pago)}</td><td class="n">${$$(x.monto)}</td></tr>`).join("")}
+      <tr style="font-weight:700"><td colspan="2">Suma de los pagos</td><td class="n">${$$(suma)}</td></tr></tbody></table></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 10px">
+      <label class="campo">Emisor<select class="fcg-emisor">${ems.map(e => `<option ${e === v.emisor ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+      <label class="campo">Nombre del cliente *<input class="fcg-nombre" value="${esc(v.nombre || "")}"${falta("nombre")}></label>
+      <label class="campo">RUT *<input class="fcg-rut" value="${esc(v.rut ? rut(v.rut) : "")}" placeholder="12.345.678-9"${falta("rut")}></label>
+      <label class="campo">Giro *<input class="fcg-giro" value="${esc(v.giro || "")}" placeholder="Giro del cliente"${falta("giro")}>
+        <small><label style="font-size:11.5px"><input type="checkbox" class="fcg-natural" ${v.giro === "Otras actividades" ? "checked" : ""}> Persona natural (Otras actividades)</label></small></label>
+      <label class="campo">Dirección *<input class="fcg-dir" value="${esc(v.direccion || "")}"${falta("direccion")}></label>
+      <label class="campo">Comuna *<input class="fcg-comuna" value="${esc(v.comuna || "")}"${falta("comuna")}></label>
+      <label class="campo">Mail *<input class="fcg-email" type="email" value="${esc(v.email || "")}"${falta("email")}></label>
+      <label class="campo">Fecha de contrato *<input class="fcg-fcontrato" type="date" value="${esc(String(v.fecha_contrato || "").slice(0, 10))}"${falta("fecha_contrato")}></label>
+      <label class="campo">Vendedor(a) a cargo<input class="fcg-vend" list="fcg-vendlist" value="${esc(v.vendedor || "")}" placeholder="Elige o escribe"></label>
+      <label class="campo">Fecha de la factura (opcional)<input class="fcg-fecha" type="date" value="${esc(String(v.fecha_pedida || "").slice(0, 10))}"></label>
+      <label class="campo">Monto total a facturar *<input class="fcg-monto" inputmode="numeric" value="${nf.format(Math.round(Number(v.monto_grupo || suma)))}"></label>
+      <label class="campo">Monto neto (opcional)<input class="fcg-neto" inputmode="numeric" value="${v.neto_grupo ? nf.format(v.neto_grupo) : ""}" placeholder="total / 1,19"></label>
+    </div>
+    <label class="campo">Nota para Contabilidad (opcional)<input class="fcg-obs" value="${esc(v.observacion || "")}" placeholder="Ej.: factura por el contrato completo"></label>
+    <datalist id="fcg-vendlist">${vendedores.map(x => `<option value="${esc(x)}">`).join("")}</datalist></div>`;
+}
+function fcgLeer(card){
+  const q = c => card.querySelector(c).value.trim(), num = c => q(c).replace(/\D/g, "");
+  const g = { emisor: q(".fcg-emisor"), nombre: q(".fcg-nombre"), rut: q(".fcg-rut"), giro: q(".fcg-giro"), direccion: q(".fcg-dir"), comuna: q(".fcg-comuna"),
+    email: q(".fcg-email"), fecha_contrato: q(".fcg-fcontrato") || null, vendedor: q(".fcg-vend") || null, fecha: q(".fcg-fecha") || null,
+    monto_total: num(".fcg-monto"), neto: num(".fcg-neto") || null, observacion: q(".fcg-obs") || null };
+  const faltan = [["nombre", "nombre"], ["rut", "RUT"], ["giro", "giro"], ["direccion", "dirección"], ["comuna", "comuna"], ["email", "mail"], ["fecha_contrato", "fecha de contrato"], ["monto_total", "monto"]]
+    .filter(([c]) => !g[c]).map(x => x[1]);
+  if (faltan.length) throw new Error(`Falta: ${faltan.join(", ")}.`);
+  if (typeof lgRutValido === "function" && !lgRutValido(g.rut)) throw new Error(`El RUT ${g.rut} no es válido.`);
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(g.email)) throw new Error("El mail no es válido.");
+  return g;
+}
+document.addEventListener("change", e => { const c = e.target.closest(".fcg-natural"); if (!c) return;
+  const g = c.closest(".fcg-card").querySelector(".fcg-giro"); if (c.checked) g.value = "Otras actividades"; else if (g.value === "Otras actividades") g.value = ""; });
+document.addEventListener("focusout", e => { const i = e.target.closest(".fcg-rut"); if (i && i.value && typeof lgRutFmt === "function") i.value = lgRutFmt(i.value); });
 async function cfxFcPedir(ids){
   const L = CFX.filas.filter(r => r.seccion === "Clientes" && ids.includes(r.pago_id));
   if (!L.length) return toast("Marca al menos un pago.");
-  const tot = L.reduce((a, r) => a + Number(r.monto || 0), 0), frs = [...new Set(L.map(r => r.franquicia))];
-  const r = await modal(`<h3>Pedir a Contabilidad ${L.length} factura(s) a clientes</h3>
-      <p class="nota-g">${frs.map(f => esc((CFX.emis[f] || {}).franquiciado || f)).join(" · ")} · total ${$$(tot)}</p>
-      <p class="nota-g" style="margin:6px 0 2px">Detalle de cada factura <small>(opcional: lo que dejes en blanco lo completa Contabilidad; el neto sugerido es total / 1,19)</small></p>
-      <div class="tabla-wrap" style="max-height:260px"><table class="cp"><thead><tr><th>Pago</th><th class="n">Total</th><th>Fecha factura</th><th>Vendedor(a) a cargo</th><th class="n">Monto neto</th></tr></thead><tbody>
-      ${L.map(x => `<tr data-fcdet="${x.pago_id}"><td><small>${esc(x.cliente || "")}<br>${fecha(x.fecha)} · ${esc(x.id_pago || "")}</small></td><td class="n">${$$(x.monto)}</td>
-        <td><input type="date" class="fcd-f" style="width:135px"></td><td><input class="fcd-v" placeholder="Nombre" style="width:140px"></td>
-        <td class="n"><input class="fcd-n" inputmode="numeric" value="${Math.round(Number(x.monto || 0) / 1.19)}" style="width:105px;text-align:right"></td></tr>`).join("")}</tbody></table></div>
-      ${L.length > 1 ? `<p class="nota-g" style="margin:4px 0"><a href="#" onclick="const v=this.closest('.modal, body').querySelector('.fcd-v').value;this.closest('.modal, body').querySelectorAll('.fcd-v').forEach(i=>i.value=v);return false">Copiar el vendedor(a) de la primera fila a todas</a></p>` : ""}
-      <label class="campo">Nota para Contabilidad (opcional)<input id="fc-obs" placeholder="Ej.: el cliente pide la factura a nombre de su empresa…"></label>`,
+  const dr = await db.rpc("cfx_fc_datos", { p: { pago_ids: L.map(x => x.pago_id) } });
+  if (dr.error) return toast("⚠ " + esc(/cfx_fc_datos|schema cache|Could not find/i.test(dr.error.message) ? "Falta ejecutar 190_factura_cliente_agrupada.sql en Supabase." : errorAmigable(dr.error.message)), 9000);
+  const D = dr.data || {}, obras = [...new Set(L.map(x => x.obra || ""))];
+  FCG.emisores = D.emisores || []; FCG.vendedores = D.vendedores || [];
+  const html = obras.map((o, k) => { const ob = (D.obras || []).find(x => x.obra === o) || {}, P = L.filter(x => (x.obra || "") === o);
+    return fcgForm(k, { obra: o || P[0].cliente, emisor: ob.emisor, nombre: ob.cliente || P[0].cliente, rut: ob.rut, giro: ob.giro || (/natural/i.test(ob.tipo_persona || "") ? "Otras actividades" : ""),
+      direccion: ob.direccion, comuna: ob.comuna, email: ob.email, fecha_contrato: ob.fecha_contrato }, P, FCG.emisores, FCG.vendedores); }).join("");
+  const r = await modal(`<h3>Pedir factura a Contabilidad</h3>
+      <p class="nota-g">Los pagos de un mismo cliente van en <b>una sola factura</b> por la suma (puedes poner un monto mayor). Completa los datos marcados en rojo: Contabilidad los necesita para emitir.</p>${html}`,
     [{ t: "Cancelar", sec: 1 }, { t: "Pedir a Contabilidad", fn: async f => {
-      const detalles = {};
-      f.querySelectorAll("[data-fcdet]").forEach(tr => { detalles[tr.dataset.fcdet] = { fecha: tr.querySelector(".fcd-f").value || null,
-        vendedor: tr.querySelector(".fcd-v").value.trim() || null, neto: tr.querySelector(".fcd-n").value.replace(/\D/g, "") || null }; });
-      const { data, error } = await db.rpc("cfx_pedir_factura_cliente", { p: { pago_ids: L.map(x => x.pago_id), observacion: f.querySelector("#fc-obs").value, detalles } });
+      const grupos = [];
+      try { f.querySelectorAll("[data-fcg]").forEach(card => { const g = fcgLeer(card), o = obras[+card.dataset.fcg]; g.pago_ids = L.filter(x => (x.obra || "") === o).map(x => x.pago_id); grupos.push(g); }); }
+      catch (err) { toast("⚠ " + esc(err.message), 8000); return false; }
+      const { data, error } = await db.rpc("cfx_pedir_factura_cliente_grupo", { p: { grupos } });
       if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return data; } }]);
   if (!r) return;
   CFX.sel.clear();
-  const cuerpo = `Hola Andrea,\n\nTe pedí en la página la emisión de ${r.n} factura(s) a clientes:\n\n${L.map(x => `· ${(CFX.emis[x.franquicia] || {}).franquiciado || x.franquicia} → ${x.cliente || ""} · obra ${x.obra || ""} · pago del ${fecha(x.fecha)} por ${$$(x.monto)}`).join("\n")}\n\nLas ves en Contabilidad › Facturas a clientes, con los datos de cada cliente. Ahí registras el N° y subes el PDF.\n\nGracias.`;
-  toast(`✓ ${r.n} factura(s) pedida(s) a Contabilidad${r.omitidos && r.omitidos.length ? ` · ${r.omitidos.length} ya estaban pedidas o emitidas` : ""}. <a href="mailto:${CONT_CORREO}?subject=${encodeURIComponent("Emisión de facturas a clientes")}&body=${encodeURIComponent(cuerpo)}">✉ Avisar a Andrea</a>`, 14000);
-  CFX.filas = null; await cargarCfx();
+  toast(`✓ ${r.grupos} factura(s) pedida(s) a Contabilidad (${r.n} pago(s))${r.omitidos && r.omitidos.length ? ` · ${r.omitidos.length} pago(s) ya estaban pedidos o emitidos` : ""}. Contabilidad recibe el aviso en la página.`, 10000);
+  CFX.filas = null; FCG.mias = null; await cargarCfx();
+}
+async function fcgCargarMias(){ try { const r = await db.rpc("cfx_fc_mias"); FCG.mias = r.error ? [] : (r.data || []); } catch (_) { FCG.mias = []; } return FCG.mias; }
+async function fcgPanel(){
+  if (!$("cfx-cuerpo") || !CFX.emis || !Object.values(CFX.emis).some(e => (e.solicitantes || []).includes(String(SESION.email || "").toLowerCase()))) return;
+  if (FCG.mias === null) await fcgCargarMias();
+  const P = (FCG.mias || []).filter(x => x.estado === "Solicitada"); if (!P.length || $("fcg-panel")) return;
+  $("cfx-cuerpo").insertAdjacentHTML("afterbegin", `<div id="fcg-panel" class="ct-card" style="margin-bottom:14px;padding:10px 14px"><b>Mis solicitudes de factura pendientes en Contabilidad (${P.length})</b>
+    <div class="tabla-wrap" style="margin-top:6px"><table class="cp"><thead><tr><th>Cliente</th><th>Obra</th><th>Pagos</th><th class="n">Suma pagos</th><th class="n">A facturar</th><th>Pedida</th><th></th></tr></thead><tbody>
+    ${P.map(x => `<tr><td>${esc(x.nombre || "")}</td><td><small>${esc(x.obra || "")}</small></td><td><small>${(x.pagos || []).map(p => `${esc(p.id_pago || "")} ${fecha(p.fecha_pago)} ${$$(p.monto)}`).join("<br>")}</small></td>
+      <td class="n">${$$(x.suma_pagos)}</td><td class="n"><b>${$$(x.monto_grupo || x.suma_pagos)}</b></td><td>${fecha(x.solicitado_en)}</td>
+      <td>${/^id/.test(x.grupo) ? "" : `<button class="cf-btn" data-fcgedit="${esc(x.grupo)}">Editar…</button>`}</td></tr>`).join("")}</tbody></table></div></div>`);
+}
+const _dibujarCfxBase190 = dibujarCfx;
+dibujarCfx = function(){ _dibujarCfxBase190.apply(this, arguments); fcgPanel(); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-fcgedit]"); if (!b) return;
+  const x = (FCG.mias || []).find(y => y.grupo === b.dataset.fcgedit); if (!x) return;
+  if (!FCG.vendedores.length || !FCG.emisores.length) { const dr = await db.rpc("cfx_fc_datos", { p: { pago_ids: [] } }); if (!dr.error) { FCG.emisores = dr.data.emisores || []; FCG.vendedores = dr.data.vendedores || []; } }
+  const ok = await modal(`<h3>Editar solicitud de factura</h3><p class="nota-g">Cambia lo que necesites y presiona <b>Guardar cambios</b>. Solo se puede mientras Contabilidad no la emita.</p>
+      ${fcgForm(0, x, (x.pagos || []).map(p => ({ ...p })), FCG.emisores, FCG.vendedores)}`,
+    [{ t: "Cancelar", sec: 1 }, { t: "Guardar cambios", fn: async f => {
+      let g; try { g = fcgLeer(f.querySelector("[data-fcg]")); } catch (err) { toast("⚠ " + esc(err.message), 8000); return false; }
+      g.grupo_id = x.grupo; const { error } = await db.rpc("cfx_fc_editar_grupo", { p: g });
+      if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return true; } }]);
+  if (ok) { toast("✓ Cambios guardados."); FCG.mias = null; $("fcg-panel")?.remove(); fcgPanel(); }
+});
+async function fcgAvisos(){
+  if (FCG.avisoAbierto || !SESION.ok) return;
+  const L = (await fcgCargarMias()).filter(x => x.estado !== "Solicitada" && !x.visto); if (!L.length) return;
+  FCG.avisoAbierto = true;
+  const fondo = document.createElement("div"); fondo.className = "modal-fondo";
+  fondo.innerHTML = `<div class="modal" style="max-width:none;width:75vw;min-height:75vh;display:flex;flex-direction:column">
+    <h2 style="color:var(--cafe);margin:0 0 6px">🔔 Contabilidad respondió tus solicitudes de factura</h2>
+    <p class="nota-g">${L.length} factura(s) con novedades:</p>
+    <div style="flex:1;overflow:auto"><table class="cp"><thead><tr><th>Cliente</th><th>Obra</th><th>Resultado</th><th>N° factura</th><th>Fecha</th><th class="n">Monto</th><th>Pagos</th></tr></thead><tbody>
+      ${L.map(x => `<tr><td><b>${esc(x.nombre || "")}</b></td><td><small>${esc(x.obra || "")}</small></td>
+        <td>${x.estado === "Emitida" ? `<span class="pill ok">Emitida</span><br><small>por ${esc(x.emitida_por || "")}</small>` : `<span class="pill no">Rechazada</span><br><small>${esc(x.motivo_rechazo || "")}</small>`}</td>
+        <td style="font-size:16px"><b>${esc(x.folio || "—")}</b>${x.ruta_pdf ? `<br><a href="#" data-fpdf="${esc(x.ruta_pdf)}">📄 Ver PDF</a>` : ""}</td><td>${fecha(x.fecha_emision || x.resuelta_en)}</td>
+        <td class="n">${$$(x.monto_grupo || x.suma_pagos)}</td><td><small>${(x.pagos || []).map(p => `${esc(p.id_pago || "")} · ${fecha(p.fecha_pago)} · ${$$(p.monto)}`).join("<br>")}</small></td></tr>`).join("")}</tbody></table></div>
+    <div class="modal-acc"><button class="btn" id="fcg-ok">Entendido</button></div></div>`;
+  document.body.appendChild(fondo);
+  fondo.querySelector("#fcg-ok").onclick = async () => { await db.rpc("cfx_fc_marcar_visto", { p: { grupos: L.map(x => x.grupo) } }); fondo.remove(); FCG.avisoAbierto = false; FCG.mias = null; };
 }
 $("vista-cfx").addEventListener("click", async e => {
   const t = e.target;
@@ -17098,28 +17183,35 @@ function contFcliFiltradas(){
 }
 function contDibujarFcli(){
   const F = CONT.fcli, L = contFcliFiltradas(), ed = puedeEditar();
-  let h = `<div class="controles"><div class="chips">${FCL_F.map(([k, t, fn]) => `<button class="chip ${F.filtro === k ? "activo" : ""}" data-fclf="${k}">${t} · ${(F.lista || []).filter(fn).length}</button>`).join("")}</div>
+  let h = `<div class="controles"><div class="chips">${FCL_F.map(([k, t, fn]) => `<button class="chip ${F.filtro === k ? "activo" : ""}" data-fclf="${k}">${t} · ${new Set((F.lista || []).filter(fn).map(x => x.grupo || "id" + x.id)).size}</button>`).join("")}</div>
     <div class="campo" style="min-width:240px"><label>Buscar</label><input id="fcl-q" value="${esc(F.q)}" placeholder="Cliente, RUT, obra, N° factura…"></div></div>`;
   if (!L.length) { $("cont-cuerpo").innerHTML = h + `<p class="nota-g">${F.filtro === "pend" ? "No hay facturas a clientes por emitir. Llegan aquí cuando Operaciones, Priscilla o Alejandro las piden." : "Sin resultados."}</p>`; return; }
+  try { localStorage.setItem("fcli_vistos", JSON.stringify([...new Set((F.lista || []).filter(x => x.estado === "Solicitada").map(x => x.grupo || "id" + x.id))])); } catch (_) {}
   const grupos = [...new Set(L.map(x => x.franquicia))];
   for (const fr of grupos) {
-    const G = L.filter(x => x.franquicia === fr), g0 = G[0], pend = G.filter(x => x.estado === "Solicitada");
+    const G = L.filter(x => x.franquicia === fr), g0 = G[0];
+    const facts = [...new Set(G.map(x => x.grupo || "id" + x.id))].map(k => G.filter(x => (x.grupo || "id" + x.id) === k));
+    const pendN = facts.filter(f => f[0].estado === "Solicitada").length;
+    const totF = f => Number(f[0].monto_grupo || f.reduce((a, x) => a + Number(x.monto || 0), 0));
     h += `<div class="ct-card" data-fclgrupo="${esc(fr)}"><div class="ct-grupo-cab"><div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center">
         <span>Emite</span><b style="color:var(--cafe)">${esc(g0.emisor)}</b><small>RUT ${esc(rut(g0.rut_emisor))} · franquicia <a href="#" data-ctficha-fr="${esc(fr)}">${esc(fr)}</a></small>
-        <b style="margin-left:auto">${G.length} factura(s) · ${$$(G.reduce((a, x) => a + Number(x.monto || 0), 0))}</b></div></div>
-      <div class="tabla-wrap" style="border:0;border-radius:0"><table class="ct-t ct-fact"><thead><tr><th>Pedida</th><th>Cliente</th><th>RUT cliente</th><th>Giro</th><th>Dirección</th><th>Comuna</th><th>Correo</th>
-        <th>Obra · CC</th><th>Pago del cliente</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="ct-fol">N° factura</th></tr></thead><tbody>
-      ${G.map(x => `<tr class="${x.estado === "Emitida" ? "pagado" : ""}">
-        <td style="white-space:nowrap">${fecha(x.solicitado_en)}<br><small>${contUser(x.solicitado_por)}</small>${x.fecha_pedida ? `<br><small><b>Fecha factura: ${fecha(x.fecha_pedida)}</b></small>` : ""}${x.vendedor ? `<br><small>Vendedor(a): <b>${esc(x.vendedor)}</b></small>` : ""}${x.observacion ? `<br><small style="color:#9a5b00">Nota: ${esc(x.observacion)}</small>` : ""}</td>
-        <td style="min-width:140px">${x.obra ? `<a href="#" data-ctficha-obra="${esc(x.obra)}" title="Ver hoja del cliente"><b>${esc(x.cliente || x.obra)}</b></a>` : `<b>${esc(x.cliente || "")}</b>`}${x.telefono_cliente ? `<br><small>${esc(x.telefono_cliente)}</small>` : ""}</td>
-        <td style="white-space:nowrap">${esc(rut(x.rut_cliente))}</td><td><small>${esc(x.giro_cliente || "")}</small></td><td style="min-width:140px">${esc(x.direccion || "")}</td><td>${esc(x.comuna || "")}</td><td>${esc(x.correo_cliente || "")}</td>
+        <b style="margin-left:auto">${facts.length} factura(s) · ${$$(facts.reduce((a, f) => a + totF(f), 0))}</b></div></div>
+      <div class="tabla-wrap" style="border:0;border-radius:0"><table class="ct-t ct-fact"><thead><tr><th>Pedida</th><th>Cliente</th><th>RUT</th><th>Giro</th><th>Dirección</th><th>Comuna</th><th>Mail</th>
+        <th>Fecha contrato</th><th>Obra · CC</th><th>Pagos del cliente</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="ct-fol">N° factura</th></tr></thead><tbody>
+      ${facts.map(f => { const x = f[0], k = x.grupo || "id" + x.id, tot = totF(f), neto = Number(x.neto_grupo || 0) || (f.length === 1 && !x.monto_grupo ? Number(x.neto) : Math.round(tot / 1.19)), suma = f.reduce((a, y) => a + Number(y.monto || 0), 0);
+        return `<tr class="${x.estado === "Emitida" ? "pagado" : ""}">
+        <td style="white-space:nowrap">${fecha(x.solicitado_en)}<br><small>${contUser(x.solicitado_por)}</small>${x.fecha_pedida ? `<br><small><b>Fecha factura: ${fecha(x.fecha_pedida)}</b></small>` : ""}${x.vendedor ? `<br><small>Vendedor(a): <b>${esc(x.vendedor)}</b></small>` : ""}${x.emisor_pedido && x.emisor_pedido !== x.emisor ? `<br><small style="color:#a1281f">Emisor pedido: <b>${esc(x.emisor_pedido)}</b></small>` : ""}${x.observacion ? `<br><small style="color:#9a5b00">${esc(x.observacion)}</small>` : ""}</td>
+        <td style="min-width:140px">${x.obra ? `<a href="#" data-ctficha-obra="${esc(x.obra)}" title="Ver hoja del cliente"><b>${esc(x.rec_nombre || x.cliente || x.obra)}</b></a>` : `<b>${esc(x.rec_nombre || x.cliente || "")}</b>`}${x.telefono_cliente ? `<br><small>${esc(x.telefono_cliente)}</small>` : ""}</td>
+        <td style="white-space:nowrap">${esc(rut(x.rec_rut || x.rut_cliente))}</td><td><small>${esc(x.rec_giro || x.giro_cliente || "")}</small></td><td style="min-width:140px">${esc(x.rec_direccion || x.direccion || "")}</td>
+        <td>${esc(x.rec_comuna || x.comuna || "")}</td><td>${esc(x.rec_email || x.correo_cliente || "")}</td><td>${fecha(x.fecha_contrato)}</td>
         <td><small>${esc(x.obra || "")}${x.centro_costo ? "<br>CC " + esc(x.centro_costo) : ""}</small></td>
-        <td style="white-space:nowrap"><small>${esc(x.id_pago || "")}<br>${fecha(x.fecha_pago)}${x.medio_pago ? " · " + esc(x.medio_pago) : ""}</small></td>
-        <td class="n">${$$(x.neto)}</td><td class="n">${$$(x.iva)}</td><td class="n"><b>${$$(x.monto)}</b></td>
-        <td class="ct-fol" style="white-space:nowrap">${x.estado === "Emitida" ? `<span class="pill ok">F° ${esc(x.folio)}</span><br><small>${fecha(x.fecha_emision)}</small><br>${x.ruta_pdf ? `<a href="#" class="cf-btn" data-fpdf="${esc(x.ruta_pdf)}">📄 PDF</a>` : ""}${ed ? ` <label class="cf-btn" style="cursor:pointer${x.ruta_pdf ? "" : ";color:#a1281f"}" title="${x.ruta_pdf ? "Reemplazar" : "Subir"} el PDF">${x.ruta_pdf ? "↻" : "Subir PDF"}<input type="file" accept="application/pdf" data-fclpdf="${x.id}" style="display:none"></label>` : ""}`
+        <td style="min-width:170px"><details ${f.length > 1 ? "" : "open"}><summary style="cursor:pointer"><small>${f.length} pago(s) · ${$$(suma)}${tot !== suma ? ` · <b style="color:#a1281f">factura por ${$$(tot)}</b>` : ""}</small></summary>
+          <small>${f.map(y => `${esc(y.id_pago || "")} · ${fecha(y.fecha_pago)}${y.medio_pago ? " · " + esc(y.medio_pago) : ""} · <b>${$$(y.monto)}</b>`).join("<br>")}</small></details></td>
+        <td class="n">${$$(neto)}</td><td class="n">${$$(tot - neto)}</td><td class="n"><b>${$$(tot)}</b></td>
+        <td class="ct-fol" style="white-space:nowrap">${x.estado === "Emitida" ? `<span class="pill ok">F° ${esc(x.folio)}</span><br><small>${fecha(x.fecha_emision)}</small><br>${x.ruta_pdf ? `<a href="#" class="cf-btn" data-fpdf="${esc(x.ruta_pdf)}">📄 PDF</a>` : ""}${ed ? ` <label class="cf-btn" style="cursor:pointer">${x.ruta_pdf ? "Cambiar PDF" : "Subir PDF"}<input type="file" accept="application/pdf" data-fclpdfg="${esc(k)}" hidden></label>` : ""}`
           : x.estado === "Rechazada" ? `<span class="pill no">Rechazada</span><br><small>${esc(x.motivo_rechazo || "")}</small>`
-          : ed ? `<input class="fcl-folio" data-fcl="${x.id}" inputmode="numeric" placeholder="N° factura" style="width:105px"><br><button class="cf-btn" data-fclrech="${x.id}" style="margin-top:4px">Rechazar…</button>` : '<span class="pill parcial">Por emitir</span>'}</td></tr>`).join("")}</tbody></table></div>
-      ${pend.length && ed ? `<div class="ct-folio" style="margin:0;border-radius:0"><span style="font-size:12.5px;flex:1 1 260px">Escribe el <b>N° de cada factura emitida</b> desde ${esc(g0.emisor)} (${pend.length} por emitir) y registra. Puedes registrar sólo las que ya emitiste. Luego sube el PDF de cada una.</span>
+          : ed ? `<input class="fcl-folio" data-fclg="${esc(k)}" inputmode="numeric" placeholder="N° factura" style="width:105px"><br><button class="cf-btn" data-fclrechg="${esc(k)}" style="margin-top:4px">Rechazar…</button>` : '<span class="pill parcial">Por emitir</span>'}</td></tr>`; }).join("")}</tbody></table></div>
+      ${pendN && ed ? `<div class="ct-folio" style="margin:0;border-radius:0"><span style="font-size:12.5px;flex:1 1 260px">Escribe el <b>N° de cada factura emitida</b> desde ${esc(g0.emisor)} (${pendN} por emitir) y registra. Cada fila es una factura (puede agrupar varios pagos del cliente). Luego sube el PDF.</span>
         <label>Fecha factura<input type="date" class="fcl-fecha" value="${hoyISO()}"></label><button class="btn" data-fclreg="${esc(fr)}">Registrar facturas</button></div>` : ""}</div>`;
   }
   $("cont-cuerpo").innerHTML = h;
@@ -17138,29 +17230,30 @@ $("vista-cont").addEventListener("click", async e => {
   const f = t.closest("[data-fclf]"); if (f) { CONT.fcli.filtro = f.dataset.fclf; return contDibujarFcli(); }
   const rg = t.closest("[data-fclreg]");
   if (rg) { const card = rg.closest(".ct-card");
-    const filas = [...card.querySelectorAll("input.fcl-folio")].filter(i => i.value.trim()).map(i => ({ id: +i.dataset.fcl, folio: i.value.trim() }));
+    const filas = [...card.querySelectorAll("input.fcl-folio")].filter(i => i.value.trim()).flatMap(i => (CONT.fcli.lista || []).filter(x => (x.grupo || "id" + x.id) === i.dataset.fclg && x.estado === "Solicitada").map(x => ({ id: x.id, folio: i.value.trim() })));
     if (!filas.length) return toast("Escribe el N° de al menos una factura.");
     rg.disabled = true;
     const { data, error } = await db.rpc("cont_emitir_factura_cliente", { p: { filas, fecha: card.querySelector(".fcl-fecha").value } });
     rg.disabled = false;
     if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 9000);
     toast(`✓ ${data.n} factura(s) registrada(s). Sube el PDF de cada una.`); return contCargarFcli(); }
-  const rc = t.closest("[data-fclrech]");
-  if (rc) { const ok = await modal(`<h3>Rechazar la solicitud</h3><p class="nota-g">Quien la pidió verá el motivo y podrá volver a pedirla.</p><label class="campo">Motivo<input id="fcl-mot" placeholder="Ej.: falta el RUT o la dirección del cliente"></label>`,
-      [{ t: "Cancelar", sec: 1 }, { t: "Rechazar", fn: async m => { const { error } = await db.rpc("cont_rechazar_factura_cliente", { p: { id: +rc.dataset.fclrech, motivo: m.querySelector("#fcl-mot").value } });
+  const rc = t.closest("[data-fclrechg]");
+  if (rc) { const gk = rc.dataset.fclrechg, pid = /^id/.test(gk) ? { id: +gk.slice(2) } : { grupo_id: gk }; const ok = await modal(`<h3>Rechazar la solicitud</h3><p class="nota-g">Quien la pidió verá el motivo y podrá volver a pedirla.</p><label class="campo">Motivo<input id="fcl-mot" placeholder="Ej.: falta el RUT o la dirección del cliente"></label>`,
+      [{ t: "Cancelar", sec: 1 }, { t: "Rechazar", fn: async m => { const { error } = await db.rpc("cont_rechazar_factura_cliente", { p: { ...pid, motivo: m.querySelector("#fcl-mot").value } });
         if (error) { toast("⚠ " + esc(errorAmigable(error.message)), 9000); return false; } return true; } }]);
     if (ok) { toast("Solicitud rechazada."); contCargarFcli(); } }
 });
 $("vista-cont").addEventListener("change", async e => {
-  const inp = e.target.closest("input[data-fclpdf]"); if (!inp || !inp.files[0]) return;
-  const id = +inp.dataset.fclpdf, x = (CONT.fcli.lista || []).find(r => r.id === id), file = inp.files[0];
+  const inp = e.target.closest("input[data-fclpdfg]"); if (!inp || !inp.files[0]) return;
+  const G = (CONT.fcli.lista || []).filter(r => (r.grupo || "id" + r.id) === inp.dataset.fclpdfg && r.estado === "Emitida"), x = G[0], id = x && x.id, file = inp.files[0];
+  if (!x) return;
   if (!/pdf$/i.test(file.type || file.name)) return toast("⚠ Debe ser un PDF.");
   if (file.size > 10 * 1024 * 1024) return toast("⚠ El PDF pesa más de 10 MB.");
   const ruta = `emitidas/clientes/${x.franquicia}/${x.folio || id}_${Date.now()}.pdf`;
   const up = await db.storage.from("facturas").upload(ruta, file, { contentType: "application/pdf", upsert: false });
   if (up.error) return toast("⚠ " + esc(up.error.message), 9000);
-  const { error } = await db.rpc("cont_pdf_factura_cliente", { p: { id, ruta } });
-  if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 9000);
+  for (const y of G) { const { error } = await db.rpc("cont_pdf_factura_cliente", { p: { id: y.id, ruta } });
+    if (error) return toast("⚠ " + esc(errorAmigable(error.message)), 9000); }
   toast(`PDF de la factura N° ${esc(x.folio || "")} guardado.`); contCargarFcli();
 });
 $("vista-cont").addEventListener("input", e => {
@@ -17170,8 +17263,15 @@ $("vista-cont").addEventListener("input", e => {
 const contContadoresBase = contContadores;
 contContadores = async function(){
   await contContadoresBase();
-  try { const { data, error } = await db.from("v_cont_facturas_clientes").select("id").eq("estado", "Solicitada");
-    if (!error && $("cont-n-fcli")) $("cont-n-fcli").textContent = data && data.length ? ` · ${data.length} factura${data.length === 1 ? "" : "s"} por emitir` : ""; } catch (_) {}
+  try { let r = await db.from("v_cont_facturas_clientes").select("id,grupo").eq("estado", "Solicitada");
+    if (r.error) r = await db.from("v_cont_facturas_clientes").select("id").eq("estado", "Solicitada");
+    const data = r.data || [], ks = [...new Set(data.map(x => x.grupo || "id" + x.id))];
+    if (!r.error && $("cont-n-fcli")) $("cont-n-fcli").textContent = ks.length ? ` · ${ks.length} factura${ks.length === 1 ? "" : "s"} por emitir` : "";
+    let vistos = []; try { vistos = JSON.parse(localStorage.getItem("fcli_vistos") || "[]"); } catch (_) {}
+    const nuevas = ks.filter(k => !vistos.includes(k));
+    if (!r.error && nuevas.length && SESION.areas && SESION.areas.includes("contabilidad") && !(CONT.mod === "fcli" && !$("vista-cont").classList.contains("oculto")))
+      toast(`🔔 <b>${nuevas.length} nueva(s) solicitud(es) de factura a clientes</b> (Dominicos / Nostradomus). <a href="#" onclick="irA('cont','fcli');return false">Ver ahora</a>`, 20000);
+  } catch (_) {}
 };
 
 /* ---------------- Excel ↔ Web: N° emitidos por Contabilidad que faltan en el Excel ---------------- */
