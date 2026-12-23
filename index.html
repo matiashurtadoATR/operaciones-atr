@@ -6137,6 +6137,8 @@ async function cargarAqk(forzar){
   $("aqk-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
   const [o, f] = await Promise.all([todo(() => db.from("v_ing_oc").select("id,numero_oc,estado,estado_control,fecha_oc,proveedor,monto_neto,descuento_neto,monto_neto_final,monto_total,facturado,por_facturar,franquicia,destino,centro_costo")),
     todo(() => db.from("v_rep_aqc_facturas").select("*"))]);
+  const cb = await todo(() => db.from("v_ing_pagos_obra").select("obra,franquicia,monto,fecha_pago,factura_venta,item").eq("item", "Aquí Club (egreso)"));
+  AQK.cob = cb.error ? null : (cb.data || []);
   if (o.error) { $("aqk-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(o.error.message)}</div>`; return; }
   AQK.oc = (o.data || []).map(x => ({ ...x, _f: aqIso(x.fecha_oc) }));
   AQK.fa = f.error ? null : (f.data || []); AQK.faErr = f.error ? f.error.message : "";
@@ -6148,6 +6150,20 @@ function aqkFiltrar(){
   const ids = new Set(OC.map(x => x.id));
   const FA = (AQK.fa || []).filter(x => ids.has(x.oc_id));
   return { OC, FA };
+}
+/* v185 · Aquí Club: total vs cerrado vs facturado.
+   Total = 20% del descuento de TODAS las OC no anuladas del filtro (abiertas y cerradas, obras y habilitaciones).
+   A cobrar = 20% del descuento de las OC cerradas. Facturado = cobros "Aquí Club (egreso)" de esas obras con factura de venta. */
+function aqcResumen(vig, cer, abi){
+  const esObra = x => /-OPP-/i.test(x.destino || "");
+  const d = L => -sumar(L, x => x.descuento_neto), P = PCT_AQUICLUB;
+  const total = Math.round(P * d(vig)), abiertas = Math.round(P * d(abi)), cerrado = Math.round(P * d(cer));
+  const hab = Math.round(P * d(cer.filter(x => !esObra(x)))), cerObra = cerrado - hab;
+  const obras = new Set(vig.filter(esObra).map(x => x.destino));
+  const C = AQK.cob ? AQK.cob.filter(x => obras.has(x.obra)) : null;
+  const fac = C ? Math.round(-sumar(C.filter(x => x.factura_venta && x.factura_venta !== "pendiente"), x => x.monto)) : null;
+  const cob = C ? Math.round(-sumar(C, x => x.monto)) : null;
+  return { total, abiertas, cerrado, hab, cerObra, fac, cob, nCob: C ? C.length : 0, porFac: fac == null ? null : Math.max(0, cerObra - fac), porProv: !!AQK.prov };
 }
 function dibujarAqk(){
   const { OC, FA } = aqkFiltrar(), hoy = hoyISO();
@@ -6180,7 +6196,13 @@ function dibujarAqk(){
       ${K("oc_abi", porFact.length ? "al" : "", "OC sin cerrar", abi.length.toLocaleString("es-CL"), `${porFact.length} pendiente(s) de facturar · ${$$(sumar(porFact, x => x.por_facturar))} por facturar${ocDias.length ? ` · ${aqDias(ocDias.reduce((a, b) => a + b, 0) / ocDias.length)} abiertas en promedio` : ""}`)}
       <div class="sf-grupo">Ahorro y cobro Aquí Club</div>
       ${K("", "", "Descuento obtenido (ahorro)", $$(desc), `<b class="sf-pc">${aqPct(desc, neto)}</b> de descuento promedio sobre el neto de las OC`)}
-      ${K("", "", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento)`, $$(aqcCob), `de las ${cer.length} OC cerradas`)}
+      ${(() => { const A = aqcResumen(vig, cer, abi), pc = Math.round(PCT_AQUICLUB * 100);
+        return K("", "", `Aquí Club total (${pc}% de todo el descuento)`, $$(A.total), `todas las OC del filtro: incluye ${$$(A.abiertas)} de OC abiertas y las habilitaciones`)
+        + K("", "", `Aquí Club a cobrar (${pc}% · OC cerradas)`, $$(aqcCob), `de las ${cer.length} OC cerradas · obras ${$$(A.cerObra)} · habilitaciones / franquicias ${$$(A.hab)} (hoy no se cobran)`)
+        + (A.porProv ? K("", "", "Facturado a las obras", "—", "el cobro Aquí Club es por obra: no se separa por proveedor (quita el filtro de proveedor)")
+           : A.fac == null ? K("", "", "Facturado a las obras", "—", "no se pudieron leer los cobros Aquí Club")
+           : K("", "verde", "Facturado a las obras", $$(A.fac), `${A.nCob} cobro(s) Aquí Club con factura · <b class="sf-pc">${aqPct(A.fac, A.cerObra)}</b> de lo cerrado en obras`)
+             + K("", A.porFac > 0 ? "al" : "", "Por facturar (obras, OC cerradas)", $$(A.porFac), "se cobra cuando la obra termina (ej. obras en curso)")); })()}
       ${K("", "", "Proveedores", new Set(vig.map(x => x.proveedor)).size.toLocaleString("es-CL"), "con órdenes de compra en el período · resumen abajo")}
       <div class="sf-grupo">Facturas de proveedores · días entre la fecha de la factura y su pago</div>
       ${AQK.fa ? `${K("fa_pag", "verde", "Días promedio factura → pago", aqDias(prom), `${pag.length} factura(s) pagadas · mediana ${aqDias(med)} · <b class="sf-pc">${aqPct(en30, pag.length)}</b> pagadas en 30 días o menos`)}
@@ -6229,7 +6251,12 @@ function aqkExcel(){
     ["Órdenes de compra", "Días promedio abiertas (OC sin cerrar)", ocDias.length ? ocDias.reduce((a, b) => a + b, 0) / ocDias.length : null, "dias"],
     ["Ahorro y cobro Aquí Club", "Monto neto OC", neto, "money"], ["Ahorro y cobro Aquí Club", "Descuento obtenido (ahorro)", desc, "money"],
     ["Ahorro y cobro Aquí Club", "% descuento promedio sobre el neto", div(desc, neto), "pct"],
-    ["Ahorro y cobro Aquí Club", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento de OC cerradas)`, Math.round(PCT_AQUICLUB * -S(cer, x => x.descuento_neto)), "money"],
+    ...(A => [["Ahorro y cobro Aquí Club", `Aquí Club total (${Math.round(PCT_AQUICLUB * 100)}% de todo el descuento, OC abiertas y cerradas)`, A.total, "money"],
+      ["Ahorro y cobro Aquí Club", "  · de OC abiertas", A.abiertas, "money"],
+      ["Ahorro y cobro Aquí Club", `Aquí Club a cobrar (${Math.round(PCT_AQUICLUB * 100)}% del descuento de OC cerradas)`, A.cerrado, "money"],
+      ["Ahorro y cobro Aquí Club", "  · obras", A.cerObra, "money"], ["Ahorro y cobro Aquí Club", "  · habilitaciones / franquicias (hoy no se cobran)", A.hab, "money"],
+      ["Ahorro y cobro Aquí Club", "Facturado a las obras (cobros Aquí Club con factura)", A.porProv ? null : A.fac, "money"],
+      ["Ahorro y cobro Aquí Club", "Por facturar (obras, OC cerradas)", A.porProv ? null : A.porFac, "money"]])(aqcResumen(vig, cer, abi)),
     ["Ahorro y cobro Aquí Club", "Proveedores con OC", new Set(vig.map(x => x.proveedor)).size, "int"],
     ["Facturas de proveedores", "Facturas pagadas", pag.length, "int"],
     ["Facturas de proveedores", "Días promedio factura → pago", pag.length ? S(pag, x => x.dias_pago) / pag.length : null, "dias"],
@@ -12750,7 +12777,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 183;
+const VERSION_PAGINA = 184;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
