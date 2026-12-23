@@ -1784,6 +1784,8 @@
       <button data-rep="legal" data-mod="firmas" id="menu-legal-f" class="oculto" data-solo-supabase="1">Firma de documentos<small>Subir un PDF y enviarlo a firmar · estado de cada firma<span class="n-ctrl" id="legal-n"></span></small></button>
       <button data-rep="legal" data-mod="contratos" id="menu-legal-c" class="oculto" data-solo-supabase="1">Generación de contratos<small>Modelo + franquiciado + formulario → PDF para firma</small></button>
       <button data-rep="legal" data-mod="modelos" id="menu-legal-m" class="oculto" data-solo-supabase="1">Modelos de contrato<small>Editar el texto de cada contrato · historial</small></button>
+      <h4 class="sep oculto" id="menu-h-cpic">CPI</h4>
+      <button data-rep="cpic" data-mod="control" id="menu-cpic-c" class="oculto" data-solo-supabase="1">Control de facturas<small>Lo que le facturan a Atrium y lo que Atrium emite · originales y espejos</small></button>
       <h4 class="sep">Administración</h4>
       <h5 class="req-ses oculto">Herramientas</h5>
       <button data-rep="panel" data-area="operaciones" data-solo-supabase="1" class="req-ses oculto" title="PDF, correos y automatizaciones. Corre en este computador (iniciar_panel.py).">Panel de operaciones<small><span class="tag-p">PANEL</span>Inicio · todas las tareas</small></button>
@@ -2369,6 +2371,11 @@
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
      </section>
+     <section id="vista-cpic" class="oculto">
+      <div class="cp-head"><div><h1>CPI · Control de facturas</h1><p>Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.</p></div>
+        <div class="acciones"><button class="btn sec" onclick="cpicExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarCpic(true)">Actualizar</button></div></div>
+      <div id="cpic-cuerpo"></div>
+     </section>
      <section id="vista-legal" class="oculto">
       <div class="cp-head"><div><h1 id="legal-titulo">Legal</h1><p id="legal-sub"></p></div>
         <div class="acciones"><button class="btn sec" onclick="cargarLegal()">Actualizar</button></div></div>
@@ -2946,11 +2953,12 @@ async function entrarApp(){
     // áreas: un usuario limitado (ej. sólo facturación) sólo ve sus hojas
     document.querySelectorAll(".menu [data-area]").forEach(b => b.classList.toggle("oculto", !puedeArea(b.dataset.area)));
     $("menu-h-rep").classList.toggle("oculto", !puedeArea("operaciones"));
-    reuAcceso(); legalAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
+    reuAcceso(); legalAcceso(); await cpiAcceso();                                                   // v157 · menú Reuniones sólo para los participantes
     await cargarListas();
     if (!puedeArea("operaciones")) { document.querySelectorAll('section[id^="vista-"]').forEach(v => v.classList.add("oculto"));
       if (puedeArea("facturacion")) { irA("ing", "oc"); arrfmContador(); cprechContador(); respContador(); fpdfCargar(); setTimeout(() => espSinEspejoAviso(true), 2500); } else if (puedeArea("contabilidad")) { revisarVersion(); fpdfCargar().then(() => irA("cont", "fobras")); contContadores(); }
       else if (puedeArea("cont_movimientos")) { revisarVersion(); irA("ing", "cmov_pagos_obra"); }
+      else if (puedeArea("cpi") && CPIC.ok) { irA("cpic", "control"); }
       if (SESION.areas && SESION.areas.includes("contabilidad")) setTimeout(contAlertaAtrasadas, 1500);
       return; }
     if (puedeArea("contabilidad")) contContadores();
@@ -3430,6 +3438,123 @@ const LEGAL = { ok: false, admin: false, d: null, mod: "firmas", chip: "activos"
 const LEGAL_URL_FIRMA = () => location.origin + location.pathname + "?firmar=";
 const lgErr = e => /legal_|does not exist|schema cache|Could not find/i.test(e.message || "") && /does not exist|schema cache|Could not find/i.test(e.message || "")
   ? "Falta ejecutar 178_legal.sql en Supabase." : (typeof errorAmigable === "function" ? errorAmigable(e.message) : e.message);
+/* =====================================================================
+   v185 · CPI · Control de facturas (185_cpi_control_facturas.sql). Solo lectura: Fernando Espinoza, Patricio y administradores.
+   ===================================================================== */
+const CPIC_TIPOS = ["Materiales", "Arriendo", "Cartelería", "Royalty", "Aquí Club", "Canon de entrada", "Mínimo trimestral", "Plataforma tecnológica", "Sin clasificar"];
+const CPIC_MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const CPIC = { ok: false, d: null, anio: new Date().getFullYear(), tipos: new Set(CPIC_TIPOS.filter(t => t !== "Sin clasificar")), prov: "", q: "", abiertos: new Set() };
+async function cpiAcceso(){
+  let p = null;
+  try { const r = await db.rpc("cpi_permisos"); if (!r.error) p = r.data; } catch (_) {}
+  CPIC.ok = !!(p && p.acceso);
+  ["menu-h-cpic", "menu-cpic-c"].forEach(id => $(id) && $(id).classList.toggle("oculto", !CPIC.ok));
+}
+async function cargarCpic(forzar){
+  if (CPIC.d && CPIC.d.anio === CPIC.anio && !forzar) return dibujarCpic();
+  $("cpic-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+  const r = await db.rpc("cpi_datos", { p_anio: CPIC.anio });
+  if (r.error) { $("cpic-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(/cpi_datos|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 185_cpi_control_facturas.sql en Supabase." : r.error.message)}</div>`; return; }
+  CPIC.d = r.data; dibujarCpic();
+}
+function cpicFiltrar(){
+  const d = CPIC.d || { orig: [], emi: [] }, q = sinTilde(CPIC.q || "");
+  const okQ = (...t) => !q || sinTilde(t.filter(Boolean).join(" ")).includes(q);
+  const O = (d.orig || []).filter(x => CPIC.tipos.has(x.tipo) && (!CPIC.prov || x.proveedor === CPIC.prov) && okQ(x.numero, x.proveedor, x.numero_oc, x.destino, x.franquicia, x.espejo_folios));
+  const E = (d.emi || []).filter(x => x.estado !== "Anulada" && CPIC.tipos.has(x.tipo) && (!CPIC.prov || String(x.originales || "").includes(CPIC.prov))
+    && okQ(x.numero, x.receptor, x.originales));
+  return { O, E };
+}
+const cpicSum = (L, k) => L.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+const cpicMes = x => +String(x.fecha || "").slice(5, 7) - 1;
+function dibujarCpic(){
+  const d = CPIC.d; if (!d) return;
+  const { O, E } = cpicFiltrar();
+  const anios = (d.anios || []).length ? d.anios : [CPIC.anio];
+  const provs = [...new Set((d.orig || []).map(x => x.proveedor).filter(Boolean))].sort();
+  const sinEsp = O.filter(x => x.tipo === "Materiales" && x.lleva_espejo && x.tipo_doc === "Factura" && !x.espejo_folios);
+  const K = (t, v, sub, cls = "") => `<div class="sf-kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  let h = `<div class="rf-top sf-ctrl">
+      <label>Año<select id="cpic-anio">${anios.map(a => `<option ${+a === +CPIC.anio ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      <label>Proveedor<select id="cpic-prov"><option value="">Todos</option>${provs.map(p => `<option ${CPIC.prov === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>
+      <label>Buscar<input id="cpic-q" value="${esc(CPIC.q)}" placeholder="N° factura, proveedor, receptor, OC…" style="min-width:240px"></label></div>
+    <div class="chips" style="margin-bottom:12px">${CPIC_TIPOS.map(t => `<button class="chip ${CPIC.tipos.has(t) ? "activo" : ""}" data-cpictipo="${esc(t)}">${esc(t)}</button>`).join("")}
+      <button class="chip" data-cpictipo="*todos">Todos</button></div>
+    <div class="sf-kpis">
+      ${K("Facturas recibidas (le emiten a Atrium)", $$(cpicSum(O, "total")), `${O.length} documento(s) · neto ${$$(cpicSum(O, "neto"))} · IVA ${$$(cpicSum(O, "iva"))}`)}
+      ${K("Facturas emitidas por Atrium", $$(cpicSum(E, "total")), `${E.length} documento(s) · neto ${$$(cpicSum(E, "neto"))} · IVA ${$$(cpicSum(E, "iva"))}`, "verde")}
+      ${K("Materiales sin espejo emitida", sinEsp.length.toLocaleString("es-CL"), sinEsp.length ? `${$$(cpicSum(sinEsp, "total"))} · facturas que llevan espejo y aún no la tienen` : "todas las que llevan espejo la tienen", sinEsp.length ? "al" : "")}
+    </div>
+    <h3 style="margin:6px 0">Resumen mensual <small style="font-weight:400;color:var(--gris)">· clic en un mes para ver el detalle</small></h3>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th rowspan="2">Mes</th><th colspan="4" style="text-align:center">Recibidas (originales)</th><th colspan="4" style="text-align:center">Emitidas por Atrium</th><th colspan="2" style="text-align:center">Acumulado total</th></tr>
+      <tr><th class="n">N°</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="n">N°</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="n">Recibidas</th><th class="n">Emitidas</th></tr></thead><tbody>`;
+  let acO = 0, acE = 0;
+  for (let m = 0; m < 12; m++) {
+    const o = O.filter(x => cpicMes(x) === m), e = E.filter(x => cpicMes(x) === m);
+    acO += cpicSum(o, "total"); acE += cpicSum(e, "total");
+    if (!o.length && !e.length) continue;
+    const ab = CPIC.abiertos.has(m);
+    h += `<tr class="sf-clic" data-cpicmes="${m}" style="cursor:pointer"><td><b>${ab ? "▾" : "▸"} ${CPIC_MES[m]}</b></td>
+      <td class="n">${o.length}</td><td class="n">${$$(cpicSum(o, "neto"))}</td><td class="n">${$$(cpicSum(o, "iva"))}</td><td class="n">${$$(cpicSum(o, "total"))}</td>
+      <td class="n">${e.length}</td><td class="n">${$$(cpicSum(e, "neto"))}</td><td class="n">${$$(cpicSum(e, "iva"))}</td><td class="n">${$$(cpicSum(e, "total"))}</td>
+      <td class="n">${$$(acO)}</td><td class="n">${$$(acE)}</td></tr>`;
+    if (ab) h += `<tr><td colspan="11" style="background:#faf7f5;padding:8px 10px">${cpicDetalle(o, e)}</td></tr>`;
+  }
+  h += `<tr style="font-weight:700;background:#f1e9e4"><td>Total ${CPIC.anio}</td><td class="n">${O.length}</td><td class="n">${$$(cpicSum(O, "neto"))}</td><td class="n">${$$(cpicSum(O, "iva"))}</td><td class="n">${$$(cpicSum(O, "total"))}</td>
+      <td class="n">${E.length}</td><td class="n">${$$(cpicSum(E, "neto"))}</td><td class="n">${$$(cpicSum(E, "iva"))}</td><td class="n">${$$(cpicSum(E, "total"))}</td><td></td><td></td></tr></tbody></table></div>`;
+  // por tipo
+  h += `<h3 style="margin:16px 0 6px">Por tipo de factura</h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Tipo</th><th class="n">Recibidas N°</th><th class="n">Recibidas total</th><th class="n">Emitidas N°</th><th class="n">Emitidas neto</th><th class="n">Emitidas total</th></tr></thead><tbody>
+    ${CPIC_TIPOS.filter(t => CPIC.tipos.has(t)).map(t => { const o = O.filter(x => x.tipo === t), e = E.filter(x => x.tipo === t); if (!o.length && !e.length) return "";
+      return `<tr><td>${esc(t)}${["Royalty", "Aquí Club", "Canon de entrada", "Mínimo trimestral", "Plataforma tecnológica"].includes(t) ? ` <small style="color:var(--gris)">(sin original: Atrium emite al franquiciado)</small>` : ""}</td>
+        <td class="n">${o.length || ""}</td><td class="n">${o.length ? $$(cpicSum(o, "total")) : ""}</td><td class="n">${e.length || ""}</td><td class="n">${e.length ? $$(cpicSum(e, "neto")) : ""}</td><td class="n">${e.length ? $$(cpicSum(e, "total")) : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+  // por proveedor
+  const porP = {}; O.forEach(x => { const k = x.proveedor || "(sin proveedor)"; (porP[k] = porP[k] || []).push(x); });
+  h += `<h3 style="margin:16px 0 6px">Por proveedor <small style="font-weight:400;color:var(--gris)">· clic para filtrar</small></h3><div class="tabla-wrap"><table class="cp"><thead><tr><th>Proveedor</th><th>RUT</th><th class="n">N°</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th class="n">Con espejo</th></tr></thead><tbody>
+    ${Object.entries(porP).sort((a, b) => cpicSum(b[1], "total") - cpicSum(a[1], "total")).map(([k, L]) => `<tr class="sf-clic" data-cpicprov="${esc(k)}" style="cursor:pointer"><td>${esc(k)}</td><td>${esc(L[0].rut_proveedor || "")}</td><td class="n">${L.length}</td>
+      <td class="n">${$$(cpicSum(L, "neto"))}</td><td class="n">${$$(cpicSum(L, "iva"))}</td><td class="n">${$$(cpicSum(L, "total"))}</td><td class="n">${L.filter(x => x.espejo_folios).length}</td></tr>`).join("") || `<tr><td colspan="7" class="cp-vacio">Sin facturas recibidas con estos filtros.</td></tr>`}</tbody></table></div>
+    <p class="nota-g" style="margin-top:8px">Notas de crédito en negativo. Neto con * = estimado (total ÷ 1,19) porque la factura emitida no tiene su detalle de neto registrado. Las facturas anuladas no se cuentan.</p>`;
+  $("cpic-cuerpo").innerHTML = h;
+}
+function cpicDetalle(o, e){
+  const tO = o.length ? `<b>Recibidas (originales)</b><table class="cp" style="margin:4px 0 10px"><thead><tr><th>N°</th><th>Tipo</th><th>Proveedor</th><th>Fecha emisión</th><th>OC / destino</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>Espejo (folio)</th></tr></thead><tbody>
+    ${o.map(x => `<tr><td>${x.tipo_doc === "Nota Crédito" ? "NC " : ""}${esc(x.numero || x.codigo)}</td><td>${esc(x.tipo)}</td><td>${esc(x.proveedor || "")}</td><td>${fecha(x.fecha)}</td><td><small>${esc([x.numero_oc, x.destino || x.franquicia].filter(Boolean).join(" · "))}</small></td>
+      <td class="n">${$$(x.neto)}</td><td class="n">${$$(x.iva)}</td><td class="n">${$$(x.total)}</td><td>${x.espejo_folios ? esc(x.espejo_folios) : (x.lleva_espejo && x.tipo === "Materiales" && x.tipo_doc === "Factura" ? `<b style="color:#a1281f">sin espejo</b>` : `<small style="color:var(--gris)">—</small>`)}</td></tr>`).join("")}</tbody></table>` : "";
+  const tE = e.length ? `<b>Emitidas por Atrium</b><table class="cp" style="margin:4px 0 4px"><thead><tr><th>Folio</th><th>Tipo</th><th>Receptor</th><th>Fecha emisión</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th><th>Original</th></tr></thead><tbody>
+    ${e.map(x => `<tr><td>${x.tipo_doc === "Nota Crédito" ? "NC " : ""}${esc(x.numero)}</td><td>${esc(x.tipo)}</td><td>${esc(x.receptor || "")}</td><td>${fecha(x.fecha)}</td>
+      <td class="n">${$$(x.neto)}${x.neto_estimado ? "*" : ""}</td><td class="n">${$$(x.iva)}${x.neto_estimado ? "*" : ""}</td><td class="n">${$$(x.total)}</td><td><small>${esc(x.originales || "—")}</small></td></tr>`).join("")}</tbody></table>` : "";
+  return tO + tE;
+}
+function cpicExcel(){
+  if (!CPIC.d) return toast("Primero carga el reporte.");
+  const { O, E } = cpicFiltrar(), wb = XLSX.utils.book_new();
+  const res = [["Mes", "Recibidas N°", "Recibidas neto", "Recibidas IVA", "Recibidas total", "Emitidas N°", "Emitidas neto", "Emitidas IVA", "Emitidas total", "Acumulado recibidas", "Acumulado emitidas"]];
+  let aO = 0, aE = 0;
+  for (let m = 0; m < 12; m++) { const o = O.filter(x => cpicMes(x) === m), e = E.filter(x => cpicMes(x) === m); aO += cpicSum(o, "total"); aE += cpicSum(e, "total");
+    res.push([CPIC_MES[m], o.length, cpicSum(o, "neto"), cpicSum(o, "iva"), cpicSum(o, "total"), e.length, cpicSum(e, "neto"), cpicSum(e, "iva"), cpicSum(e, "total"), aO, aE]); }
+  res.push(["Total", O.length, cpicSum(O, "neto"), cpicSum(O, "iva"), cpicSum(O, "total"), E.length, cpicSum(E, "neto"), cpicSum(E, "iva"), cpicSum(E, "total"), "", ""]);
+  res.push([], ["Año", CPIC.anio], ["Tipos", [...CPIC.tipos].join(", ")], ["Proveedor", CPIC.prov || "Todos"], ["Notas de crédito en negativo · facturas anuladas no se cuentan"]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(res), "Resumen mensual");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Mes", "Tipo", "Documento", "N°", "Proveedor", "RUT proveedor", "Fecha emisión", "N° OC", "Destino", "Franquicia", "Neto", "IVA", "Total", "Lleva espejo", "Espejo (folio)"],
+    ...O.map(x => [CPIC_MES[cpicMes(x)], x.tipo, x.tipo_doc, x.numero || x.codigo, x.proveedor, x.rut_proveedor, fecha(x.fecha), x.numero_oc || "", x.destino || "", x.franquicia || "",
+      +x.neto, +x.iva, +x.total, x.lleva_espejo ? "Sí" : "No", x.espejo_folios || ""])]), "Recibidas");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Mes", "Tipo", "Documento", "Folio", "Receptor", "RUT receptor", "Fecha emisión", "Neto", "IVA", "Total", "Neto estimado", "Original"],
+    ...E.map(x => [CPIC_MES[cpicMes(x)], x.tipo, x.tipo_doc, x.numero, x.receptor, x.rut_receptor, fecha(x.fecha), +x.neto, +x.iva, +x.total, x.neto_estimado ? "Sí" : "", x.originales || ""])]), "Emitidas");
+  const porP = {}; O.forEach(x => { const k = x.proveedor || "(sin proveedor)"; (porP[k] = porP[k] || []).push(x); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Proveedor", "RUT", "N°", "Neto", "IVA", "Total", "Con espejo"],
+    ...Object.entries(porP).map(([k, L]) => [k, L[0].rut_proveedor || "", L.length, cpicSum(L, "neto"), cpicSum(L, "iva"), cpicSum(L, "total"), L.filter(x => x.espejo_folios).length])]), "Por proveedor");
+  XLSX.writeFile(wb, `CPI Control de facturas ${CPIC.anio}.xlsx`);
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "cpic-anio") { CPIC.anio = +e.target.value; CPIC.abiertos.clear(); cargarCpic(); }
+  if (e.target.id === "cpic-prov") { CPIC.prov = e.target.value; dibujarCpic(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "cpic-q") { CPIC.q = e.target.value; clearTimeout(CPIC.t); CPIC.t = setTimeout(() => { dibujarCpic(); const i = $("cpic-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-cpictipo]"); if (t) { const v = t.dataset.cpictipo;
+    if (v === "*todos") CPIC.tipos = new Set(CPIC_TIPOS); else CPIC.tipos.has(v) ? CPIC.tipos.delete(v) : CPIC.tipos.add(v); return dibujarCpic(); }
+  const m = e.target.closest("[data-cpicmes]"); if (m) { const k = +m.dataset.cpicmes; CPIC.abiertos.has(k) ? CPIC.abiertos.delete(k) : CPIC.abiertos.add(k); return dibujarCpic(); }
+  const pv = e.target.closest("[data-cpicprov]"); if (pv) { CPIC.prov = CPIC.prov === pv.dataset.cpicprov ? "" : pv.dataset.cpicprov; return dibujarCpic(); }
+});
 async function legalAcceso(){
   let p = null;
   try { const r = await db.rpc("legal_permisos"); if (!r.error) p = r.data; } catch (_) {}
@@ -3884,7 +4009,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const VISTAS = ["legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["cpic", "legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -3911,6 +4036,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "venc") cargarVenc();
   if (rep === "reu") cargarReu();
   if (rep === "legal") cargarLegal(mod);
+  if (rep === "cpic") cargarCpic();
   if (rep === "pend") cargarPend();
   if (rep === "rfoc") cargarRfoc();
   if (rep === "fesp") cargarFesp();
@@ -12777,7 +12903,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 184;
+const VERSION_PAGINA = 185;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
@@ -13220,6 +13346,8 @@ const AREA_INFO = {
                       ic: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/>' },
   "Legal":          { d: "Firma electrónica de documentos y generación de contratos desde modelos.",
                       ic: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 17c1.5-2 2.5-2 3.5 0s2.5 1 4-1"/>' },
+  "CPI":            { d: "Control de facturas: lo que le facturan a Atrium y lo que Atrium emite (originales y espejos), por mes, tipo y proveedor.",
+                      ic: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h4"/><path d="M9 8h2"/>' },
   "Administración": { d: "Copia de los Excel (respaldo), Panel de operaciones, usuarios y configuración.",
                       ic: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' },
 };
@@ -13265,9 +13393,9 @@ function ponerArea(g){
 }
 const AREA_SUB = { "Obras": "Seguimiento y control", "Franquiciados": "Gestión de la red", "Control Facturación": "Documentos y cobros",
   "Conciliación": "Obras, franquiciados y saldos", "Aquí Club": "Compras y proveedores", "Contabilidad": "Pagos y solicitudes", "Onboarding": "Alta de franquiciados",
-  "Cobranza franquiciados": "Seguimiento de pagos", "Reportes": "Informes y paneles", "Legal": "Firma y contratos", "Administración": "Configuración y soporte", "Excel ↔ Web": "Transición y carga de datos" };
+  "Cobranza franquiciados": "Seguimiento de pagos", "Reportes": "Informes y paneles", "Legal": "Firma y contratos", "CPI": "Control de facturas", "Administración": "Configuración y soporte", "Excel ↔ Web": "Transición y carga de datos" };
 const AREA_ORDEN = ["Obras", "Franquiciados", "Control Facturación", "Conciliación", "Aquí Club", "Contabilidad", "Onboarding", "Cobranza franquiciados",
-  "Reportes", "Legal", "Administración", "Excel ↔ Web"];
+  "Reportes", "Legal", "CPI", "Administración", "Excel ↔ Web"];
 const INI = { q: "" };
 const sinTilde = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function dibujarInicio(){
