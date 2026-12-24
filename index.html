@@ -1787,15 +1787,15 @@
       <h4 class="sep oculto emp-h" data-emp="R75701">Dominicos GO</h4>
       <button data-rep="emp" data-mod="R75701:clientes" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
       <button data-rep="emp" data-mod="R75701:banco" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
-      <button data-rep="emp" data-mod="R75701:eerr" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
+      <button data-rep="emp" data-mod="R75701:eerr" class="oculto emp-btn" data-emp="R75701" data-solo-supabase="1">Estado de resultados<small>Negocio completo y por cliente</small></button>
       <h4 class="sep oculto emp-h" data-emp="R76901">Nostradomus GO</h4>
       <button data-rep="emp" data-mod="R76901:clientes" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
       <button data-rep="emp" data-mod="R76901:banco" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
-      <button data-rep="emp" data-mod="R76901:eerr" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
+      <button data-rep="emp" data-mod="R76901:eerr" class="oculto emp-btn" data-emp="R76901" data-solo-supabase="1">Estado de resultados<small>Negocio completo y por cliente</small></button>
       <h4 class="sep oculto emp-h" data-emp="R93601">Chicureo GO</h4>
       <button data-rep="emp" data-mod="R93601:clientes" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Resumen de clientes<small>Obras: lo cobrado por ATRIUM, cargos, proveedores y saldo</small></button>
       <button data-rep="emp" data-mod="R93601:banco" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Registro bancario<small>Ingresos desde ATRIUM y egresos de la empresa</small></button>
-      <button data-rep="emp" data-mod="R93601:eerr" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Estado de resultados<small>Por mes, con lo registrado en ATRIUM y en el banco</small></button>
+      <button data-rep="emp" data-mod="R93601:eerr" class="oculto emp-btn" data-emp="R93601" data-solo-supabase="1">Estado de resultados<small>Negocio completo y por cliente</small></button>
       <h4 class="sep oculto" id="menu-h-cpic">CPI</h4>
       <button data-rep="cpic" data-mod="control" id="menu-cpic-c" class="oculto" data-solo-supabase="1">Control de facturas<small>Lo que le facturan a Atrium y lo que Atrium emite · originales y espejos</small></button>
       <button data-rep="cpic" data-mod="cruce" id="menu-cpic-x" class="oculto" data-solo-supabase="1">Cruce con Softland<small>Libro de ventas y estado de cuenta de proveedores vs ATRIUM GO</small></button>
@@ -3462,17 +3462,18 @@ const lgErr = e => /legal_|does not exist|schema cache|Could not find/i.test(e.m
    ===================================================================== */
 const CPIC_TIPOS = ["Materiales", "Arriendo", "Cartelería", "Royalty", "Aquí Club", "Canon de entrada", "Mínimo trimestral", "Plataforma tecnológica", "Sin clasificar"];
 const CPIC_MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-const CPIC = { ok: false, d: null, anio: new Date().getFullYear(), tipos: new Set(CPIC_TIPOS.filter(t => t !== "Sin clasificar")), prov: "", q: "", abiertos: new Set() };
+const CPIC = { ok: false, d: null, anio: new Date().getFullYear(), tipos: new Set(CPIC_TIPOS.filter(t => t !== "Sin clasificar")), prov: "", q: "", abiertos: new Set(), subir: true };
 async function cpiAcceso(){
   let p = null;
   try { const r = await db.rpc("cpi_permisos"); if (!r.error) p = r.data; } catch (_) {}
   CPIC.ok = !!(p && p.acceso);
+  CPIC.subir = !(p && p.puede_subir === false);            // v193 · consulta sin subir archivos (ej. Felipe Morales)
   ["menu-h-cpic", "menu-cpic-c", "menu-cpic-x"].forEach(id => $(id) && $(id).classList.toggle("oculto", !CPIC.ok));
 }
 async function cargarCpic(forzar){
   const cruce = CPIC.mod === "cruce";
   $("cpic-tit").textContent = cruce ? "CPI · Cruce con Softland" : "CPI · Control de facturas";
-  $("cpic-sub").innerHTML = cruce ? "Sube el <b>Libro de ventas</b> y/o el <b>Estado de cuenta de proveedores</b> exportados de Softland (Excel): se cruzan con ATRIUM GO por folio (ventas) y por RUT + N° de documento (proveedores). Los archivos se leen en este computador; no se guardan en la base."
+  $("cpic-sub").innerHTML = cruce ? "Sube el <b>Libro de ventas</b> y/o el <b>Estado de cuenta de proveedores</b> exportados de Softland (Excel): se cruzan con ATRIUM GO por folio (ventas) y por RUT + N° de documento (proveedores). Cada archivo que se sube queda guardado como <b>versión</b> (quién y cuándo): al entrar se abre la última y puedes elegir cualquier versión anterior."
     : "Facturas que le emiten a Atrium (materiales, arriendos, cartelería) y facturas que emite Atrium (espejos, royalty, Aquí Club, canon de entrada, mínimo trimestral, plataforma). No incluye facturas de clientes. Solo lectura.";
   if (cruce) return cargarCruce(forzar);
   if (CPIC.d && CPIC.d.anio === CPIC.anio && !forzar) return dibujarCpic();
@@ -3580,7 +3581,22 @@ document.addEventListener("click", e => {
   const pv = e.target.closest("[data-cpicprov]"); if (pv) { CPIC.prov = CPIC.prov === pv.dataset.cpicprov ? "" : pv.dataset.cpicprov; return dibujarCpic(); }
 });
 /* ---------- v188 · CPI · Cruce con Softland ---------- */
-const CPX2 = { anio: null, d: null, ven: null, prov: null, nomV: "", nomP: "", tab: "ventas", band: "" };
+const CPX2 = { anio: null, d: null, ven: null, prov: null, nomV: "", nomP: "", tab: "ventas", band: "", vers: null, verV: null, verP: null, sinHist: false };
+// v193 · versiones guardadas de los archivos de Softland (193_cpi_versiones_softland.sql)
+const cpxFh = x => { try { return new Date(x).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (_) { return String(x || ""); } };
+async function cpxVersiones(){
+  const r = await db.rpc("cpi_softland_versiones");
+  if (r.error) { CPX2.vers = []; CPX2.sinHist = true; return; }
+  CPX2.vers = r.data || []; CPX2.sinHist = false;
+}
+async function cpxAbrirVersion(id){
+  const v = (CPX2.vers || []).find(x => +x.id === +id); if (!v) return;
+  const r = await db.rpc("cpi_softland_version_filas", { p_id: v.id });
+  if (r.error) return toast("No pude abrir esa versión: " + esc(r.error.message));
+  const nom = `${v.archivo || "archivo"} · ${v.subido_nombre || v.subido_por} · ${cpxFh(v.subido_en)}`;
+  if (v.tipo === "ventas") { CPX2.ven = r.data || []; CPX2.nomV = nom; CPX2.verV = v.id; }
+  else { CPX2.prov = r.data || []; CPX2.nomP = nom; CPX2.verP = v.id; }
+}
 const cpxRut = v => { const t = String(v ?? "").replace(/[^0-9kK]/g, ""); return t.length > 1 ? t.slice(0, -1).replace(/^0+/, "") : ""; };
 const cpxIso = v => { if (!v) return ""; if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
   const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v)); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : String(v).slice(0, 10); };
@@ -3591,6 +3607,12 @@ async function cargarCruce(forzar){
     const r = await db.rpc("cpi_cruce_datos", { p_anio: anio });
     if (r.error) { $("cpic-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(/cpi_cruce_datos|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 188_cpi_cruce_softland.sql en Supabase." : r.error.message)}</div>`; return; }
     CPX2.d = r.data; CPX2.anio = anio;
+  }
+  if (CPX2.vers === null) {                                  // v193 · abre la última versión de cada archivo
+    await cpxVersiones();
+    const ultV = CPX2.vers.find(v => v.tipo === "ventas"), ultP = CPX2.vers.find(v => v.tipo === "proveedores");
+    if (ultV && !CPX2.ven) await cpxAbrirVersion(ultV.id);
+    if (ultP && !CPX2.prov) await cpxAbrirVersion(ultP.id);
   }
   dibujarCruce();
 }
@@ -3620,7 +3642,21 @@ async function cpxSubir(e, cual){
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
     if (cual === "ven") { CPX2.ven = cpxLeerVentas(wb); CPX2.nomV = f.name; if (!CPX2.ven.length) return toast("No encontré documentos (códigos 33/61) en ese archivo: ¿es el Libro de ventas de Softland?"); CPX2.tab = "ventas"; }
     else { CPX2.prov = cpxLeerProv(wb); CPX2.nomP = f.name; if (!CPX2.prov.length) return toast("No encontré documentos de proveedores en ese archivo: ¿es el Estado de cuenta auxiliares de Softland?"); CPX2.tab = "prov"; }
-    CPX2.band = ""; dibujarCruce();
+    CPX2.band = "";
+    if (cual === "ven") CPX2.verV = null; else CPX2.verP = null;
+    dibujarCruce();
+    if (CPIC.subir && !CPX2.sinHist) {                         // v193 · queda guardado como versión para todos
+      const filas = cual === "ven" ? CPX2.ven : CPX2.prov, fs = filas.map(x => x.fecha).filter(Boolean).sort();
+      const { data, error } = await db.rpc("cpi_softland_guardar", { p: { tipo: cual === "ven" ? "ventas" : "proveedores", archivo: f.name,
+        desde: fs[0] || null, hasta: fs[fs.length - 1] || null, filas } });
+      if (error) return toast("⚠ El archivo se ve en tu pantalla, pero no quedó guardado: " + esc(errorAmigable ? errorAmigable(error.message) : error.message), 9000);
+      await cpxVersiones();
+      const v = CPX2.vers.find(x => +x.id === +data.id);
+      if (v) { const nom = `${v.archivo || "archivo"} · ${v.subido_nombre || v.subido_por} · ${cpxFh(v.subido_en)}`;
+        if (cual === "ven") { CPX2.verV = v.id; CPX2.nomV = nom; } else { CPX2.verP = v.id; CPX2.nomP = nom; } }
+      toast("Guardado como nueva versión: todos los que ven CPI la verán como la última.");
+      dibujarCruce();
+    }
   } catch (err) { toast("No pude leer el archivo: " + esc(err.message)); }
 }
 function cpxVentas(){
@@ -3657,19 +3693,28 @@ function cpxProv(){
     if (i < 0) return true; B.digit.push({ s: B.soloS[i].s, a: x.a }); B.soloS.splice(i, 1); return false; });
   return { B, n: S.length, otros };
 }
+function cpxSelVersion(){
+  if (CPX2.sinHist || !CPX2.vers) return "";
+  const tipo = CPX2.tab === "ventas" ? "ventas" : "proveedores", L = CPX2.vers.filter(v => v.tipo === tipo), sel = tipo === "ventas" ? CPX2.verV : CPX2.verP;
+  if (!L.length) return `<label>Versión<select disabled><option>Aún no se ha subido ninguna</option></select></label>`;
+  return `<label>Versión (${tipo === "ventas" ? "libro de ventas" : "proveedores"})<select id="cpx-ver" style="max-width:420px">
+    ${sel == null && (tipo === "ventas" ? CPX2.ven : CPX2.prov) ? `<option value="" selected>Archivo recién leído (sin guardar)</option>` : ""}
+    ${L.map((v, i) => `<option value="${v.id}" ${+v.id === +sel ? "selected" : ""}>${i === 0 ? "★ Última · " : ""}${esc(cpxFh(v.subido_en))} · ${esc(v.subido_nombre || v.subido_por)} · ${esc(v.archivo || "")}${v.hasta ? ` (hasta ${fecha(v.hasta)})` : ""}</option>`).join("")}</select></label>`;
+}
 function dibujarCruce(){
   const d = CPX2.d; if (!d) return;
   const anios = (CPIC.d && CPIC.d.anios && CPIC.d.anios.length) ? CPIC.d.anios : [CPIC.anio, CPIC.anio - 1];
   let h = `<div class="rf-top sf-ctrl"><label>Año<select id="cpx-anio">${anios.map(a => `<option ${+a === +CPIC.anio ? "selected" : ""}>${a}</option>`).join("")}</select></label>
-      <label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Libro de ventas (Excel)<input type="file" id="cpx-fven" accept=".xlsx,.xls" style="display:none"></label>
-      <label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Estado de cuenta proveedores (Excel)<input type="file" id="cpx-fprov" accept=".xlsx,.xls" style="display:none"></label></div>
+      ${cpxSelVersion()}
+      ${CPIC.subir ? `<label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Libro de ventas (Excel)<input type="file" id="cpx-fven" accept=".xlsx,.xls" style="display:none"></label>
+      <label class="btn" style="cursor:pointer;color:#fff;font-size:13px;font-weight:600;flex-direction:row;align-self:flex-end">Subir Estado de cuenta proveedores (Excel)<input type="file" id="cpx-fprov" accept=".xlsx,.xls" style="display:none"></label>` : ""}</div>
     <div class="chips" style="margin-bottom:12px"><button class="chip ${CPX2.tab === "ventas" ? "activo" : ""}" data-cpxtab="ventas">Ventas (lo que emite Atrium)${CPX2.nomV ? " · " + esc(CPX2.nomV) : ""}</button>
       <button class="chip ${CPX2.tab === "prov" ? "activo" : ""}" data-cpxtab="prov">Proveedores (lo que le facturan a Atrium)${CPX2.nomP ? " · " + esc(CPX2.nomP) : ""}</button></div>`;
   const K = (k, t, n, sub, cls) => `<div class="sf-kpi ${cls} sf-clic ${CPX2.band === k ? "sf-on" : ""}" data-cpxband="${k}" style="cursor:pointer"><span>${t}</span><b>${n}</b><small>${sub}</small></div>`;
   const tabla = (cab, filas) => `<div class="tabla-wrap"><table class="cp"><thead><tr>${cab.map(c => `<th${/Total|Monto|Dif/.test(c) ? ' class="n"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${filas.join("") || `<tr><td colspan="${cab.length}" class="cp-vacio">Nada en esta bandeja.</td></tr>`}</tbody></table></div>`;
   if (CPX2.tab === "ventas") {
     const R = CPX2.ven ? cpxVentas() : null;
-    if (!CPX2.ven) h += `<div class="cp-vacio">Sube el <b>Libro de ventas</b> de Softland (Excel, «Libro de Ventas Ordenado Por fecha»).</div>`;
+    if (!CPX2.ven) h += `<div class="cp-vacio">${CPIC.subir ? "Sube el <b>Libro de ventas</b> de Softland (Excel, «Libro de Ventas Ordenado Por fecha»)." : "Aún no hay un Libro de ventas de Softland guardado."}</div>`;
     else if (!R) h += `<div class="cf-aviso">El archivo no tiene documentos del año ${CPIC.anio}.</div>`;
     else { const B = R.B, b = CPX2.band || "rev";
       h += `<p class="nota-g">Softland: ${R.n} documentos del ${fecha(R.desde)} al ${fecha(R.hasta)}. «Solo en ATRIUM GO» considera solo ese rango de fechas.</p><div class="sf-kpis">
@@ -3687,7 +3732,7 @@ function dibujarCruce(){
     }
   } else {
     const R = CPX2.prov ? cpxProv() : null;
-    if (!CPX2.prov) h += `<div class="cp-vacio">Sube el <b>Estado de cuenta auxiliares</b> de proveedores de Softland (Excel).</div>`;
+    if (!CPX2.prov) h += `<div class="cp-vacio">${CPIC.subir ? "Sube el <b>Estado de cuenta auxiliares</b> de proveedores de Softland (Excel)." : "Aún no hay un Estado de cuenta de proveedores de Softland guardado."}</div>`;
     else if (!R) h += `<div class="cf-aviso">El archivo no tiene documentos del año ${CPIC.anio}.</div>`;
     else { const B = R.B, b = CPX2.band || "soloS";
       h += `<p class="nota-g">Se cruzan los ${R.n} documentos ${CPIC.anio} de los proveedores que se registran en ATRIUM GO (Aquí Club, arriendos, cartelería). Otros ${R.otros.length} documentos de ${new Set(R.otros.map(x => x.rut)).size} proveedores que no se gestionan en ATRIUM GO (abogados, servicios…) no se comparan.</p><div class="sf-kpis">
@@ -3703,7 +3748,8 @@ function dibujarCruce(){
     }
   }
   $("cpic-cuerpo").innerHTML = h;
-  $("cpx-fven").onchange = e => cpxSubir(e, "ven"); $("cpx-fprov").onchange = e => cpxSubir(e, "prov");
+  if ($("cpx-fven")) $("cpx-fven").onchange = e => cpxSubir(e, "ven");
+  if ($("cpx-fprov")) $("cpx-fprov").onchange = e => cpxSubir(e, "prov");
 }
 function cpxExcel(){
   if (!CPX2.d) return toast("Primero carga el cruce.");
@@ -3723,13 +3769,14 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-cpxtab]"); if (t) { CPX2.tab = t.dataset.cpxtab; CPX2.band = ""; return dibujarCruce(); }
   const b = e.target.closest("[data-cpxband]"); if (b) { CPX2.band = b.dataset.cpxband; return dibujarCruce(); }
 });
-document.addEventListener("change", e => { if (e.target.id === "cpx-anio") { CPIC.anio = +e.target.value; cargarCruce(); } });
+document.addEventListener("change", async e => { if (e.target.id === "cpx-anio") { CPIC.anio = +e.target.value; cargarCruce(); }
+  if (e.target.id === "cpx-ver" && e.target.value) { await cpxAbrirVersion(+e.target.value); CPX2.band = ""; dibujarCruce(); } });
 /* =====================================================================
    v191 · EMPRESAS DEL GRUPO (191_empresas_go.sql): Atrium GO · Dominicos GO · Nostradomus GO · Chicureo GO.
    Cada empresa vista desde su punto de vista: lo que Atrium le transfiere es INGRESO para ella.
    ===================================================================== */
 const EMP = { ok: false, empresas: [], nivel: "grupo" };
-const EMPV = { cod: "", d: null, tab: "clientes", anio: "", origen: "", q: "", eAnio: String(new Date().getFullYear()) };
+const EMPV = { cod: "", d: null, tab: "clientes", anio: "", origen: "", q: "", eAnio: String(new Date().getFullYear()), eVista: "negocio", eAbiertos: new Set() };
 const EMP_CAT = { Ingreso: ["Transferencia desde ATRIUM", "Aporte de socios", "Préstamo recibido", "Devolución / reembolso", "Otros ingresos"],
                   Egreso: ["Pago a constructora", "Sueldos y honorarios", "Arriendo", "Impuestos (IVA, PPM)", "Comisiones bancarias", "Retiro de socios", "Traspaso entre cuentas", "Otros egresos"] };
 const EMP_NO_RES = ["Aporte de socios", "Préstamo recibido", "Retiro de socios", "Traspaso entre cuentas", "Transferencia desde ATRIUM", "Pago a ATRIUM"];
@@ -3766,7 +3813,7 @@ dibujarInicio = function(){
     ar.innerHTML = `<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
       ${card(`data-emp-mod="${em.codigo}:clientes"`, "Resumen de clientes", "Hoja de control por obra", "Lo pagado por los clientes a ATRIUM, cargos, proveedores, transferencias y saldo", "C")}
       ${card(`data-emp-mod="${em.codigo}:banco"`, "Registro bancario", "Banco de la empresa", "Ingresos «Transferencia desde ATRIUM» y egresos: constructora, ATRIUM, sueldos…", "B")}
-      ${card(`data-emp-mod="${em.codigo}:eerr"`, "Estado de resultados", "Por mes", "Ventas, descuentos de ATRIUM, costos y gastos · cuadre con ATRIUM", "R")}</div>`;
+      ${card(`data-emp-mod="${em.codigo}:eerr"`, "Estado de resultados", "Negocio completo y por cliente", "Ventas, descuentos de ATRIUM, costos y gastos · resultado por cliente · cuadre con ATRIUM", "R")}</div>`;
     return;
   }
   EMP.nivel = "grupo";
@@ -3843,12 +3890,14 @@ function dibujarEmp(){
           <td>${m.origen === "ATRIUM" ? `<span class="pill parcial" title="Viene de los registros de ATRIUM">ATRIUM${m.conciliado ? "" : " · sin conciliar"}</span>` : `<span class="pill ok">Manual</span>`}</td>
           <td>${m.origen === "MANUAL" ? `<button class="cf-btn" data-empedit="${esc(m.id)}">Editar</button> <button class="cf-btn" data-empanular="${esc(m.id)}">Anular</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="11" class="cp-vacio">Sin movimientos con estos filtros.</td></tr>`}</tbody></table></div>
       <p class="nota-g">Los movimientos marcados <b>ATRIUM</b> salen solos de los registros de ATRIUM: las <b>transferencias desde ATRIUM</b> (el único ingreso por obras de la empresa) y los pagos de la empresa a ATRIUM (canon, arriendo, plataforma…). Agrega con <b>+ Nuevo movimiento</b> lo demás que pasa por el banco de la empresa: pagos a la constructora, sueldos, impuestos, comisiones del banco… Anular no borra: queda en el historial.</p>`;
-  } else if (EMPV.tab === "eerr") h += empEerrHTML();
+  } else if (EMPV.tab === "eerr") h += empEerrVistaHTML();
   $("emp-cuerpo").innerHTML = h;
 }
-function empEerrLineas(pred){
-  const d = EMPV.d, P = (d.pagos || []).filter(x => pred(String(x.fecha || ""))), C = (d.cobros_atrium || []).filter(x => x.pagado && pred(String(x.fecha || "")));
-  const M = (d.movs || []).filter(m => m.origen === "MANUAL" && pred(String(m.fecha || "")));
+function empEerrLineas(pred, ob){
+  const d = EMPV.d, om = empObraCod();
+  const P = (d.pagos || []).filter(x => pred(String(x.fecha || "")) && (!ob || ob.has(om[x.obra_id])));
+  const C = ob ? [] : (d.cobros_atrium || []).filter(x => x.pagado && pred(String(x.fecha || "")));   // cobros de ATRIUM a la empresa: no son de un cliente
+  const M = (d.movs || []).filter(m => m.origen === "MANUAL" && pred(String(m.fecha || "")) && (!ob || ob.has(m.obra)));
   const sumP = f => P.filter(f).reduce((a, x) => a + Number(x.monto || 0), 0);
   const ventas = sumP(x => x.clase === "cliente"), roy = -sumP(x => /^royalty/i.test(x.item)), aqc = -sumP(x => /^aqu. club/i.test(x.item)),
     com = -sumP(x => /comisi.n getnet|adquirencia/i.test(x.item)), prov = -sumP(x => x.clase === "prov"), otros = sumP(x => x.clase === "otro"), transf = -sumP(x => x.clase === "transfer");
@@ -3860,9 +3909,72 @@ function empEerrLineas(pred){
   const res = ventas - roy - aqc - com - prov + otros - cobros - constr - gastos + oting;
   return { ventas, roy, aqc, com, prov, otros, cobros, constr, gastos, oting, res, transf, transfBanco, varSaldo: ventas - roy - aqc - com - prov + otros - transf };
 }
+function empObraCod(){
+  const d = EMPV.d;
+  if (!d._om || d._omSrc !== d.obras) { d._om = Object.fromEntries((d.obras || []).map(o => [o.id, o.obra])); d._omSrc = d.obras; }
+  return d._om;
+}
+function empEerrAnios(){
+  const d = EMPV.d;
+  return [...new Set([...(d.pagos || []), ...(d.movs || [])].map(x => String(x.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
+}
+// Estado de resultados por cliente: agrupa las obras del mismo cliente (RUT o nombre)
+function empEerrClientes(){
+  const d = EMPV.d, A = EMPV.eAnio, pred = f => f.startsWith(A), g = new Map();
+  (d.obras || []).forEach(o => { const k = String(o.rut_cliente || o.cliente || o.obra);
+    if (!g.has(k)) g.set(k, { k, cliente: o.cliente || "(sin nombre)", rut: o.rut_cliente || "", obras: [] });
+    g.get(k).obras.push(o); });
+  const L = [...g.values()].map(c => ({ ...c, contrato: c.obras.reduce((a, o) => a + (Number(o.contrato_total) || 0), 0),
+    l: empEerrLineas(pred, new Set(c.obras.map(o => o.obra))),
+    det: c.obras.map(o => ({ o, l: empEerrLineas(pred, new Set([o.obra])) })) }))
+    .filter(c => Object.entries(c.l).some(([k, v]) => k !== "varSaldo" && Math.abs(v) > 0) || c.contrato);
+  L.sort((a, b) => b.l.ventas - a.l.ventas || b.contrato - a.contrato);
+  const tot = empEerrLineas(pred), sumC = k => L.reduce((a, c) => a + c.l[k], 0);
+  return { L, tot, sumC, A };
+}
+function empEerrClientesHTML(anios){
+  const { L, tot, sumC, A } = empEerrClientes();
+  const costo = l => l.roy + l.aqc + l.com + l.prov + l.constr - l.otros;
+  const mg = l => l.ventas ? `${Math.round(l.res / l.ventas * 100)}%` : "";
+  const celdas = l => `<td class="n">${$$(l.ventas)}</td><td class="n">${$$(-(l.roy + l.aqc + l.com))}</td><td class="n">${$$(-l.prov)}</td>
+      <td class="n">${$$(-l.constr)}</td><td class="n">${$$(l.otros + l.oting - l.gastos)}</td><td class="n"><b style="color:${l.res < 0 ? "#b3261e" : "#1e7b34"}">${$$(l.res)}</b></td><td class="n">${mg(l)}</td>`;
+  const noAsig = { ventas: tot.ventas - sumC("ventas"), res: tot.res - sumC("res"), cobros: tot.cobros,
+    gastos: tot.gastos - sumC("gastos"), oting: tot.oting - sumC("oting") };
+  const cuerpo = L.map(c => {
+    const ab = EMPV.eAbiertos.has(c.k);
+    return `<tr data-empcli="${esc(c.k)}" style="cursor:pointer"><td>${c.det.length > 1 ? (ab ? "▾ " : "▸ ") : ""}<b>${esc(c.cliente)}</b>${c.rut ? `<br><small style="color:var(--gris)">${esc(rut(c.rut))}</small>` : ""}</td>
+        <td style="white-space:nowrap">${c.det.map(x => esc(x.o.obra)).join("<br>")}</td><td class="n">${$$(c.contrato)}</td>${celdas(c.l)}</tr>`
+      + (ab && c.det.length > 1 ? c.det.map(x => `<tr style="background:#faf6f3;font-size:12px"><td style="padding-left:22px">↳ ${esc(x.o.estado || "")}</td><td style="white-space:nowrap">${esc(x.o.obra)}</td>
+        <td class="n">${$$(Number(x.o.contrato_total) || 0)}</td>${celdas(x.l)}</tr>`).join("") : "");
+  }).join("");
+  const sel = `<option value="" ${A === "" ? "selected" : ""}>Todos los años</option>` + anios.map(a => `<option ${a === A ? "selected" : ""}>${a}</option>`).join("");
+  const nCli = L.filter(c => c.l.ventas).length, rCli = sumC("res");
+  return `<div class="rf-top sf-ctrl"><label>Año<select id="emp-eanio">${sel}</select></label></div>
+    <div class="sf-kpis">
+      <div class="sf-kpi verde"><span>Ventas a clientes ${A || "(todos los años)"}</span><b>${$$(sumC("ventas"))}</b><small>${nCli} cliente(s) con pagos</small></div>
+      <div class="sf-kpi ${rCli < 0 ? "al" : "verde"}"><span>Resultado de los clientes</span><b>${$$(rCli)}</b><small>margen ${sumC("ventas") ? Math.round(rCli / sumC("ventas") * 100) : 0}% · antes de gastos de la empresa</small></div>
+      <div class="sf-kpi ${tot.res < 0 ? "al" : "verde"}"><span>Resultado del negocio</span><b>${$$(tot.res)}</b><small>después de cobros de ATRIUM y gastos generales</small></div></div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Cliente</th><th>Obra(s)</th><th class="n">Contrato</th><th class="n" title="Lo que el cliente pagó a ATRIUM">Ventas</th>
+      <th class="n" title="Royalty, Aquí Club y comisiones Getnet">Cargos ATRIUM</th><th class="n" title="Pagados por ATRIUM">Proveedores</th><th class="n" title="Pagos a la constructora desde el banco de la empresa">Constructora</th><th class="n">Otros</th>
+      <th class="n">Resultado</th><th class="n">Margen</th></tr></thead><tbody>${cuerpo || `<tr><td colspan="10" class="cp-vacio">Sin movimientos en ${A || "el período"}.</td></tr>`}
+      <tr class="tot"><td colspan="3"><b>Total clientes</b></td>${celdas({ ventas: sumC("ventas"), roy: sumC("roy"), aqc: sumC("aqc"), com: sumC("com"), prov: sumC("prov"),
+        constr: sumC("constr"), otros: sumC("otros"), oting: sumC("oting"), gastos: sumC("gastos"), res: rCli })}</tr>
+      <tr><td colspan="3">Cobros de ATRIUM a la empresa (canon, arriendo, plataforma, cartelería)</td><td colspan="5"></td><td class="n">${$$(-noAsig.cobros)}</td><td></td></tr>
+      <tr><td colspan="3">Gastos e ingresos del banco sin obra asignada</td><td colspan="5"></td><td class="n">${$$(noAsig.res + noAsig.cobros)}</td><td></td></tr>
+      <tr class="tot"><td colspan="3"><b>Resultado del negocio</b></td><td class="n">${$$(tot.ventas)}</td><td colspan="4"></td><td class="n"><b>${$$(tot.res)}</b></td><td class="n">${mg(tot)}</td></tr>
+    </tbody></table></div>
+    <p class="nota-g">Por cliente: lo que pagó a ATRIUM, menos royalty, Aquí Club y comisiones, proveedores que pagó ATRIUM y pagos a la constructora del banco de la empresa (los que tienen obra asignada). Los cobros de ATRIUM a la empresa y los gastos sin obra no se reparten entre clientes: van abajo, y el total cuadra con el estado de resultados del negocio. Haz clic en un cliente con varias obras para ver cada una. Montos con IVA (flujo).</p>`;
+}
+function empEerrVistaHTML(){
+  const anios = empEerrAnios(), v = EMPV.eVista;
+  const chips = `<div class="chips" style="margin-bottom:12px"><button class="chip ${v === "negocio" ? "activo" : ""}" data-empev="negocio">Negocio completo</button>
+    <button class="chip ${v === "clientes" ? "activo" : ""}" data-empev="clientes">Por cliente</button></div>`;
+  if (v === "clientes") { if (EMPV.eAnio && !anios.includes(EMPV.eAnio) && anios.length) EMPV.eAnio = anios[0]; return chips + empEerrClientesHTML(anios); }
+  return chips + empEerrHTML();
+}
 function empEerrHTML(){
-  const d = EMPV.d, anios = [...new Set([...(d.pagos || []), ...(d.movs || [])].map(x => String(x.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
-  if (!anios.includes(EMPV.eAnio) && anios.length) EMPV.eAnio = anios[0];
+  const d = EMPV.d, anios = empEerrAnios();
+  if (!anios.includes(EMPV.eAnio)) EMPV.eAnio = anios[0] || String(new Date().getFullYear());
   const A = EMPV.eAnio, MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
   const cols = MES.map((m, i) => empEerrLineas(f => f.startsWith(`${A}-${String(i + 1).padStart(2, "0")}`))), tot = empEerrLineas(f => f.startsWith(A));
   const fila = (t, k, sign, cls = "") => `<tr class="${cls}"><td>${t}</td>${cols.map(c => `<td class="n">${c[k] ? $$(sign * c[k]) : ""}</td>`).join("")}<td class="n"><b>${$$(sign * tot[k])}</b></td></tr>`;
@@ -3920,7 +4032,18 @@ function empExcel(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Tipo", "Categoría", "Obra", "Cliente", "Contraparte", "Descripción", "Banco", "N° doc.", "Ingreso", "Egreso", "Saldo", "Origen"],
     ...empMovsFiltrados().map(m => { ac += (m.sentido === "Ingreso" ? 1 : -1) * Number(m.monto || 0);
       return [fecha(m.fecha), m.sentido, m.categoria, m.obra || "", m.cliente || "", m.contraparte || "", m.descripcion || "", m.banco || "", m.n_documento || "", m.sentido === "Ingreso" ? +m.monto : "", m.sentido === "Egreso" ? +m.monto : "", ac, m.origen]; })]), "Registro bancario");
-  const A = EMPV.eAnio, cols = Array.from({ length: 12 }, (_, i) => empEerrLineas(f => f.startsWith(`${A}-${String(i + 1).padStart(2, "0")}`))), tot = empEerrLineas(f => f.startsWith(A));
+  if (EMPV.d.pagos) {
+    const C = empEerrClientes(), filaC = (cli, rutc, obras, ct, l) => [cli, rutc, obras, ct, l.ventas, -(l.roy + l.aqc + l.com), -l.prov, -l.constr, l.otros + l.oting - l.gastos, l.res, l.ventas ? l.res / l.ventas : ""];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Cliente", "RUT", "Obra(s)", "Contrato", "Ventas (pagado a ATRIUM)", "Royalty, Aquí Club y comisiones", "Proveedores (ATRIUM)",
+        "Constructora (banco)", "Otros", "Resultado", "Margen"],
+      ...C.L.flatMap(c => [filaC(c.cliente, c.rut, c.det.map(x => x.o.obra).join(", "), c.contrato, c.l),
+        ...(c.det.length > 1 ? c.det.map(x => filaC("   ↳ " + x.o.obra, "", x.o.obra, Number(x.o.contrato_total) || 0, x.l)) : [])]),
+      [], ["Cobros de ATRIUM a la empresa", "", "", "", "", "", "", "", "", -C.tot.cobros],
+      ["Gastos e ingresos sin obra asignada", "", "", "", "", "", "", "", "", C.tot.res - C.sumC("res") + C.tot.cobros],
+      ["Resultado del negocio", "", "", "", C.tot.ventas, "", "", "", "", C.tot.res]]), `Resultado clientes ${C.A || "todos"}`.slice(0, 31));
+  }
+  const A = /^\d{4}$/.test(EMPV.eAnio) ? EMPV.eAnio : (empEerrAnios()[0] || String(new Date().getFullYear()));
+  const cols = Array.from({ length: 12 }, (_, i) => empEerrLineas(f => f.startsWith(`${A}-${String(i + 1).padStart(2, "0")}`))), tot = empEerrLineas(f => f.startsWith(A));
   const F = (t, k, sg) => [t, ...cols.map(c => sg * c[k]), sg * tot[k]];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Concepto", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic", `Total ${A}`],
     F("Ventas: pagado por clientes a ATRIUM", "ventas", 1), F("Otros ingresos (banco)", "oting", 1), F("Royalty canal y marketing", "roy", -1), F("Aquí Club", "aqc", -1),
@@ -3931,6 +4054,8 @@ function empExcel(){
 }
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-emptab]"); if (t) { EMPV.tab = t.dataset.emptab; return dibujarEmp(); }
+  const ev = e.target.closest("[data-empev]"); if (ev) { EMPV.eVista = ev.dataset.empev; return dibujarEmp(); }
+  const ec = e.target.closest("[data-empcli]"); if (ec) { const k = ec.dataset.empcli; EMPV.eAbiertos.has(k) ? EMPV.eAbiertos.delete(k) : EMPV.eAbiertos.add(k); return dibujarEmp(); }
   if (e.target.closest("[data-empnuevo]")) return empEditar(null);
   const ed = e.target.closest("[data-empedit]"); if (ed) return empEditar((EMPV.d.movs || []).find(m => m.id === ed.dataset.empedit));
   const an = e.target.closest("[data-empanular]");
@@ -13294,7 +13419,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 192;
+const VERSION_PAGINA = 193;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
