@@ -1657,6 +1657,7 @@
       <button data-rep="ctrl" data-mod="royalty" data-area="operaciones">Alerta de royalties<small>Esperado vs cobrado<span class="n-ctrl" data-ctrl-n="royalty"></span></small></button>
       <button data-rep="ctrl" data-mod="negativo" data-area="operaciones">Alerta de saldo negativo<small>Obras bajo cero y por qué<span class="n-ctrl" data-ctrl-n="negativo"></span></small></button>
       <button data-rep="ocf" data-area="operaciones" data-solo-supabase="1">Fondos vs compras comprometidas<small>Obras con menos dinero que sus OC y facturas por pagar</small></button>
+      <button data-rep="ndm" data-area="operaciones" data-solo-supabase="1">Materiales por cobrar a Nostradomus<small>Materiales pagados por ATRIUM · devuelto · pendiente</small></button>
       <h5 data-area="operaciones" class="req-ses oculto">Ingreso de datos</h5>
       <button data-rep="ing" data-mod="pagos_obra" data-area="operaciones" class="req-ses oculto">Pagos obras<small>Hoja Pagos · Clientes Obras</small></button>
       <button data-rep="ing" data-mod="obras" data-area="operaciones" class="req-ses oculto">Obras<small>Hoja Negocios</small></button>
@@ -2383,6 +2384,12 @@
           <button class="btn sec" id="calm-act">Actualizar</button></div>
       </div>
       <div id="calm-cuerpo"><div class="cp-vacio">Cargando…</div></div>
+     </section>
+     <section id="vista-ndm" class="oculto">
+      <div class="cp-head"><div><h1>Materiales por cobrar a Nostradomus</h1><p>Obras que operan con Nostra Domus (hoy Dominicos): ATRIUM le transfiere al franquiciado y el subcontrato (Nostradomus) compra los materiales.
+        Lo que ATRIUM pagó a proveedores por esas obras lo debe devolver Nostradomus (<b>Pago materiales ND</b> / <b>Provisión Nostradomus</b>); las notas de crédito devueltas por el proveedor también lo rebajan. Por eso esas obras quedan en negativo hasta que llega la devolución.</p></div>
+        <div class="acciones"><button class="btn sec" onclick="ndmExcel()">Descargar Excel</button><button class="btn sec" onclick="cargarNdm(true)">Actualizar</button></div></div>
+      <div id="ndm-cuerpo"></div>
      </section>
      <section id="vista-emp" class="oculto">
       <div class="cp-head"><div><h1 id="emp-tit">Empresa</h1><p id="emp-sub"></p></div>
@@ -3772,6 +3779,141 @@ document.addEventListener("click", e => {
 document.addEventListener("change", async e => { if (e.target.id === "cpx-anio") { CPIC.anio = +e.target.value; cargarCruce(); }
   if (e.target.id === "cpx-ver" && e.target.value) { await cpxAbrirVersion(+e.target.value); CPX2.band = ""; dibujarCruce(); } });
 /* =====================================================================
+   v194 · Obras › Materiales por cobrar a Nostradomus (194_nostradomus_materiales.sql). Solo lectura.
+   Por obra, los abonos (pagos de Nostradomus y NC devueltas) se aplican a las facturas de materiales por fecha (la más antigua primero).
+   ===================================================================== */
+const NDM = { d: null, tab: "obras", q: "", estado: "", prov: "", desde: "", hasta: "", soloPend: false, tipos: new Set(["material", "abono", "devolucion"]), abiertos: new Set() };
+async function cargarNdm(forzar){
+  if (!NDM.d || forzar) {
+    $("ndm-cuerpo").innerHTML = `<div class="cp-vacio">Cargando…</div>`;
+    const r = await db.rpc("nd_materiales_datos");
+    if (r.error) { $("ndm-cuerpo").innerHTML = `<div class="cf-aviso rojo">${esc(/nd_materiales_datos|schema cache|Could not find/i.test(r.error.message) ? "Falta ejecutar 194_nostradomus_materiales.sql en Supabase." : r.error.message)}</div>`; return; }
+    NDM.d = r.data; ndmCalcular();
+  }
+  dibujarNdm();
+}
+const ndmF = m => String(m.fecha_conciliacion || m.fecha_pago || "");
+function ndmCalcular(){
+  const d = NDM.d, O = new Map((d.obras || []).map(o => [o.id, { ...o, mat: 0, abono: 0, dev: 0, matPend: 0, abonoPend: 0, porPagar: 0, facturas: [] }]));
+  (d.movs || []).forEach(m => { m.monto = +m.monto || 0; const o = O.get(m.obra_id); m.o = o; if (!o) return;
+    if (!m.real) { if (m.tipo === "material") o.matPend += -m.monto; else o.abonoPend += m.monto; return; }
+    if (m.tipo === "material") o.mat += -m.monto; else if (m.tipo === "abono") o.abono += m.monto; else o.dev += m.monto; });
+  (d.por_pagar || []).forEach(x => { const o = O.get(x.obra_id); x.o = o; if (o) o.porPagar += +x.pendiente || 0; });
+  // asignación de abonos a facturas de materiales (FIFO por fecha)
+  O.forEach(o => {
+    const mats = (d.movs || []).filter(m => m.obra_id === o.id && m.real && m.tipo === "material").sort((a, b) => ndmF(a).localeCompare(ndmF(b)) || a.id - b.id);
+    let disp = o.abono + o.dev;
+    mats.forEach(m => { const v = -m.monto, ap = Math.max(0, Math.min(v, disp)); disp -= ap; m.devuelto = ap; m.pendiente = v - ap;
+      m.estado = m.pendiente <= 1 ? "Devuelto" : ap > 0 ? "Parcial" : "Pendiente"; });
+    o.facturas = mats; o.saldo = o.mat - o.abono - o.dev; o.aFavor = Math.max(0, disp);
+  });
+  NDM.obras = [...O.values()];
+}
+function ndmFiltroMov(m){
+  const q = sinTilde(NDM.q || ""), f = ndmF(m);
+  return (!NDM.desde || f >= NDM.desde) && (!NDM.hasta || f <= NDM.hasta) && (!NDM.estado || (m.o && m.o.estado === NDM.estado))
+    && (!NDM.prov || m.proveedor === NDM.prov)
+    && (!q || sinTilde([m.o && m.o.obra, m.o && m.o.cliente, m.o && m.o.cc, m.documento, m.codigo_legacy, m.observaciones].filter(Boolean).join(" ")).includes(q));
+}
+function ndmObrasFiltradas(){
+  const q = sinTilde(NDM.q || "");
+  return NDM.obras.filter(o => (!NDM.estado || o.estado === NDM.estado) && (!NDM.soloPend || o.saldo > 1)
+    && (!NDM.prov || o.facturas.some(m => m.proveedor === NDM.prov))
+    && (!q || sinTilde([o.obra, o.cliente, o.cc, o.rut_cliente].filter(Boolean).join(" ")).includes(q) || o.facturas.some(m => sinTilde(m.documento || "").includes(q))));
+}
+function dibujarNdm(){
+  const d = NDM.d; if (!d) return;
+  const S = (L, k) => L.reduce((a, x) => a + (+x[k] || 0), 0);
+  const OB = NDM.obras, mat = S(OB, "mat"), ab = S(OB, "abono"), dev = S(OB, "dev"), saldo = S(OB, "saldo"), matP = S(OB, "matPend"), abP = S(OB, "abonoPend"), pp = S(OB, "porPagar");
+  const provs = [...new Set((d.movs || []).map(m => m.proveedor).filter(Boolean))].sort(), estados = [...new Set(OB.map(o => o.estado).filter(Boolean))].sort();
+  const K = (t, v, sub, cls = "") => `<div class="sf-kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  let h = `<div class="sf-kpis">
+      ${K("Materiales pagados por ATRIUM", $$(mat), `${(d.movs || []).filter(m => m.real && m.tipo === "material").length} pagos a proveedores (conciliados o N/A)`)}
+      ${K("Devuelto por Nostradomus", $$(ab), `${(d.movs || []).filter(m => m.real && m.tipo === "abono").length} pago(s) · ${mat ? Math.round(ab / mat * 100) : 0}% de los materiales`, "verde")}
+      ${K("Notas de crédito de proveedores", $$(dev), "devoluciones que rebajan la deuda", "verde")}
+      ${K("Pendiente de pago por Nostradomus", $$(saldo), `${OB.filter(o => o.saldo > 1).length} obra(s) con saldo`, saldo > 1 ? "al" : "verde")}
+      ${K("En proceso", $$(matP), `materiales pagados aún sin conciliar${abP ? ` · abonos ND por conciliar ${$$(abP)}` : ""}`)}
+      ${K("Facturas de materiales por pagar", $$(pp), "aún no las paga ATRIUM: serán deuda de Nostradomus")}</div>
+    <div class="rf-top sf-ctrl">
+      <label>Buscar<input id="ndm-q" value="${esc(NDM.q)}" placeholder="Obra, cliente, proveedor, factura, OC…"></label>
+      <label>Estado obra<select id="ndm-estado"><option value="">Todos</option>${estados.map(e => `<option ${e === NDM.estado ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+      <label>Proveedor<select id="ndm-prov"><option value="">Todos</option>${provs.map(e => `<option ${e === NDM.prov ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+      <label>Desde<input type="date" id="ndm-desde" value="${NDM.desde}"></label><label>Hasta<input type="date" id="ndm-hasta" value="${NDM.hasta}"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" id="ndm-pend" ${NDM.soloPend ? "checked" : ""}> Solo con saldo pendiente</label></div>
+    <div class="chips" style="margin-bottom:12px">${[["obras", "Por obra"], ["facturas", "Facturas de materiales"], ["movs", "Todos los movimientos"], ["porpagar", `Por pagar (${(d.por_pagar || []).length})`]]
+      .map(([k, t]) => `<button class="chip ${NDM.tab === k ? "activo" : ""}" data-ndmtab="${k}">${t}</button>`).join("")}</div>`;
+  const pill = e => `<span class="pill ${e === "Devuelto" ? "ok" : e === "Parcial" ? "parcial" : "no"}">${e}</span>`;
+  const obraTxt = o => o ? `<b>${esc(o.obra)}</b><br><small style="color:var(--gris)">${esc(o.cliente || "")}${o.cc ? " · " + esc(o.cc) : ""}</small>` : "";
+  if (NDM.tab === "obras") {
+    const L = ndmObrasFiltradas().sort((a, b) => b.saldo - a.saldo);
+    h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Obra</th><th>Estado</th><th class="n">Contrato</th><th class="n">Materiales pagados</th><th class="n">Devuelto ND</th>
+      <th class="n">NC proveedores</th><th class="n">Pendiente ND</th><th class="n">% devuelto</th><th class="n">En proceso</th><th class="n">Por pagar</th></tr></thead><tbody>
+      ${L.map(o => { const ab2 = NDM.abiertos.has(o.id);
+        return `<tr data-ndmobra="${o.id}" style="cursor:pointer"><td>${o.facturas.length ? (ab2 ? "▾ " : "▸ ") : ""}${obraTxt(o)}</td><td>${esc(o.estado || "")}</td><td class="n">${$$(+o.contrato_total || 0)}</td>
+          <td class="n">${$$(o.mat)}</td><td class="n">${$$(o.abono)}</td><td class="n">${$$(o.dev)}</td>
+          <td class="n"><b style="color:${o.saldo > 1 ? "#b3261e" : "#1e7b34"}">${$$(o.saldo)}</b>${o.saldo < -1 ? "<br><small>a favor de ND</small>" : ""}</td>
+          <td class="n">${o.mat ? Math.round((o.abono + o.dev) / o.mat * 100) + "%" : ""}</td><td class="n">${o.matPend || o.abonoPend ? $$(o.matPend - o.abonoPend) : ""}</td><td class="n">${o.porPagar ? $$(o.porPagar) : ""}</td></tr>`
+          + (ab2 ? o.facturas.map(m => `<tr style="background:#faf6f3;font-size:12px"><td style="padding-left:22px">↳ ${esc(m.documento || m.observaciones || m.codigo_legacy)}</td><td>${fecha(ndmF(m))}</td><td></td>
+              <td class="n">${$$(-m.monto)}</td><td class="n" colspan="2">${m.devuelto ? $$(m.devuelto) + " devuelto" : ""}</td><td class="n">${m.pendiente > 1 ? $$(m.pendiente) : ""}</td><td>${pill(m.estado)}</td><td colspan="2"><small>${esc(m.codigo_legacy || "")}</small></td></tr>`).join("") : ""); }).join("")
+        || `<tr><td colspan="10" class="cp-vacio">Sin obras con esos filtros.</td></tr>`}
+      <tr class="tot"><td colspan="3"><b>Total (${L.length} obras)</b></td><td class="n">${$$(S(L, "mat"))}</td><td class="n">${$$(S(L, "abono"))}</td><td class="n">${$$(S(L, "dev"))}</td>
+        <td class="n"><b>${$$(S(L, "saldo"))}</b></td><td></td><td class="n">${$$(S(L, "matPend") - S(L, "abonoPend"))}</td><td class="n">${$$(S(L, "porPagar"))}</td></tr></tbody></table></div>
+      <p class="nota-g">Pendiente ND = materiales pagados por ATRIUM − devuelto por Nostradomus − notas de crédito (solo lo conciliado o N/A). Haz clic en una obra para ver sus facturas: los abonos se aplican a la factura más antigua primero.</p>`;
+  } else if (NDM.tab === "facturas") {
+    const L = NDM.obras.flatMap(o => o.facturas).filter(m => ndmFiltroMov(m) && (!NDM.soloPend || m.pendiente > 1));
+    h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha pago</th><th>Obra</th><th>Proveedor · factura · OC</th><th class="n">Pagado por ATRIUM</th><th class="n">Devuelto</th><th class="n">Pendiente</th><th>Estado</th><th>Id pago</th></tr></thead><tbody>
+      ${L.map(m => `<tr><td>${fecha(ndmF(m))}</td><td>${obraTxt(m.o)}</td><td>${esc(m.documento || m.observaciones || "")}</td><td class="n">${$$(-m.monto)}</td><td class="n">${$$(m.devuelto)}</td>
+        <td class="n"><b>${m.pendiente > 1 ? $$(m.pendiente) : ""}</b></td><td>${pill(m.estado)}</td><td><small>${esc(m.codigo_legacy || "")}</small></td></tr>`).join("") || `<tr><td colspan="8" class="cp-vacio">Sin facturas con esos filtros.</td></tr>`}
+      <tr class="tot"><td colspan="3"><b>Total (${L.length})</b></td><td class="n">${$$(L.reduce((a, m) => a - m.monto, 0))}</td><td class="n">${$$(S(L, "devuelto"))}</td><td class="n"><b>${$$(S(L, "pendiente"))}</b></td><td colspan="2"></td></tr></tbody></table></div>`;
+  } else if (NDM.tab === "movs") {
+    const TT = { material: "Material pagado por ATRIUM", abono: "Pago de Nostradomus", devolucion: "NC de proveedor" };
+    const L = (d.movs || []).filter(m => NDM.tipos.has(m.tipo) && ndmFiltroMov(m)).sort((a, b) => ndmF(a).localeCompare(ndmF(b)) || a.id - b.id);
+    let ac = 0;
+    h += `<div class="chips" style="margin-bottom:8px">${Object.entries(TT).map(([k, t]) => `<button class="chip ${NDM.tipos.has(k) ? "activo" : ""}" data-ndmtipo="${k}">${t}</button>`).join("")}</div>
+      <div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Tipo</th><th>Obra</th><th>Detalle</th><th class="n">Deuda ND (+)</th><th class="n">Abono (−)</th><th class="n">Saldo</th><th>Estado</th><th>Id pago</th></tr></thead><tbody>
+      ${L.map(m => { const deuda = m.tipo === "material" ? -m.monto : 0, abono = m.tipo === "material" ? 0 : m.monto; if (m.real) ac += deuda - abono;
+        return `<tr${m.real ? "" : ' style="opacity:.6"'}><td>${fecha(ndmF(m))}</td><td>${TT[m.tipo]}</td><td>${obraTxt(m.o)}</td><td><small>${esc(m.documento || m.item)}${m.observaciones ? " · " + esc(m.observaciones) : ""}</small></td>
+          <td class="n">${deuda ? $$(deuda) : ""}</td><td class="n">${abono ? $$(abono) : ""}</td><td class="n">${m.real ? $$(ac) : ""}</td>
+          <td>${m.real ? (m.no_bancario ? "N/A" : "Conciliado") : "<b>Por conciliar</b>"}</td><td><small>${esc(m.codigo_legacy || "")}</small></td></tr>`; }).join("") || `<tr><td colspan="9" class="cp-vacio">Sin movimientos.</td></tr>`}</tbody></table></div>
+      <p class="nota-g">Saldo acumulado solo con lo conciliado o N/A; las filas atenuadas están por conciliar.</p>`;
+  } else {
+    const L = (d.por_pagar || []).filter(x => { const q = sinTilde(NDM.q || "");
+      return (!NDM.prov || x.proveedor === NDM.prov) && (!NDM.estado || (x.o && x.o.estado === NDM.estado)) && (!q || sinTilde([x.o && x.o.obra, x.o && x.o.cliente, x.proveedor, x.numero, x.numero_oc].join(" ")).includes(q)); });
+    h += `<div class="tabla-wrap"><table class="cp"><thead><tr><th>Fecha</th><th>Obra</th><th>Proveedor</th><th>Documento</th><th>OC</th><th class="n">Por pagar</th><th>ID</th></tr></thead><tbody>
+      ${L.map(x => `<tr><td>${fecha(x.fecha)}</td><td>${obraTxt(x.o)}</td><td>${esc(x.proveedor || "")}</td><td>${esc(x.tipo_documento)} ${esc(x.numero || "")}</td><td>${esc(x.numero_oc || "")}</td>
+        <td class="n">${$$(x.pendiente)}</td><td><small>${esc(x.codigo || "")}</small></td></tr>`).join("") || `<tr><td colspan="7" class="cp-vacio">No hay facturas de materiales por pagar.</td></tr>`}
+      <tr class="tot"><td colspan="5"><b>Total</b></td><td class="n"><b>${$$(S(L, "pendiente"))}</b></td><td></td></tr></tbody></table></div>
+      <p class="nota-g">Facturas de materiales (pagador Operaciones) de estas obras que ATRIUM todavía no paga. Cuando se paguen pasan a ser deuda de Nostradomus.</p>`;
+  }
+  $("ndm-cuerpo").innerHTML = h;
+}
+function ndmExcel(){
+  if (!NDM.d) return toast("Primero carga el reporte.");
+  const wb = XLSX.utils.book_new(), F = x => x ? fecha(x) : "";
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Obra", "CC", "Cliente", "Estado", "Contrato", "Materiales pagados ATRIUM", "Devuelto Nostradomus", "NC proveedores", "Pendiente Nostradomus", "% devuelto", "En proceso", "Por pagar"],
+    ...ndmObrasFiltradas().map(o => [o.obra, o.cc || "", o.cliente || "", o.estado || "", +o.contrato_total || 0, o.mat, o.abono, o.dev, o.saldo, o.mat ? (o.abono + o.dev) / o.mat : "", o.matPend - o.abonoPend, o.porPagar])]), "Por obra");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Obra", "Cliente", "Proveedor · factura · OC", "Pagado por ATRIUM", "Devuelto", "Pendiente", "Estado", "Id pago"],
+    ...NDM.obras.flatMap(o => o.facturas).filter(ndmFiltroMov).map(m => [F(ndmF(m)), m.o.obra, m.o.cliente || "", m.documento || m.observaciones || "", -m.monto, m.devuelto, m.pendiente, m.estado, m.codigo_legacy || ""])]), "Facturas materiales");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Tipo", "Obra", "Cliente", "Ítem", "Detalle", "Monto", "Conciliado / N/A", "Id pago"],
+    ...(NDM.d.movs || []).filter(ndmFiltroMov).map(m => [F(ndmF(m)), m.tipo === "material" ? "Material pagado por ATRIUM" : m.tipo === "abono" ? "Pago de Nostradomus" : "NC de proveedor",
+      m.o ? m.o.obra : "", m.o ? m.o.cliente || "" : "", m.item, m.documento || m.observaciones || "", +m.monto, m.real ? "Sí" : "No", m.codigo_legacy || ""])]), "Movimientos");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha", "Obra", "Proveedor", "Documento", "OC", "Por pagar", "ID"],
+    ...(NDM.d.por_pagar || []).map(x => [F(x.fecha), x.o ? x.o.obra : "", x.proveedor || "", `${x.tipo_documento} ${x.numero || ""}`, x.numero_oc || "", +x.pendiente, x.codigo || ""])]), "Por pagar");
+  XLSX.writeFile(wb, `Materiales Nostradomus ${new Date().toLocaleDateString("es-CL").replace(/\//g, "-")}.xlsx`);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-ndmtab]"); if (t) { NDM.tab = t.dataset.ndmtab; return dibujarNdm(); }
+  const ti = e.target.closest("[data-ndmtipo]"); if (ti) { const k = ti.dataset.ndmtipo; NDM.tipos.has(k) ? NDM.tipos.delete(k) : NDM.tipos.add(k); return dibujarNdm(); }
+  const o = e.target.closest("[data-ndmobra]"); if (o) { const k = +o.dataset.ndmobra; NDM.abiertos.has(k) ? NDM.abiertos.delete(k) : NDM.abiertos.add(k); return dibujarNdm(); }
+});
+document.addEventListener("change", e => {
+  const id = e.target.id; if (!id || !id.startsWith("ndm-")) return;
+  if (id === "ndm-estado") NDM.estado = e.target.value; else if (id === "ndm-prov") NDM.prov = e.target.value;
+  else if (id === "ndm-desde") NDM.desde = e.target.value; else if (id === "ndm-hasta") NDM.hasta = e.target.value;
+  else if (id === "ndm-pend") NDM.soloPend = e.target.checked; else if (id === "ndm-q") NDM.q = e.target.value; else return;
+  dibujarNdm();
+});
+/* =====================================================================
    v191 · EMPRESAS DEL GRUPO (191_empresas_go.sql): Atrium GO · Dominicos GO · Nostradomus GO · Chicureo GO.
    Cada empresa vista desde su punto de vista: lo que Atrium le transfiere es INGRESO para ella.
    ===================================================================== */
@@ -4524,7 +4666,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const VISTAS = ["emp", "cpic", "legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
+const VISTAS = ["ndm", "emp", "cpic", "legal", "reb", "rfoc", "fesp", "cesp", "pend", "reu", "venc", "ocf", "calm", "espm", "carf", "gnt", "ccorp", "erq", "rmat", "rft", "onbdoc", "onbcom", "aqk", "rfin", "negocio", "sf", "porc", "pagos", "eo", "cuad", "cobz", "trans", "tw", "hpag", "aqh", "cfx", "fres", "resp", "cprech", "reg", "solp", "ctrl", "franq", "act", "ger", "sol", "ing", "config", "panel", "cpi", "arr", "cob", "inicio", "aqc", "esp", "conc", "rsp", "cf", "onb", "cred", "bienv", "cc", "cont", "sugf", "arrfm", "rcon", "getnet"];
 async function irA(rep, mod, desdeDetalle){
   if (!desdeDetalle) { NAV.pila = []; actualizarVolver(); }
   const b = document.querySelector(`.menu button[data-rep="${rep}"]${mod ? `[data-mod="${mod}"]` : ""}`);
@@ -4553,6 +4695,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "legal") cargarLegal(mod);
   if (rep === "cpic") { CPIC.mod = mod || "control"; cargarCpic(); }
   if (rep === "emp") cargarEmp(mod);
+  if (rep === "ndm") cargarNdm();
   if (rep === "pend") cargarPend();
   if (rep === "rfoc") cargarRfoc();
   if (rep === "fesp") cargarFesp();
@@ -13419,7 +13562,7 @@ $("esp-xlsx").onclick = () => {
 /* =====================================================================
    v16 · Aviso de versión: si la base es más nueva que esta página, avisa que hay una página más nueva
    ===================================================================== */
-const VERSION_PAGINA = 193;
+const VERSION_PAGINA = 194;
 async function revisarVersion(){
   try {
     const { data } = await db.from("schema_migracion").select("version").order("version", { ascending: false }).limit(1);
