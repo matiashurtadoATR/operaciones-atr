@@ -178,6 +178,26 @@
 .doc-obra .ptl-tabla td{padding:9px 16px}
 .ptl-carga select,.ptl-carga input{font:inherit;font-size:13px;border:1px solid var(--p-linea);border-radius:8px;padding:6px 8px;max-width:280px;background:#fff}
 .ptl-carga select.falta{border-color:var(--p-rojo);background:var(--p-rojof)}
+/* v216 · Inicio: ventas y mínimo */
+.ini-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 12px}.ini-cab .d{font-size:12.5px;color:var(--p-gris);margin-top:2px}
+.ini-graf{padding:12px 14px 6px;margin-bottom:14px}
+.g-ley{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--p-gris);margin:0 0 6px}.g-ley span{display:flex;align-items:center;gap:6px}
+.g-ley i,.g-tip i{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--p-cafe);vertical-align:middle;margin-right:4px}
+i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed #8f8580!important}i.k-otro{border-top:1.5px solid #d9cdc5!important}
+.g-wrap{position:relative}.g-svg{width:100%;height:auto;display:block}
+.g-grid{stroke:#f1e6df;stroke-width:1}.g-ax{font-size:11px;fill:#8f8580;font-family:inherit}
+.g-otro{fill:none;stroke:#d9cdc5;stroke-width:1.5;stroke-linejoin:round}.g-prom{fill:none;stroke:#8f8580;stroke-width:2;stroke-dasharray:5 4}
+.g-meta{stroke:#be5014;stroke-width:2;stroke-dasharray:7 5}.g-tu{fill:none;stroke:#7e350e;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.g-pt{fill:#7e350e;stroke:#fff;stroke-width:2}.g-pt.ok{fill:#1e6b2b}
+.g-lab{font-size:11.5px;font-weight:700;font-family:inherit}.g-lab-tu{fill:#2a1a12}.g-lab-meta{fill:#6f625b}.g-lab-prom{fill:#6f625b;font-weight:600}
+.g-hit{fill:transparent;cursor:crosshair}.g-cross{stroke:#cdbdb3;stroke-width:1}
+.g-tip{position:absolute;background:#fff;border:1px solid var(--p-linea);border-radius:10px;box-shadow:0 6px 18px rgba(42,26,18,.12);padding:8px 10px;font-size:12px;min-width:180px;pointer-events:none}
+.g-tip div{margin-top:3px;display:flex;align-items:center;gap:4px}.g-tip b{margin-left:auto;font-variant-numeric:tabular-nums}
+.g-tabla{margin:6px 0 4px;font-size:12.5px}.g-tabla summary{cursor:pointer;color:var(--p-nar)}.g-tabla table{margin-top:8px}
+.ini-min{padding:14px 18px;margin-bottom:14px;border-left:4px solid var(--p-ok)}.ini-min.alerta{border-left-color:#c98a12;background:#fffaf0}
+.ini-mt{font-weight:700;color:var(--p-cafe);font-size:15px;margin-bottom:2px}.ini-min .d{font-size:12.5px;color:var(--p-gris)}
+.ini-bar{height:10px;background:#efe3db;border-radius:10px;overflow:hidden;margin:10px 0 8px}.ini-bar i{display:block;height:100%;background:var(--p-ok)}.ini-min.alerta .ini-bar i{background:#c98a12}
+.ini-fila{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}.ini-msg{margin:10px 0 0;font-size:13.5px}
 /* v214 · hoja de la obra, calendario e impresión */
 .fin-corte{display:flex;gap:8px;align-items:center}
 .hj-corte{font-size:12.5px;color:var(--p-gris);margin:-4px 0 12px}
@@ -253,7 +273,7 @@
       </div>
       <div id="paso-codigo" class="oculto">
         <h1>Revisa tu correo</h1>
-        <p class="s">Enviamos un código de 6 dígitos a<br><b id="correo-env"></b></p>
+        <p class="s">Enviamos un código de 6 dígitos a<br><b id="correo-env"></b><br><small>Escríbelo aquí (no hace falta abrir ningún enlace).</small></p>
         <label for="codigo">Código</label>
         <input id="codigo" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······">
         <button class="btn" id="validar">Ingresar</button>
@@ -319,7 +339,7 @@ window.PortalATR = (() => {
       const [s, d, p, f, c, ob] = await Promise.all([rpc("portal_sesion", args()), rpc("portal_deudas", args()), rpc("portal_mis_pagos", args()), rpc("portal_facturas", args()),
                                                  rpc("portal_control_facturas", args()), rpc("portal_onb_datos", args())]);
       S.onb = ob.error || !ob.data ? null : ob.data;                       // sin 201_… el portal funciona igual, sin onboarding
-      if (!S.sec) S.sec = S.onb && !(S.onb.aqui_one ?? S.onb.activada) ? "onb" : "cob";        // franquicia en onboarding: entra directo a sus documentos
+      if (!S.sec) S.sec = S.onb && !(S.onb.aqui_one ?? S.onb.activada) ? "onb" : "ini";        // franquicia en onboarding: entra directo a sus documentos
       S.cfx = c.error || !c.data || !c.data.habilitado ? null : c.data;   // sólo empresas de ATR (sin 58_… el portal funciona igual)
       const err = s.error || d.error || p.error;
       if (err) {
@@ -327,7 +347,7 @@ window.PortalATR = (() => {
           ? "Falta ejecutar 53_portal_franquiciados.sql en Supabase." : esc(err.message)}</div></div>`;
         if (o.alError) o.alError(err); return;
       }
-      S.ses = s.data; S.deudas = d.data || []; S.pagos = p.data || []; S.obras = null; S.fin = null; S.docs = null; S.cal = null;
+      S.ses = s.data; S.deudas = d.data || []; S.pagos = p.data || []; S.obras = null; S.fin = null; S.docs = null; S.cal = null; S.ini = null;
       S.facturas = f.error ? [] : (f.data || []);           // sin 54_facturas_pdf.sql: el portal funciona igual, sin facturas
       S.fpdf = new Map(S.facturas.filter(x => x.ruta).map(x => [String(x.folio), x.ruta]));
       const vivos = new Set(S.deudas.filter(x => PENDIENTE.includes(x.estado)).map(x => x.id));
@@ -353,10 +373,10 @@ window.PortalATR = (() => {
           <p class="ptl-sub">Tu portal de franquiciado: onboarding, cobranza, finanzas de tus obras y documentos.</p>
           <div class="ptl-id"><span>Franquicia <b>${esc(ses.franquicia)}</b></span>${ses.rut ? `<span>RUT <b>${esc(ses.rut)}</b></span>` : ""}${ses.ciudad ? `<span>${esc(ses.ciudad)}</span>` : ""}</div></div>
           <button class="ptl-btn sec chico" data-p="act">Actualizar</button></div>
-        <nav class="ptl-menu">${[S.onb && !onbAquiOne() ? ["onb", "📋", "Onboarding", onbPend()] : null, ["cob", "💳", "Cobranza", pend.length], ["fin", "🏗️", "Obras", 0], ["doc", "📁", "Documentos", 0]]
+        <nav class="ptl-menu">${[["ini", "📈", "Inicio", 0], S.onb && !onbAquiOne() ? ["onb", "📋", "Onboarding", onbPend()] : null, ["cob", "💳", "Cobranza", pend.length], ["fin", "🏗️", "Obras", 0], ["doc", "📁", "Documentos", 0]]
           .filter(Boolean).map(([k, ic, t, n]) => `<button data-sec="${k}" class="${S.sec === k ? "on" : ""}"><span>${ic}</span>${t}${n ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>`;
       if (S.sec === "onb" && (!S.onb || onbAquiOne())) S.sec = "cob";   // con fecha de activación (Aquí One) no hay menú Onboarding
-      if (S.sec !== "cob") { h += S.sec === "onb" ? listaOnb() : S.sec === "fin" ? listaFin() : listaDocs(); S.cont.innerHTML = h + `</div>`; return; }
+      if (S.sec !== "cob") { h += S.sec === "onb" ? listaOnb() : S.sec === "ini" ? listaIni() : S.sec === "fin" ? listaFin() : listaDocs(); S.cont.innerHTML = h + `</div>`; return; }
       h += `
         <div class="ptl-kpis">
           <div class="ptl-kpi total ${S.filtro === "pend" ? "on" : ""}" data-f="pend"><div class="t">Total por pagar</div><div class="v">${clp(suma(pend))}</div><div class="s">${pend.length} deuda(s)${esp.length ? ` · + ${clp(suma(esp))} esperando factura` : ""}</div></div>
@@ -744,6 +764,99 @@ window.PortalATR = (() => {
       doc.save(`Control de facturas ${S.ses.franquicia} ${hoyISO()}.pdf`);
     }
 
+    // ---------------- v216 · Inicio: ventas mensuales vs meta, mínimo trimestral y comparación con la red ----------------
+    const MES3 = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const mm$ = v => { const x = Number(v) || 0; return "$" + (Math.abs(x) >= 1e6 ? (x / 1e6).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " MM" : nf.format(Math.round(x))); };
+    async function iniCargar(){
+      const r = await rpc("portal_inicio", args());
+      S.ini = r.error ? { error: /does not exist|schema cache|function/i.test(r.error.message) ? "Falta ejecutar 216_portal_inicio_ventas.sql." : r.error.message } : r.data;
+      if (S.ini && S.ini.anios && !S.iniAnio) {
+        const [a0, a1] = S.ini.anios.map(String), suma = a => ((S.ini.tu || {})[a] || []).reduce((s, x) => s + Number(x || 0), 0);
+        S.iniAnio = suma(a1) > 0 || !suma(a0) ? a1 : a0;
+      }
+      if (S.sec === "ini") dibujar();
+    }
+    function listaIni(){
+      if (!S.ini) { iniCargar(); return `<p class="ptl-nota">Cargando tu resumen…</p>`; }
+      if (S.ini.error) return `<div class="ptl-aviso rojo">${esc(S.ini.error)}</div>`;
+      if (S.ini.sin_corte) return `<div class="ptl-caja"><div class="ptl-vacio"><div class="ico">📈</div>Tu resumen de ventas se publica una vez por semana, después de la conciliación bancaria. Aún no hay una publicación.</div></div>`;
+      const I = S.ini, A = String(S.iniAnio), meta = Number(I.meta) || 0, corteF = String((I.corte || {}).fecha || "");
+      const anioCorte = Number(corteF.slice(0, 4)), mesCorte = Number(corteF.slice(5, 7));       // meses cerrados hasta el corte
+      const nMeses = Number(A) < anioCorte ? 12 : Number(A) === anioCorte ? mesCorte : 0;
+      const tu = ((I.tu || {})[A] || []).map(Number).slice(0, 12), otros = (I.otros || []).map(o => (o[A] || []).map(Number));
+      const vis = v => v.map((x, i) => i < nMeses ? x : null);
+      const tuV = vis(tu), otV = otros.map(vis).filter(s => s.some(x => x));
+      const todos = [tu, ...otros.filter(s => s.some(x => x))];
+      const prom = [...Array(12)].map((_, i) => i < nMeses && todos.length ? todos.reduce((s, x) => s + (x[i] || 0), 0) / todos.length : null);
+      const acum = tu.slice(0, nMeses).reduce((s, x) => s + x, 0), ult = nMeses ? tu[nMeses - 1] : 0, sobre = tu.slice(0, nMeses).filter(x => x >= meta).length;
+      const totA = s => s.slice(0, nMeses).reduce((a, x) => a + (x || 0), 0);
+      const lugar = I.competencia && todos.length > 1 ? 1 + todos.slice(1).filter(s => totA(s) > acum).length : null;
+      let h = `<div class="ptl-aviso azul fin-corte">🗓️ ${corteTxt(I.corte)}</div>
+        <div class="ini-cab"><div><h3 style="margin:0">Ventas mensuales ${esc(A)}</h3><div class="d">Monto neto de los contratos firmados cada mes · meta mensual ${mm$(meta)}</div></div>
+          <div class="onb-seg">${(I.anios || []).map(a => `<button data-inianio="${a}" class="${String(a) === A ? "on" : ""}">${a}</button>`).join("")}</div></div>
+        <div class="ptl-kpis">
+          <div class="ptl-kpi"><div class="t">${nMeses ? "Ventas " + MESES[nMeses - 1] : "Ventas del mes"}</div><div class="v">${mm$(ult)}</div><div class="s">${meta ? Math.round(100 * ult / meta) + "% de la meta" : ""}</div></div>
+          <div class="ptl-kpi"><div class="t">Acumulado ${esc(A)}</div><div class="v">${mm$(acum)}</div><div class="s">${nMeses ? `${Math.round(100 * acum / (meta * nMeses))}% de la meta a ${MESES[nMeses - 1]}` : ""}</div></div>
+          <div class="ptl-kpi"><div class="t">Meses sobre la meta</div><div class="v">${sobre} de ${nMeses}</div><div class="s">Meta ${mm$(meta)} al mes</div></div>
+          <div class="ptl-kpi ${lugar === 1 ? "total" : ""}"><div class="t">${lugar ? "Tu lugar en la red" : "Promedio mensual"}</div><div class="v">${lugar ? `${lugar}° de ${todos.length}` : mm$(nMeses ? acum / nMeses : 0)}</div>
+            <div class="s">${lugar ? `Por ventas acumuladas ${esc(A)}` : "Tus ventas por mes"}</div></div>
+        </div>`;
+      h += `<div class="ptl-caja ini-graf">${iniGrafico(tuV, otV, prom, meta, nMeses, !!I.competencia)}</div>`;
+      h += iniMinimo(I.minimo);
+      return h;
+    }
+    function iniGrafico(tu, otros, prom, meta, nMeses, comp){
+      const W = 900, H = 300, L = 62, R = 96, T = 18, B = 34, w = W - L - R, hh = H - T - B;
+      const max = Math.max(meta * 1.25, ...tu.filter(x => x != null), ...(comp ? otros.flat().filter(x => x != null) : []), 1);
+      const paso = [5e6, 10e6, 20e6, 25e6, 50e6, 100e6].find(s => max / s <= 6) || 200e6, tope = Math.ceil(max / paso) * paso;
+      const X = i => L + (w * i) / 11, Y = v => T + hh - (hh * v) / tope;
+      const linea = (s) => { let d = "", on = false; s.forEach((v, i) => { if (v == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; on = true; }); return d; };
+      let g = "";
+      for (let v = 0; v <= tope; v += paso) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="g-grid"/><text x="${L - 8}" y="${Y(v) + 4}" class="g-ax" text-anchor="end">${v ? mm$(v) : "$0"}</text>`;
+      MES3.forEach((m, i) => g += `<text x="${X(i)}" y="${H - 12}" class="g-ax" text-anchor="middle">${m}</text>`);
+      if (comp) otros.forEach(s => g += `<path d="${linea(s)}" class="g-otro"/>`);
+      if (comp && prom.some(x => x != null)) { g += `<path d="${linea(prom)}" class="g-prom"/>`;
+        const li = prom.map((x, i) => x != null ? i : -1).filter(i => i >= 0).pop(); if (li != null && li >= 0) g += `<text x="${X(li) + 8}" y="${Y(prom[li]) + 4}" class="g-lab g-lab-prom">Promedio red</text>`; }
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(meta)}" y2="${Y(meta)}" class="g-meta"/><text x="${W - R + 8}" y="${Y(meta) + 4}" class="g-lab g-lab-meta">Meta ${mm$(meta)}</text>`;
+      g += `<path d="${linea(tu)}" class="g-tu"/>`;
+      tu.forEach((v, i) => { if (v != null) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" class="g-pt ${v >= meta ? "ok" : ""}"/>`; });
+      const li = tu.map((x, i) => x != null ? i : -1).filter(i => i >= 0).pop();
+      if (li != null && li >= 0) g += `<text x="${X(li) + 9}" y="${Y(tu[li]) - 8}" class="g-lab g-lab-tu">Tu franquicia</text>`;
+      for (let i = 0; i < nMeses; i++) g += `<rect x="${X(i) - w / 22}" y="${T}" width="${w / 11}" height="${hh}" class="g-hit" data-gi="${i}"/>`;
+      g += `<line class="g-cross" x1="0" x2="0" y1="${T}" y2="${T + hh}" style="display:none"/>`;
+      S.iniG = { tu, prom, meta, otros, comp, X };
+      const ley = `<div class="g-ley"><span><i class="k-tu"></i>Tu franquicia</span><span><i class="k-meta"></i>Meta mensual</span>${comp ? `<span><i class="k-prom"></i>Promedio de la red</span><span><i class="k-otro"></i>Otras franquicias (sin nombre)</span>` : ""}</div>`;
+      return ley + `<div class="g-wrap"><svg viewBox="0 0 ${W} ${H}" class="g-svg" role="img" aria-label="Ventas mensuales">${g}</svg><div class="g-tip" style="display:none"></div></div>
+        <details class="g-tabla"><summary>Ver como tabla</summary><table class="ptl-tabla"><thead><tr><th>Mes</th><th class="n">Tus ventas</th><th class="n">Meta</th>${comp ? `<th class="n">Promedio red</th>` : ""}</tr></thead><tbody>
+          ${[...Array(nMeses)].map((_, i) => `<tr><td>${MESES[i][0].toUpperCase() + MESES[i].slice(1)}</td><td class="n">${clp(tu[i])}</td><td class="n">${clp(meta)}</td>${comp ? `<td class="n">${clp(prom[i])}</td>` : ""}</tr>`).join("")}</tbody></table></details>`;
+    }
+    function iniTip(ev){
+      const r = ev.target.closest("[data-gi]"), wrap = ev.target.closest(".g-wrap"); if (!wrap) return;
+      const tip = wrap.querySelector(".g-tip"), cr = wrap.querySelector(".g-cross");
+      if (!r) { tip.style.display = "none"; cr.style.display = "none"; return; }
+      const i = +r.dataset.gi, G = S.iniG, v = G.tu[i];
+      const lugar = G.comp ? 1 + G.otros.filter(s => (s[i] || 0) > (v || 0)).length : null;
+      cr.setAttribute("x1", G.X(i)); cr.setAttribute("x2", G.X(i)); cr.style.display = "";
+      tip.innerHTML = `<b>${MESES[i][0].toUpperCase() + MESES[i].slice(1)}</b><div><i class="k-tu"></i>Tus ventas <b>${clp(v)}</b></div><div><i class="k-meta"></i>Meta <b>${clp(G.meta)}</b></div>
+        ${G.comp ? `<div><i class="k-prom"></i>Promedio red <b>${clp(G.prom[i])}</b></div><div class="d">Lugar del mes: ${lugar}° de ${G.otros.length + 1}</div>` : ""}`;
+      const box = wrap.getBoundingClientRect(), x = (G.X(i) / 900) * box.width;
+      tip.style.display = ""; tip.style.left = Math.min(Math.max(x + 12, 0), box.width - 200) + "px"; tip.style.top = "10px";
+    }
+    function iniMinimo(M){
+      if (!M || M.excluida) return "";
+      const v = M.vigente, hoy = String(((S.ini || {}).corte || {}).fecha || "");
+      if (!v) return M.carencia && String(M.carencia) >= hoy ? `<div class="ptl-caja ini-min"><div class="ini-mt">Mínimo trimestral</div><p>Estás en el período de carencia hasta el <b>${fLarga(M.carencia)}</b>. Después comienza el primer período trimestral.</p></div>` : "";
+      const hon = Number(v.honorarios) || 0, min = Number(v.minimo_neto) || 0, falta = Math.max(min - hon, 0), p = min ? Math.min(100, Math.round(100 * hon / min)) : 100;
+      const tasa = Number(v.ventas_netas) > 0 ? hon / Number(v.ventas_netas) : 0, ventasFalta = tasa ? falta / tasa : 0;
+      const ok = falta <= 0;
+      return `<div class="ptl-caja ini-min ${ok ? "ok" : "alerta"}"><div class="ini-mt">Mínimo trimestral · período ${v.n} (año ${v.anio})</div>
+        <div class="d">Del ${fLarga(v.desde)} al ${fLarga(v.hasta)} · mínimo ${v.uf} UF = ${clp(min)} neto</div>
+        <div class="ini-bar"><i style="width:${p}%"></i></div>
+        <div class="ini-fila"><span>Honorarios del período: <b>${clp(hon)}</b> (${p}% del mínimo)</span><span>Ventas netas del período: <b>${clp(v.ventas_netas)}</b></span></div>
+        <p class="ini-msg">${ok ? "✓ <b>Mínimo cubierto</b> con los honorarios de tus ventas del período."
+          : `<b>Te faltan ${clp(falta)} en honorarios</b>${ventasFalta ? ` (aprox. ${mm$(ventasFalta)} en ventas netas con tus porcentajes actuales)` : ""} para cubrir el mínimo antes del ${fLarga(v.hasta)}. Si al cierre del período no se cubre, se factura la diferencia.`}</p></div>`;
+    }
+
     // ---------------- v214 · Obras: corte semanal publicado, movimientos efectivos, calendario de pagos ----------------
     const cU = v => String(v || "").toUpperCase().replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E").replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O").replace(/[ÚÙÜÛ]/g, "U");
     const sinSent = t => /^Obligaciones/.test(t || "") ? String(t).replace(" (egreso)", " (cargo)").replace(" (ingreso)", " (abono)") : String(t || "").replace(/ \((egreso|ingreso)\)$/, "");
@@ -1002,6 +1115,7 @@ window.PortalATR = (() => {
       const ci = t.closest("[data-centralir]"); if (ci) return centralCambiar(ci.dataset.centralir);
       const sc = t.closest("[data-sec]"); if (sc) { S.sec = sc.dataset.sec; S.onbMsg = ""; return dibujar(); }
       const ff = t.closest("[data-finf]"); if (ff) { S.finF = ff.dataset.finf; return dibujar(); }
+      const ia = t.closest("[data-inianio]"); if (ia) { S.iniAnio = ia.dataset.inianio; return dibujar(); }
       const ft = t.closest("[data-fint]"); if (ft) { S.finT = ft.dataset.fint; return dibujar(); }
       const cs2 = t.closest("[data-calsem]"); if (cs2) { const v = +cs2.dataset.calsem; S.calSem = v === 0 ? 0 : (S.calSem || 0) + v; return dibujar(); }
       const fo = t.closest("[data-finobra]"); if (fo) return finVerObra(fo.dataset.finobra);
@@ -1031,6 +1145,8 @@ window.PortalATR = (() => {
       if (p && p.dataset.p === "cfxpedir") return cfxPedir(p);
       if (p && p.dataset.p === "cfxpdf") return cfxPdf();
     };
+    S.cont.onmousemove = e => { if (S.sec === "ini" && e.target.closest(".g-wrap")) iniTip(e); };
+    S.cont.onmouseleave = () => { const t = S.cont.querySelector(".g-tip"), c = S.cont.querySelector(".g-cross"); if (t) t.style.display = "none"; if (c) c.style.display = "none"; };
     S.cont.oninput = e => {
       if (e.target.dataset.centralq) { S.centralQ = e.target.value; return centralElegir(); }
       if (e.target.dataset.finq || e.target.dataset.docq) { const k = e.target.dataset.finq ? "finQ" : "docQ", sel = e.target.dataset.finq ? "[data-finq]" : "[data-docq]";
@@ -1070,9 +1186,10 @@ async function enviarCodigo(){
     const h = await sb.rpc("portal_correo_habilitado", { p_email: e });
     if (h.error) throw h.error;
     if (!h.data) { err.innerHTML = "Este correo aún no tiene acceso al portal.<br>Pídelo a soporte@aquituremodelacion.cl."; return; }
-    const r = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });   // v201b: si el correo trae enlace, vuelve a este portal y entra solo
+    const r = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });   // v216: el correo trae un código de 6 dígitos (plantilla con {{ .Token }})
     if (r.error) throw r.error;
     CORREO = e; $("correo-env").textContent = e; $("codigo").value = ""; pasoCodigo(true); esperar(60);
+    try { localStorage.setItem("atr-portal-pendiente", JSON.stringify({ e, t: Date.now() })); } catch (_) {}   // si recarga la página, vuelve a la pantalla del código
   } catch (ex) {
     err.textContent = /rate|seconds|security purposes/i.test(ex.message) ? "Espera un momento antes de pedir otro código." : ex.message;
   } finally { $("enviar").disabled = false; $("enviar").textContent = "Recibir código de acceso"; }
@@ -1089,6 +1206,7 @@ async function validar(){
   const r = await sb.auth.verifyOtp({ email: CORREO, token: t, type: "email" });
   $("validar").disabled = false; $("validar").textContent = "Ingresar";
   if (r.error) { err.textContent = /expired|invalid/i.test(r.error.message) ? "El código no es válido o ya venció. Pide uno nuevo." : r.error.message; return; }
+  try { localStorage.removeItem("atr-portal-pendiente"); } catch (_) {}
   entrar(r.data.session);
 }
 function entrar(ses){
@@ -1104,16 +1222,22 @@ async function salir(){ await sb.auth.signOut(); location.reload(); }
 $("enviar").onclick = enviarCodigo;
 $("correo").onkeydown = e => { if (e.key === "Enter") enviarCodigo(); };
 $("validar").onclick = validar;
-$("codigo").oninput = () => { if ($("codigo").value.replace(/\D/g, "").length === 6) validar(); };
+$("codigo").oninput = () => { const v = $("codigo").value.replace(/\D/g, ""); if ($("codigo").value !== v) $("codigo").value = v; if (v.length === 6) validar(); };
 $("codigo").onkeydown = e => { if (e.key === "Enter") validar(); };
-$("cambiar").onclick = () => { $("err2").textContent = ""; pasoCodigo(false); };
+$("cambiar").onclick = () => { $("err2").textContent = ""; try { localStorage.removeItem("atr-portal-pendiente"); } catch (_) {} pasoCodigo(false); };
 $("reenviar").onclick = async () => { $("correo").value = CORREO; pasoCodigo(false); await enviarCodigo(); };
 $("salir").onclick = salir;
 
 (async () => {
   const { data } = await sb.auth.getSession();                       // también toma la sesión del enlace del correo (#access_token=…)
   if (location.hash && /access_token|error_description/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
-  if (data && data.session) entrar(data.session); else { pantalla("pant-ingreso"); $("correo").focus(); }
+  if (data && data.session) entrar(data.session);
+  else {
+    pantalla("pant-ingreso");
+    let pend = null; try { pend = JSON.parse(localStorage.getItem("atr-portal-pendiente") || "null"); } catch (_) {}
+    if (pend && pend.e && Date.now() - pend.t < 60 * 60 * 1000) { CORREO = pend.e; $("correo").value = pend.e; $("correo-env").textContent = pend.e; pasoCodigo(true); }   // pidió un código hace menos de 1 hora
+    else $("correo").focus();
+  }
 })();
 </script>
 </body>
