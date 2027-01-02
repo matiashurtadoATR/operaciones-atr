@@ -1628,6 +1628,50 @@ i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed 
 .cob-mes{cursor:pointer;font-size:12px;color:#7A4A12;background:#FFF4E5;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}.cob-mes.sin{color:#A1281F;background:#FDECEA}
 .calm-t td,.calm-t th{font-size:12px}.calm-c{text-align:center;min-width:78px;line-height:1.25}.calm-c.ok{background:#E6F4EA;color:#1E5E34}.calm-c.pend{background:#FFF4D6;color:#6B4A00}
 .calm-c.falta{background:#FDECEA;color:#A1281F;font-weight:bold}.calm-c.curso{background:#F1F1F1;color:#888}.calm-c.dup{outline:2px solid #C25E00;outline-offset:-2px}.calm-f{white-space:nowrap}
+
+  /* v217 · hojas Resumen de la obra / Resumen Franquiciado con el estilo del portal de franquiciados */
+  .hoja{font-size:12px;color:#2a1a12}
+  .hoja .h-fecha{font-size:11px;color:#8f8580;margin-bottom:6px}
+  .hoja .h-top{align-items:center;gap:18px;border-bottom:2px solid var(--cafe);padding-bottom:12px;margin-bottom:16px}
+  .hoja .h-titulo{background:none;color:#2a1a12;text-align:left;padding:0;font-size:inherit;font-weight:400}
+  .hoja .ht-t{font-size:20px;font-weight:700;color:var(--cafe)}.hoja .ht-c{font-size:14px;font-weight:700;margin-top:2px}.hoja .ht-id{font-size:12px;color:#6f625b}
+  .hoja .ht-fr{margin-left:auto;text-align:right;font-size:12px}.hoja .ht-fr b{display:block}.hoja .ht-fr span{color:#6f625b}
+  .hoja .h-paneles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .hoja .h-paneles.tres,.hoja .h-paneles.cajas3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hoja .panel{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:start}
+  .hoja .panel .cab,.hoja .h-paneles .seccion .cab{background:#fcf8f5;color:var(--cafe);text-align:left;font-size:12.5px;font-weight:700;padding:8px 12px;border-bottom:1px solid #f1e6df;text-transform:none}
+  .hoja .panel td{padding:6px 12px;border-bottom:1px solid #f6eee9;vertical-align:top}.hoja .panel tr:last-child td{border-bottom:0}
+  .hoja .panel td:first-child{font-weight:400;font-size:12px;text-transform:none;color:#6f625b;width:auto}
+  .hoja .panel td:last-child{text-align:right;font-weight:600}
+  .hoja .seccion{background:none;margin-bottom:18px}
+  .hoja .seccion>.cab{background:none;color:var(--cafe);text-align:left;font-size:14px;font-weight:700;padding:0 0 8px;text-transform:none}
+  .hoja .seccion>table,.hoja .seccion>.total-contrato+table{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
+  .hoja .seccion th{background:#faf6f3;color:#6f625b;font-weight:600;font-size:11px;letter-spacing:.03em;padding:9px 10px;border-bottom:1px solid var(--linea)}
+  .hoja .seccion td{padding:8px 10px;border-bottom:1px solid #f1e6df}
+  .hoja .seccion tbody tr:nth-child(even){background:none}.hoja .seccion tbody tr:last-child td{border-bottom:0}
+  .hoja .seccion tfoot td{background:#faf6f3;color:#2a1a12;font-weight:700;border-top:1px solid var(--linea);border-bottom:0}
+  .hoja .seccion .item{text-transform:none;font-size:12px;font-weight:600}
+  .hoja .seccion .total-contrato{gap:0;justify-content:space-between;background:#fff;color:#2a1a12;border:1px solid var(--linea);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:13px}
+  .hoja .seccion .total-contrato span:last-child{color:var(--cafe)}
+  .hoja .h-paneles .seccion{margin-bottom:0;background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:start}
+  .hoja .h-paneles .seccion>.cab{padding:8px 12px;font-size:12.5px;background:#fcf8f5;border-bottom:1px solid #f1e6df}
+  .hoja .h-paneles .seccion>table{border:0;border-radius:0}
+  .hoja .saldo-final{gap:40px;background:#fff;color:#2a1a12;border:1px solid var(--linea);border-left:4px solid var(--cafe);border-radius:10px;padding:10px 14px;font-size:13px}
+  .hoja .saldo-final span:last-child{color:var(--cafe)}
+  .hoja .seccion>.obs{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 14px}
+  .hoja .firmas{font-size:11px;color:#6f625b}.hoja .firmas div{border-top-color:#8f8580}
+  @media (max-width:900px){.hoja .h-paneles,.hoja .h-paneles.tres,.hoja .h-paneles.cajas3{grid-template-columns:1fr}}
+  @media print{
+    .hoja{font-size:8px}
+    .hoja .h-top{padding-bottom:6px;margin-bottom:8px}.hoja .ht-t{font-size:14px}.hoja .ht-c{font-size:10px}.hoja .ht-id,.hoja .ht-fr{font-size:8px}
+    .hoja .h-paneles{gap:6px;margin-bottom:8px}
+    .hoja .panel .cab,.hoja .h-paneles .seccion>.cab{font-size:8.5px;padding:3px 7px}
+    .hoja .panel td{padding:2.5px 7px;font-size:8px}.hoja .panel td:first-child{font-size:8px}
+    .hoja .seccion{margin-bottom:9px}.hoja .seccion>.cab{font-size:9.5px;padding-bottom:4px}
+    .hoja .seccion th{font-size:7px;padding:3px 5px}.hoja .seccion td{padding:2.5px 5px}.hoja .seccion .item{font-size:8px}
+    .hoja .seccion .total-contrato,.hoja .saldo-final{font-size:9px;padding:4px 8px}
+    .hoja .panel,.hoja .seccion:not(.mov){break-inside:avoid}
+  }
 </style>
 </head>
 <body>
@@ -3183,37 +3227,47 @@ function dibujar({ enc, res, oc, mov }){
     <div class="h-fecha">${hoy}</div>
     <div class="h-top">
       <div class="logo">${logoHTML("#000")}</div>
-      <div class="h-titulo">OBRA REMODELACIÓN - ${esc((enc.cliente || "").toUpperCase())}</div>
+      <div class="h-titulo"><div class="ht-t">Resumen de la obra</div><div class="ht-c">${esc((enc.cliente || "").toUpperCase())}</div><div class="ht-id">${esc(enc.codigo_atr)}</div></div>
+      <div class="ht-fr"><b>${esc(enc.franquiciado || "")}</b><span>Franquicia ${esc(enc.id_franquicia || "")}</span></div>
     </div>
 
-    <div class="h-paneles">
-      <div class="panel"><div class="cab">FRANQUICIADO</div><table>
+    <div class="h-paneles cajas3">
+      <div class="panel"><div class="cab">Franquiciado</div><table>
         ${fila("Nombre / Razón social", esc(enc.franquiciado))}
-        ${fila("Ubicación", esc(enc.ubicacion_franquiciado))}
         ${fila("RUT", esc(rut(enc.rut_franquiciado)))}
         ${fila("Id franquicia", esc(enc.id_franquicia))}
+        ${fila("Ubicación", esc(enc.ubicacion_franquiciado))}
       </table></div>
-      <div class="panel"><div class="cab">OBRA</div><table>
-        ${fila("Id ATR obra", esc(enc.codigo_atr))}
-        ${fila("Cliente", esc(enc.cliente))}
+      <div class="panel"><div class="cab">Cliente</div><table>
+        ${fila("Nombre", esc((enc.cliente || "").toUpperCase()))}
         ${fila("RUT", esc(rut(enc.rut_cliente)))}
-        ${fila("RRLL", esc(enc.rrll || "No aplica"))}
-        ${fila("RUT RRLL", esc(rut(enc.rut_rrll) || "No aplica"))}
-        ${fila("Canal cliente", esc(enc.canal_cliente))}
-        ${fila("Royalty canal (%)", enc.royalty_canal_pct != null ? pct(100 * enc.royalty_canal_pct, 0) : "")}
-        ${fila("Royalty marketing (%)", enc.royalty_marketing_pct != null ? pct(100 * enc.royalty_marketing_pct, 0) : "")}
-        ${fila("Centro de costo (UMB)", esc(enc.id_umb_obra))}
-        ${fila("Estado", esc(enc.estado))}
-        ${fila("Avance obra", enc.avance_pct != null ? pct(100 * enc.avance_pct, 0) : "")}
-        ${fila("Fecha inicio obra", fecha(enc.fecha_inicio))}
-        ${fila("Fecha término obra", fecha(enc.fecha_termino))}
-        ${fila("Fecha contrato", fecha(enc.fecha_contrato))}
+        ${fila("Representante legal", esc(enc.rrll || "No aplica"))}
+        ${fila("RUT representante", esc(rut(enc.rut_rrll) || "No aplica"))}
+      </table></div>
+      <div class="panel"><div class="cab">Contrato</div><table>
+        ${fila("Fecha de contrato", fecha(enc.fecha_contrato))}
+        ${fila("Monto neto", enc.monto_neto_contrato != null ? pesos(enc.monto_neto_contrato) : "")}
+        ${fila("Monto total (IVA incl.)", pesos(total))}
         ${fila("Contrato (PDF)", `<span id="h-ctr" data-ctrobra="${esc(enc.codigo_atr)}">…</span>`)}
+      </table></div>
+      <div class="panel"><div class="cab">Avance de la obra</div><table>
+        ${fila("Estado", esc(enc.estado))}
+        ${fila("Avance", enc.avance_pct != null ? pct(100 * enc.avance_pct, 0) : "")}
+        ${fila("Fecha de inicio", fecha(enc.fecha_inicio))}
+        ${fila("Fecha de término", fecha(enc.fecha_termino))}
+      </table></div>
+      <div class="panel"><div class="cab">Canal y royalties</div><table>
+        ${fila("Canal", esc(enc.canal_cliente))}
+        ${fila("Royalty canal", enc.royalty_canal_pct != null ? pct(100 * enc.royalty_canal_pct, 0) : "")}
+        ${fila("Royalty marketing", enc.royalty_marketing_pct != null ? pct(100 * enc.royalty_marketing_pct, 0) : "")}
+      </table></div>
+      <div class="panel"><div class="cab">Control interno</div><table>
+        ${fila("Centro de costo (UMB)", esc(enc.id_umb_obra))}
         ${fila("Fecha mail seguro", fecha(enc.fecha_mail_seguro))}
       </table></div>
     </div>
 
-    <div class="seccion"><div class="cab">RESUMEN FINANCIERO</div>
+    <div class="seccion"><div class="cab">Resumen financiero</div>
       <div class="total-contrato"><span>MONTO TOTAL CONTRATO ($)</span><span>${num(total)}</span></div><table>
       <thead><tr><th style="text-align:left">Ítem</th><th>Documentado</th><th>Conciliado</th><th>% Conciliado</th><th>No conciliado</th><th>Saldo pendiente</th></tr></thead>
       <tbody>${filasRes.map(r => `<tr>
@@ -3226,7 +3280,7 @@ function dibujar({ enc, res, oc, mov }){
         <td class="n">${p(suma("conciliado"))}</td><td class="n">${num(suma("no_conciliado"))}</td><td></td></tr></tfoot>
     </table></div>
 
-    <div class="seccion"><div class="cab">RESUMEN COMPRA MATERIALES</div><table>
+    <div class="seccion"><div class="cab">Compra de materiales</div><table>
       <thead><tr><th>N° orden de compra</th><th style="text-align:left">Proveedor</th><th>Monto OC</th><th>Facturas</th><th>Pagado conciliado</th><th>Pagado por conciliar</th><th>Diferencia</th><th>OC por facturar</th></tr></thead>
       <tbody>${oc.map(r => `<tr>
         <td class="c"><b>${esc(r.numero_oc || r.id_oc)}</b></td><td>${esc(r.proveedor)}</td>
@@ -3238,7 +3292,7 @@ function dibujar({ enc, res, oc, mov }){
     </table></div>
     ${aqcHTML(oc, mov)}
 
-    <div class="seccion mov"><div class="cab">MOVIMIENTOS DE LA OBRA</div><table>
+    <div class="seccion mov"><div class="cab">Movimientos de la obra</div><table>
       <thead><tr><th style="text-align:left">Ítem pago</th><th>Fecha</th><th>Monto en pesos</th><th>Fecha conciliación</th><th title="Solicitud de pago (SP) en que se envió a Contabilidad o solicitud de factura (SF) en que se pidió">Solicitud</th><th>Medio de pago</th><th>N° factura venta</th><th>N° factura compra</th><th>Fecha factura compra</th><th style="text-align:left">Proveedor</th></tr></thead>
       <tbody>${mov.map(m => `<tr>
         <td>${esc(m.item_pago)}</td><td class="f">${fecha(m.fecha_pago)}</td><td class="n">${pesos(m.monto)}</td>
@@ -6695,8 +6749,8 @@ function dibujarFranquicia(A){
   const F = fqFinanzas(f, cobros);
   const cab = `<div class="h-fecha">${hoy}</div>
     <div class="h-top"><div class="logo">${logoHTML("#000")}</div>
-      <div class="h-titulo">${FQ.modo === "detalle" ? "DETALLE " : ""}FRANQUICIA - ${esc((f.franquiciado || "").toUpperCase())}</div></div>${fqLinkDrive(A)}`;
-  const info = `<div class="panel"><div class="cab">INFORMACIÓN FRANQUICIA</div><table>
+      <div class="h-titulo"><div class="ht-t">${FQ.modo === "detalle" ? "Detalle de la franquicia" : "Resumen de la franquicia"}</div><div class="ht-c">${esc((f.franquiciado || "").toUpperCase())}</div><div class="ht-id">${esc(f.codigo_atr)}</div></div></div>${fqLinkDrive(A)}`;
+  const info = `<div class="panel"><div class="cab">Información de la franquicia</div><table>
         ${fila("Id franquicia", `<b>${esc(f.codigo_atr)}</b>`)}
         ${fila("RUT", esc(rut(f.rut_franquiciado)))}
         ${fila("Tipo franquicia", esc(f.tipo || ""))}
@@ -6707,7 +6761,7 @@ function dibujarFranquicia(A){
         ${fila("Ubicación", esc([f.direccion, f.comuna, f.ciudad].filter(Boolean).join(", ")))}
         ${fila("Expansion manager", esc(f.expansion_manager || ""))}
       </table></div>`;
-  const estado = `<div class="panel"><div class="cab">ESTADO Y FECHAS</div><table>
+  const estado = `<div class="panel"><div class="cab">Estado y fechas</div><table>
         ${fila("Estado", estadoPill(f) + (f.excepcion ? `<br><small class="rojo">Opera obras, pero le falta: ${esc((f.faltantes || []).join(", "))}</small>` : ""))}
         ${fila("Tipo · ubicación", esc(f.tipo_fr + " · " + f.ubicacion))}
         ${fila("Situación contrato", esc(f.estado))}
@@ -6719,22 +6773,22 @@ function dibujarFranquicia(A){
         ${f.fecha_renuncia ? fila("Fecha renuncia", fecha(f.fecha_renuncia)) : ""}
         ${fila("Obras", `${f.n_obras} (${f.n_obras_activas} activas)`)}
       </table></div>`;
-  const seguros = `<div class="seccion"><div class="cab">SEGUROS</div><table>
+  const seguros = `<div class="seccion"><div class="cab">Seguros</div><table>
         <thead><tr><th>Tipo</th><th>Vigencia desde</th><th>Vigencia hasta</th><th>Estado</th></tr></thead>
         <tbody>
           <tr><td class="c"><b>TRC</b></td><td class="f">${fecha(f.trc_desde) || "—"}</td><td class="f">${fecha(f.trc_hasta) || "—"}</td><td class="c">${f.trc_desde ? vence(f.trc_hasta) : "Falta"}</td></tr>
           <tr><td class="c"><b>RC</b></td><td class="f">${fecha(f.rc_desde) || "—"}</td><td class="f">${fecha(f.rc_hasta) || "—"}</td><td class="c">${f.rc_desde ? vence(f.rc_hasta) : "Falta"}</td></tr>
         </tbody></table></div>`;
-  const deudaBox = `<div class="seccion"><div class="cab">DEUDA A LA FECHA</div><table><tbody>
+  const deudaBox = `<div class="seccion"><div class="cab">Deuda a la fecha</div><table><tbody>
         <tr><td>Por pagar</td><td class="n ${F.deuda ? "deuda-cel" : ""}">${pesos(F.deuda)}</td></tr>
         <tr><td>&nbsp;· con factura emitida</td><td class="n">${pesos(F.deudaFact)}</td></tr>
         <tr><td>&nbsp;· vencido</td><td class="n">${pesos(F.deudaVenc)}</td></tr>
         <tr><td>Pagado por conciliar <small>(cheques / comprobantes)</small></td><td class="n">${pesos(F.porConciliar)}</td></tr>
       </tbody></table></div>`;
-  const activ = `<div class="seccion"><div class="cab">ACTIVACIÓN (${f.pasos_ok}/${pasosN(f)})</div><table class="pasos">
+  const activ = `<div class="seccion"><div class="cab">Activación (${f.pasos_ok}/${pasosN(f)})</div><table class="pasos">
         <tbody>${pasosAplican(f).map(([k, t, ok]) => `<tr><td>${t}${k === "canon_ok" && !Number(f.canon_entrada_neto) ? ` <span style="color:#a1281f;font-size:.9em">(sin monto de canon en la ficha)</span>` : k === "canon_ok" && !ok(f) && f.pct_canon != null ? ` <span style="font-size:.9em">(${Math.round(100 * f.pct_canon)}% pagado)</span>` : ""}</td><td class="c">${siNo(ok(f))}</td></tr>`).join("")}</tbody></table></div>`;
   const sinDatos = A.cobros === null ? `<div class="alerta-deuda"><b class="t">Faltan datos de cobros</b>No se pudo leer v_cobros_franquicia (¿ejecutaste 18 y 19 en Supabase?).</div>` : "";
-  const obrasTabla = obras.length ? `<div class="seccion"><div class="cab">OBRAS DE LA FRANQUICIA</div><table>
+  const obrasTabla = obras.length ? `<div class="seccion"><div class="cab">Obras de la franquicia</div><table>
       <thead><tr><th style="text-align:left">Id ATR obra</th><th style="text-align:left">Cliente</th><th>CC</th><th>Estado</th><th>Contrato</th><th>Cobrado conciliado</th><th>Saldo en obra</th></tr></thead>
       <tbody>${[...obras].sort((a, b) => String(a.codigo_umb).localeCompare(String(b.codigo_umb), "es", { numeric: true })).map(o => `<tr>
         <td><a href="#" data-ficha="${esc(o.codigo_atr)}" style="color:inherit">${esc(o.codigo_atr)}</a></td><td>${esc(o.cliente || "")}</td><td class="c">${esc(o.codigo_umb)}</td><td class="c">${esc(o.estado || "")}</td>
@@ -6742,7 +6796,7 @@ function dibujarFranquicia(A){
       <tfoot><tr><td colspan="4">TOTAL</td><td class="n">${num(obras.reduce((s, o) => s + Number(o.contrato || 0), 0))}</td>
         <td class="n">${num(obras.reduce((s, o) => s + Number(o.cobrado || 0), 0))}</td><td class="n">${num(obras.reduce((s, o) => s + Number(o.saldo_en_obra || 0), 0))}</td></tr></tfoot>
     </table></div>` : "";
-  const obs = `<div class="seccion"><div class="cab">OBSERVACIONES</div><div class="obs">${esc(f.comentarios || "—").replace(/\n/g, "<br>")}</div></div>`;
+  const obs = `<div class="seccion"><div class="cab">Observaciones</div><div class="obs">${esc(f.comentarios || "—").replace(/\n/g, "<br>")}</div></div>`;
   const firmas = `<div class="firmas"><div>V°B° Operaciones</div><div>V°B° Gerencia</div></div>`;
 
   let cuerpo;
@@ -6775,7 +6829,7 @@ function dibujarFranquicia(A){
       ["Obras", `${f.n_obras} (${f.n_obras_activas} activas, ${f.n_obras_terminadas} terminadas)`]]);
     const est = c => c.estado_cobro === "Pagado" ? (c.no_bancario ? "Pagado (N/A)" : "Pagado") : c.estado_cobro === "Informado" ? (fqCheque(c) ? "Cheque por cobrar" : "Informado") : "Por pagar";
     const L = [...cobros].sort((a, b) => String(a.vencimiento || a.fecha_pago || "9").localeCompare(String(b.vencimiento || b.fecha_pago || "9")) || a.id - b.id);
-    const todos = `<div class="seccion mov"><div class="cab">COBROS Y PAGOS DE LA FRANQUICIA</div><table>
+    const todos = `<div class="seccion mov"><div class="cab">Cobros y pagos de la franquicia</div><table>
       <thead><tr><th>Id</th><th style="text-align:left">Concepto</th><th>Monto</th><th>Vencimiento</th><th>Fecha pago</th><th>Forma de pago</th><th>Estado</th><th>Conciliación</th><th>Factura</th><th style="text-align:left">Observaciones</th></tr></thead>
       <tbody>${L.map(c => `<tr><td class="c">${esc(c.id_pago || "")}</td><td>${esc(c.concepto)}</td><td class="n">${num(c.monto)}</td><td class="f">${fecha(c.vencimiento)}</td>
         <td class="f">${c.estado_cobro !== "Por cobrar" ? fecha(c.fecha_pago) : ""}</td><td class="c">${c.estado_cobro !== "Por cobrar" ? esc(c.medio || "") : ""}</td>
@@ -6784,12 +6838,12 @@ function dibujarFranquicia(A){
         || `<tr><td colspan="10" class="c">Sin cobros</td></tr>`}</tbody>
       <tfoot><tr><td colspan="2">TOTAL</td><td class="n">${num(L.reduce((s, c) => s + Number(c.monto || 0), 0))}</td><td colspan="7"></td></tr></tfoot></table></div>`;
     const egresos = movs.filter(m => Number(m.monto) < 0);
-    const egr = egresos.length ? `<div class="seccion mov"><div class="cab">OTROS MOVIMIENTOS (EGRESOS Y DEVOLUCIONES)</div><table>
+    const egr = egresos.length ? `<div class="seccion mov"><div class="cab">Otros movimientos (egresos y devoluciones)</div><table>
       <thead><tr><th>Id</th><th style="text-align:left">Ítem</th><th>Fecha pago</th><th>Monto</th><th>Conciliación</th><th style="text-align:left">Observaciones</th></tr></thead>
       <tbody>${egresos.map(m => `<tr><td class="c">${esc(m.id_pago || "")}</td><td>${esc(m.item)}</td><td class="f">${esc(m.fecha_pago || "")}</td><td class="n">${pesos(m.monto)}</td>
         <td class="f">${esc(m.fecha_conciliacion || "")}</td><td>${esc(m.observaciones || "")}</td></tr>`).join("")}</tbody></table></div>` : "";
     const arr = [...(A.arriendos || [])].sort((a, b) => String(b.mes || "").localeCompare(String(a.mes || ""))).slice(0, 12);
-    const arrHTML = !digital && arr.length ? `<div class="seccion"><div class="cab">FACTURAS DE ARRIENDO (ÚLTIMAS ${arr.length})</div><table>
+    const arrHTML = !digital && arr.length ? `<div class="seccion"><div class="cab">Facturas de arriendo (últimas ${arr.length})</div><table>
       <thead><tr><th>Mes</th><th>N° factura</th><th style="text-align:left">Arrendador</th><th>Neto</th><th>Total factura</th><th>Dif. vs calculado</th><th>Validación</th></tr></thead>
       <tbody>${arr.map(r => `<tr><td class="f">${esc(String(r.mes || "").slice(3) || r.mes || "")}</td><td class="c">${esc(String(r.n_factura || ""))}</td><td>${esc(r.arrendador || "")}</td>
         <td class="n">${num(r.total_neto)}</td><td class="n">${num(r.total_factura)}</td><td class="n">${num(r.diferencia)}</td><td class="c">${esc(r.validacion || "")}</td></tr>`).join("")}</tbody></table></div>` : "";
@@ -6838,7 +6892,7 @@ function fqAlertaDeuda(F){
     return `<li><b>${esc(k)}</b>: ${pesos(L.reduce((s, c) => s + Number(c.monto || 0), 0))} · ${L.length} cobro(s)${folios.length ? " · factura " + esc(folios.join(", ")) : ""}${v ? ` · vence desde ${fecha(v)}` : ""}${venc ? ` · <b>${venc} vencido(s)</b>` : ""}</li>`; }).join("")}</ul></div>`;
 }
 function fqSituacion(F){
-  return `<div class="seccion"><div class="cab">SITUACIÓN FINANCIERA A LA FECHA</div><table>
+  return `<div class="seccion"><div class="cab">Situación financiera a la fecha</div><table>
       <thead><tr><th style="text-align:left">Concepto</th><th>Pagado</th><th>De eso, por conciliar</th><th>Por pagar (deuda)</th><th>Deuda con factura</th><th>Deuda vencida</th></tr></thead>
       <tbody>${F.filas.map(r => `<tr><td class="item">${esc(r.concepto)}</td><td class="n">${num(r.pagado)}</td><td class="n">${r.porConciliar ? num(r.porConciliar) : ""}</td>
         <td class="n ${r.deuda ? "deuda-cel" : ""}">${r.deuda ? num(r.deuda) : "—"}</td><td class="n">${r.deudaFact ? num(r.deudaFact) : ""}</td><td class="n">${r.deudaVenc ? num(r.deudaVenc) : ""}</td></tr>`).join("")
@@ -6865,7 +6919,7 @@ function fqCanon(f, F){
     : `Sin canon definido en la ficha de la franquicia (Canon Entrada Neto).`;
   const estadoPago = c => c.estado_cobro === "Pagado" ? (c.no_bancario ? "No bancario (N/A)" : `Conciliado ${fecha(c.fecha_conciliacion)}`)
     : fqCheque(c) ? `<b>Cheque</b> al ${fecha(c.fecha_pago)} · se concilia al cobrarlo` : `Comprobante recibido · por conciliar`;
-  return `<div class="seccion"><div class="cab">CANON DE ENTRADA</div>
+  return `<div class="seccion"><div class="cab">Canon de entrada</div>
     <div class="canon-parte"><h5>1 · Compromiso de pago</h5><p>${compromiso}</p></div>
     <div class="canon-parte"><h5>2 · Pagado</h5><table>
       <thead><tr><th style="text-align:left">Concepto</th><th>Fecha de pago · forma de pago</th><th>Monto</th><th style="text-align:left">Estado</th><th style="text-align:left">Observaciones</th></tr></thead>
@@ -13837,7 +13891,7 @@ function aqcHTML(oc, mov){
     return `<div class="seccion aqc"><div class="cab">DETALLE AQUÍ CLUB</div><p class="nota-aqc">Para ver el desglose ejecuta 17_aquiclub_ficha.sql en Supabase.</p></div>`;
   const A = aqcCalculo(oc, mov);
   const n0 = v => num(v);
-  return `<div class="seccion aqc"><div class="cab">DETALLE AQUÍ CLUB · ${Math.round(PCT_AQUICLUB * 100)}% DEL DESCUENTO EN COMPRA DE MATERIALES</div><table>
+  return `<div class="seccion aqc"><div class="cab">Detalle Aquí Club · ${Math.round(PCT_AQUICLUB * 100)}% del descuento en compra de materiales</div><table>
     <thead><tr><th>N° orden de compra</th><th style="text-align:left">Proveedor</th><th>Estado OC</th><th>Monto neto OC</th><th>% descuento</th><th>Descuento neto</th><th>Aquí Club (${Math.round(PCT_AQUICLUB * 100)}%)</th></tr></thead>
     <tbody>${A.filas.map(r => `<tr>
       <td class="c"><b>${esc(r.numero_oc || r.id_oc)}</b></td><td>${esc(r.proveedor)}</td><td class="c">${esc(r.estado)}</td>
