@@ -1634,13 +1634,17 @@ i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed 
   .hoja .h-fecha{font-size:11px;color:#8f8580;margin-bottom:6px}
   .hoja .h-top{align-items:center;gap:18px;border-bottom:2px solid var(--cafe);padding-bottom:12px;margin-bottom:16px}
   .hoja .h-titulo{background:none;color:#2a1a12;text-align:left;padding:0;font-size:inherit;font-weight:400}
-  .hoja .ht-t{font-size:20px;font-weight:700;color:var(--cafe)}.hoja .ht-c{font-size:14px;font-weight:700;margin-top:2px}.hoja .ht-id{font-size:12px;color:#6f625b}
-  .hoja .ht-fr{margin-left:auto;text-align:right;font-size:12px}.hoja .ht-fr b{display:block}.hoja .ht-fr span{color:#6f625b}
+  .hoja .ht-t{font-size:20px;font-weight:700;color:var(--cafe)}.hoja .ht-c{font-size:16px;font-weight:700;margin-top:2px}.hoja .ht-id{font-size:12px;color:#6f625b}
+  .hoja .ht-fr{margin-left:auto;text-align:right;font-size:12px;max-width:44%}.hoja .ht-fr b{display:block;font-size:15px;line-height:1.25}.hoja .ht-fr span{display:block;color:#6f625b}
   .hoja .h-paneles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
   .hoja .h-paneles.tres,.hoja .h-paneles.cajas3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .hoja .panel{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:start}
+  .hoja .h-paneles.cajas4{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .hoja .panel{background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:stretch}
+  .hoja .cajas4 .panel td{padding:4px 10px;font-size:11.5px}.hoja .cajas4 .panel td:first-child{white-space:nowrap;padding-right:4px}
+  .hoja .cajas4 .panel .cab{padding:6px 10px}
+  .hoja .act-ok-t{padding:10px 12px;color:#1e6b2b;font-weight:700;font-size:13px}.hoja .act-ok-t small{display:block;color:#6f625b;font-weight:400;font-size:11px}
   .hoja .panel .cab,.hoja .h-paneles .seccion .cab{background:#fcf8f5;color:var(--cafe);text-align:left;font-size:12.5px;font-weight:700;padding:8px 12px;border-bottom:1px solid #f1e6df;text-transform:none}
-  .hoja .panel td{padding:6px 12px;border-bottom:1px solid #f6eee9;vertical-align:top}.hoja .panel tr:last-child td{border-bottom:0}
+  .hoja .panel td{padding:5px 12px;border-bottom:1px solid #f6eee9;vertical-align:top}.hoja .panel tr:last-child td{border-bottom:0}
   .hoja .panel td:first-child{font-weight:400;font-size:12px;text-transform:none;color:#6f625b;width:auto}
   .hoja .panel td:last-child{text-align:right;font-weight:600}
   .hoja .seccion{background:none;margin-bottom:18px}
@@ -1653,20 +1657,21 @@ i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed 
   .hoja .seccion .item{text-transform:none;font-size:12px;font-weight:600}
   .hoja .seccion .total-contrato{gap:0;justify-content:space-between;background:#fff;color:#2a1a12;border:1px solid var(--linea);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:13px}
   .hoja .seccion .total-contrato span:last-child{color:var(--cafe)}
-  .hoja .h-paneles .seccion{margin-bottom:0;background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:start}
+  .hoja .h-paneles .seccion{margin-bottom:0;background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;align-self:stretch}
   .hoja .h-paneles .seccion>.cab{padding:8px 12px;font-size:12.5px;background:#fcf8f5;border-bottom:1px solid #f1e6df}
   .hoja .h-paneles .seccion>table{border:0;border-radius:0}
   .hoja .saldo-final{gap:40px;background:#fff;color:#2a1a12;border:1px solid var(--linea);border-left:4px solid var(--cafe);border-radius:10px;padding:10px 14px;font-size:13px}
   .hoja .saldo-final span:last-child{color:var(--cafe)}
   .hoja .seccion>.obs{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 14px}
   .hoja .firmas{font-size:11px;color:#6f625b}.hoja .firmas div{border-top-color:#8f8580}
-  @media (max-width:900px){.hoja .h-paneles,.hoja .h-paneles.tres,.hoja .h-paneles.cajas3{grid-template-columns:1fr}}
+  @media screen and (max-width:900px){.hoja .h-paneles,.hoja .h-paneles.tres,.hoja .h-paneles.cajas3,.hoja .h-paneles.cajas4{grid-template-columns:1fr 1fr}}
   @media print{
     .hoja{font-size:8px}
     .hoja .h-top{padding-bottom:6px;margin-bottom:8px}.hoja .ht-t{font-size:14px}.hoja .ht-c{font-size:10px}.hoja .ht-id,.hoja .ht-fr{font-size:8px}
     .hoja .h-paneles{gap:6px;margin-bottom:8px}
     .hoja .panel .cab,.hoja .h-paneles .seccion>.cab{font-size:8.5px;padding:3px 7px}
-    .hoja .panel td{padding:2.5px 7px;font-size:8px}.hoja .panel td:first-child{font-size:8px}
+    .hoja .panel td,.hoja .cajas4 .panel td{padding:2px 6px;font-size:7.8px}.hoja .panel td:first-child{font-size:7.8px}
+    .hoja .ht-c{font-size:11px}.hoja .ht-fr b{font-size:10px}.hoja .h-paneles.cajas4{gap:5px}.hoja .cajas4 .panel .cab{padding:3px 6px}
     .hoja .seccion{margin-bottom:9px}.hoja .seccion>.cab{font-size:9.5px;padding-bottom:4px}
     .hoja .seccion th{font-size:7px;padding:3px 5px}.hoja .seccion td{padding:2.5px 5px}.hoja .seccion .item{font-size:8px}
     .hoja .seccion .total-contrato,.hoja .saldo-final{font-size:9px;padding:4px 8px}
@@ -1968,12 +1973,14 @@ i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed 
           <div class="lista oculto" id="lista-obras"></div>
         </div>
         <div class="acciones">
+          <button class="btn sec oculto" id="neg-todas">← Todas las obras</button>
           <button class="btn" id="btn-pdf" disabled>Descargar PDF</button>
           <button class="btn sec" id="btn-xlsx" disabled>Descargar Excel</button>
           <button class="btn sec btn-editar" id="btn-editar" disabled title="Abre el formulario de la obra (Ingreso de datos › Obras) sin salir de aquí">✎ Editar datos</button>
         </div>
       </div>
-      <div id="vacio" class="vacio">Elige una obra para ver su Resumen Negocio.</div>
+      <div id="vacio" class="vacio oculto">Elige una obra para ver su Resumen Negocio.</div>
+      <div id="neg-lista"></div>
       <div class="hoja-wrap"><div id="hoja" class="hoja oculto"></div></div>
      </section>
 
@@ -2032,13 +2039,15 @@ i.k-meta{border-top:2px dashed #be5014!important}i.k-prom{border-top:2px dashed 
           <select id="fq-sel"><option value="">Elige una franquicia…</option></select>
         </div>
         <div class="acciones">
+          <button class="btn sec oculto" id="fq-todas">← Todas las franquicias</button>
           <div class="seg-modo" id="fq-modo"><button data-fq-modo="resumen" class="activo">Resumen</button><button data-fq-modo="detalle">Detalle</button></div>
           <button class="btn" id="fq-pdf" disabled>Descargar PDF</button>
           <button class="btn sec" id="fq-xlsx" disabled>Descargar Excel</button>
           <button class="btn sec btn-editar" id="fq-editar" disabled title="Abre el formulario de la franquicia (Ingreso de datos › Franquicias) sin salir de aquí">✎ Editar datos</button>
         </div>
       </div>
-      <div id="fq-vacio" class="vacio">Elige una franquicia para ver su Resumen Franquiciado.</div>
+      <div id="fq-vacio" class="vacio oculto">Elige una franquicia para ver su Resumen Franquiciado.</div>
+      <div id="fq-lista"></div>
       <div class="hoja-wrap"><div id="fq-hoja" class="hoja oculto"></div></div>
      </section>
 
@@ -3143,11 +3152,73 @@ async function entrarApp(){
 async function cargarObras(){
   const { data, error } = await todo(() => db.from("v_rep_obras").select("*").order("franquicia").order("codigo_umb"));
   if (error) { $("vacio").textContent = "Error al leer las obras: " + error.message; return; }
-  OBRAS = data || [];
+  OBRAS = data || []; NEG.extra = null;
+  if (!actual) negListaDibujar();
   const fr = [...new Map(OBRAS.map(o => [o.franquicia, o.franquiciado])).entries()];
   $("f-franquicia").innerHTML = `<option value="">Todas (${OBRAS.length} obras)</option>` +
     fr.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} · ${esc(n)}</option>`).join("");
 }
+
+
+/* v217 · vistas predeterminadas: lista de obras (Resumen Negocio) y de franquicias (Resumen Franquiciado) con «Ver hoja» */
+const NEG = { est: "activas", extra: null };
+const esFinalizada = o => ["Cerrada", "Finalizada"].includes(o.estado) || Number(o.avance_pct) >= 1;
+async function negExtra(){
+  if (NEG.extra) return NEG.extra;
+  const [e, r] = await Promise.all([todo(() => db.from("v_rep_ficha_encabezado").select("codigo_atr,monto_total_contrato,avance_pct,fecha_contrato")),
+                                    todo(() => db.from("v_rep_ficha_resumen").select("codigo_atr,conciliado"))]);
+  const m = new Map((e.data || []).map(x => [x.codigo_atr, { ...x, saldo: 0 }]));
+  (r.data || []).forEach(x => { const o = m.get(x.codigo_atr); if (o) o.saldo += Number(x.conciliado || 0); });
+  return NEG.extra = m;
+}
+async function negListaDibujar(){
+  const cont = $("neg-lista"); cont.classList.remove("oculto"); $("hoja").classList.add("oculto"); $("neg-todas").classList.add("oculto");
+  $("btn-pdf").disabled = $("btn-xlsx").disabled = true; actual = null;
+  if (!NEG.extra) { cont.innerHTML = `<p class="nota-g">Cargando obras…</p>`; await negExtra(); if (cont.classList.contains("oculto")) return; }
+  const q = $("f-obra").value.toLowerCase().trim(), fr = $("f-franquicia").value;
+  const L0 = OBRAS.map(o => ({ ...o, ...(NEG.extra.get(o.codigo_atr) || {}) })).filter(o => (!fr || o.franquicia === fr)
+    && (!q || [o.cliente, o.codigo_atr, o.codigo_umb, o.franquiciado, o.franquicia].some(t => String(t || "").toLowerCase().includes(q))));
+  const n = f => L0.filter(f).length, act = o => !esFinalizada(o) && o.estado !== "Renuncia";
+  const L = L0.filter(o => NEG.est === "todas" || (NEG.est === "fin" ? esFinalizada(o) : act(o)))
+    .sort((a, b) => String(b.fecha_contrato || "").localeCompare(String(a.fecha_contrato || "")) || String(a.cliente).localeCompare(String(b.cliente)));
+  cont.innerHTML = `<div class="chips" style="margin:2px 0 10px">${[["activas", "Activas", n(act)], ["fin", "Finalizadas", n(esFinalizada)], ["todas", "Todas", L0.length]]
+      .map(([k, t, c]) => `<button class="chip ${NEG.est === k ? "activo" : ""}" data-negest="${k}">${t}<b>${c}</b></button>`).join("")}</div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Cliente</th><th>Franquicia</th><th>CC</th><th>Estado</th><th>Fecha contrato</th><th class="n">Contrato</th><th class="n">Saldo conciliado</th><th></th></tr></thead><tbody>
+    ${L.map(o => `<tr class="fila" data-negver="${esc(o.codigo_atr)}"><td><b>${esc(String(o.cliente || "").toUpperCase())}</b><br><small style="color:var(--gris)">${esc(o.codigo_atr)}</small></td>
+      <td><b>${esc(o.franquicia)}</b><br><small style="color:var(--gris)">${esc(o.franquiciado || "")}</small></td><td>${esc(o.codigo_umb || "")}</td>
+      <td>${esc(o.estado || "")}${o.avance_pct != null ? `<br><small style="color:var(--gris)">${Math.round(100 * o.avance_pct)}%</small>` : ""}</td><td>${fecha(o.fecha_contrato)}</td>
+      <td class="n">${o.monto_total_contrato != null ? $$(o.monto_total_contrato) : ""}</td><td class="n"><b>${$$(o.saldo || 0)}</b></td>
+      <td><button class="btn-acc sec" data-negver="${esc(o.codigo_atr)}">Ver hoja</button></td></tr>`).join("") || `<tr><td colspan="8" class="cp-vacio">Sin obras con este filtro.</td></tr>`}</tbody></table></div>
+    <p class="nota-g">${L.length} obra(s). Busca por cliente, Id ATR, centro de costo o franquiciado; filtra por franquicia arriba.</p>`;
+}
+$("neg-lista").addEventListener("click", e => {
+  const c = e.target.closest("[data-negest]"); if (c) { NEG.est = c.dataset.negest; return negListaDibujar(); }
+  const v = e.target.closest("[data-negver]"); if (v) { const o = OBRAS.find(x => x.codigo_atr === v.dataset.negver); if (o) elegirObra(o); }
+});
+$("neg-todas").onclick = () => { $("f-obra").value = ""; negListaDibujar(); };
+const FQL = { est: "activas", q: "" };
+function fqListaDibujar(){
+  const cont = $("fq-lista"); cont.classList.remove("oculto"); $("fq-pdf").disabled = $("fq-xlsx").disabled = true;
+  const q = FQL.q.toLowerCase().trim(), L0 = (FQ.lista || []).filter(f => !q || [f.codigo_atr, f.franquiciado, f.ciudad, f.ubicacion, f.tipo_fr].some(t => String(t || "").toLowerCase().includes(q)));
+  const act = f => f.estado_red === "Activa", ren = f => !!f.fecha_renuncia, n = g => L0.filter(g).length;
+  const L = L0.filter(f => FQL.est === "todas" || (FQL.est === "activas" ? act(f) : FQL.est === "inact" ? !act(f) && !ren(f) : ren(f)));
+  cont.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px"><input id="fq-lq" placeholder="Buscar franquicia, razón social o ciudad…" value="${esc(FQL.q)}" style="min-width:320px;padding:9px 12px;border:1px solid var(--linea);border-radius:10px;font:inherit">
+      <div class="chips">${[["activas", "Activas", n(act)], ["inact", "En activación / inactivas", n(f => !act(f) && !ren(f))], ["ren", "Renuncias", n(ren)], ["todas", "Todas", L0.length]]
+        .map(([k, t, c]) => `<button class="chip ${FQL.est === k ? "activo" : ""}" data-fqlest="${k}">${t}<b>${c}</b></button>`).join("")}</div></div>
+    <div class="tabla-wrap"><table class="cp"><thead><tr><th>Franquicia</th><th>Tipo · ubicación</th><th>Estado</th><th>Activación</th><th>Fecha contrato</th><th class="n">Obras</th><th></th></tr></thead><tbody>
+    ${L.map(f => `<tr class="fila" data-fqlver="${esc(f.codigo_atr)}"><td><b>${esc(String(f.franquiciado || "").toUpperCase())}</b><br><small style="color:var(--gris)">${esc(f.codigo_atr)}</small></td>
+      <td>${esc(f.tipo_fr || "")}${f.ubicacion ? `<br><small style="color:var(--gris)">${esc(f.ubicacion)}</small>` : ""}</td><td>${estadoPill(f)}</td>
+      <td>${f.pasos_ok >= pasosN(f) ? `<span class="pill ok">OK</span>` : `${f.pasos_ok}/${pasosN(f)}`}</td><td>${fecha(f.fecha_contrato) || "—"}</td>
+      <td class="n">${f.n_obras || 0}<br><small style="color:var(--gris)">${f.n_obras_activas || 0} activas</small></td>
+      <td><button class="btn-acc sec" data-fqlver="${esc(f.codigo_atr)}">Ver hoja</button></td></tr>`).join("") || `<tr><td colspan="7" class="cp-vacio">Sin franquicias con este filtro.</td></tr>`}</tbody></table></div>`;
+  if (FQL.foco) { const i = $("fq-lq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); FQL.foco = false; }
+}
+$("fq-lista").addEventListener("click", e => {
+  const c = e.target.closest("[data-fqlest]"); if (c) { FQL.est = c.dataset.fqlest; return fqListaDibujar(); }
+  const v = e.target.closest("[data-fqlver]"); if (v) abrirFranquicia(v.dataset.fqlver);
+});
+$("fq-lista").addEventListener("input", e => { if (e.target.id === "fq-lq") { FQL.q = e.target.value; FQL.foco = true; fqListaDibujar(); } });
+$("fq-todas").onclick = () => abrirFranquicia("");
 
 /* buscador de obras */
 let selIdx = -1, filtradas = [];
@@ -3162,8 +3233,9 @@ function filtrarObras(){
   $("lista-obras").classList.remove("oculto");
 }
 $("f-obra").addEventListener("focus", filtrarObras);
-$("f-obra").addEventListener("input", filtrarObras);
-$("f-franquicia").addEventListener("change", () => { $("f-obra").value = ""; filtrarObras(); $("f-obra").focus(); });
+$("f-obra").addEventListener("input", () => { if ($("neg-lista").classList.contains("oculto")) filtrarObras(); else { $("lista-obras").classList.add("oculto"); negListaDibujar(); } });
+$("f-franquicia").addEventListener("change", () => { $("f-obra").value = ""; if ($("neg-lista").classList.contains("oculto")) { filtrarObras(); $("f-obra").focus(); } else negListaDibujar(); });
+$("f-obra").addEventListener("focus", () => { if (!$("neg-lista").classList.contains("oculto")) setTimeout(() => $("lista-obras").classList.add("oculto"), 0); });
 $("f-obra").addEventListener("keydown", e => {
   const items = [...$("lista-obras").querySelectorAll("div[data-i]")];
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -3177,7 +3249,7 @@ $("lista-obras").addEventListener("mousedown", e => { const d = e.target.closest
 document.addEventListener("click", e => { if (!e.target.closest(".campo.obra")) $("lista-obras").classList.add("oculto"); });
 
 async function elegirObra(o){
-  $("lista-obras").classList.add("oculto");
+  $("lista-obras").classList.add("oculto"); $("neg-lista").classList.add("oculto"); $("neg-todas").classList.remove("oculto");
   $("f-obra").value = `${o.codigo_atr} · ${o.cliente}`;
   $("hoja").classList.add("cargando");
   const f = t => db.from(t).select("*").eq("codigo_atr", o.codigo_atr).limit(10000);
@@ -3228,42 +3300,33 @@ function dibujar({ enc, res, oc, mov }){
     <div class="h-top">
       <div class="logo">${logoHTML("#000")}</div>
       <div class="h-titulo"><div class="ht-t">Resumen de la obra</div><div class="ht-c">${esc((enc.cliente || "").toUpperCase())}</div><div class="ht-id">${esc(enc.codigo_atr)}</div></div>
-      <div class="ht-fr"><b>${esc(enc.franquiciado || "")}</b><span>Franquicia ${esc(enc.id_franquicia || "")}</span></div>
+      <div class="ht-fr"><b>${esc(enc.franquiciado || "")}</b><span>Franquicia ${esc(enc.id_franquicia || "")}${enc.rut_franquiciado ? " · RUT " + esc(rut(enc.rut_franquiciado)) : ""}</span>${enc.ubicacion_franquiciado ? `<span>${esc(enc.ubicacion_franquiciado)}</span>` : ""}</div>
     </div>
 
-    <div class="h-paneles cajas3">
-      <div class="panel"><div class="cab">Franquiciado</div><table>
-        ${fila("Nombre / Razón social", esc(enc.franquiciado))}
-        ${fila("RUT", esc(rut(enc.rut_franquiciado)))}
-        ${fila("Id franquicia", esc(enc.id_franquicia))}
-        ${fila("Ubicación", esc(enc.ubicacion_franquiciado))}
-      </table></div>
+    <div class="h-paneles cajas4">
       <div class="panel"><div class="cab">Cliente</div><table>
         ${fila("Nombre", esc((enc.cliente || "").toUpperCase()))}
         ${fila("RUT", esc(rut(enc.rut_cliente)))}
-        ${fila("Representante legal", esc(enc.rrll || "No aplica"))}
-        ${fila("RUT representante", esc(rut(enc.rut_rrll) || "No aplica"))}
+        ${fila("Repr. legal", esc(enc.rrll || "No aplica"))}
+        ${fila("RUT repr.", esc(rut(enc.rut_rrll) || "No aplica"))}
       </table></div>
       <div class="panel"><div class="cab">Contrato</div><table>
-        ${fila("Fecha de contrato", fecha(enc.fecha_contrato))}
-        ${fila("Monto neto", enc.monto_neto_contrato != null ? pesos(enc.monto_neto_contrato) : "")}
-        ${fila("Monto total (IVA incl.)", pesos(total))}
-        ${fila("Contrato (PDF)", `<span id="h-ctr" data-ctrobra="${esc(enc.codigo_atr)}">…</span>`)}
+        ${fila("Fecha", fecha(enc.fecha_contrato))}
+        ${fila("Neto", enc.monto_neto_contrato != null ? pesos(enc.monto_neto_contrato) : "")}
+        ${fila("Total IVA incl.", pesos(total))}
+        ${fila("PDF", `<span id="h-ctr" data-ctrobra="${esc(enc.codigo_atr)}">…</span>`)}
       </table></div>
       <div class="panel"><div class="cab">Avance de la obra</div><table>
-        ${fila("Estado", esc(enc.estado))}
-        ${fila("Avance", enc.avance_pct != null ? pct(100 * enc.avance_pct, 0) : "")}
-        ${fila("Fecha de inicio", fecha(enc.fecha_inicio))}
-        ${fila("Fecha de término", fecha(enc.fecha_termino))}
+        ${fila("Estado", esc(enc.estado) + (enc.avance_pct != null ? " · " + pct(100 * enc.avance_pct, 0) : ""))}
+        ${fila("Inicio", fecha(enc.fecha_inicio))}
+        ${fila("Término", fecha(enc.fecha_termino))}
+        ${fila("Mail seguro", fecha(enc.fecha_mail_seguro))}
       </table></div>
       <div class="panel"><div class="cab">Canal y royalties</div><table>
         ${fila("Canal", esc(enc.canal_cliente))}
         ${fila("Royalty canal", enc.royalty_canal_pct != null ? pct(100 * enc.royalty_canal_pct, 0) : "")}
-        ${fila("Royalty marketing", enc.royalty_marketing_pct != null ? pct(100 * enc.royalty_marketing_pct, 0) : "")}
-      </table></div>
-      <div class="panel"><div class="cab">Control interno</div><table>
-        ${fila("Centro de costo (UMB)", esc(enc.id_umb_obra))}
-        ${fila("Fecha mail seguro", fecha(enc.fecha_mail_seguro))}
+        ${fila("Royalty mkt.", enc.royalty_marketing_pct != null ? pct(100 * enc.royalty_marketing_pct, 0) : "")}
+        ${fila("Centro costo", esc(enc.id_umb_obra))}
       </table></div>
     </div>
 
@@ -3280,7 +3343,7 @@ function dibujar({ enc, res, oc, mov }){
         <td class="n">${p(suma("conciliado"))}</td><td class="n">${num(suma("no_conciliado"))}</td><td></td></tr></tfoot>
     </table></div>
 
-    <div class="seccion"><div class="cab">Compra de materiales</div><table>
+    ${oc.length ? `<div class="seccion"><div class="cab">Compra de materiales</div><table>
       <thead><tr><th>N° orden de compra</th><th style="text-align:left">Proveedor</th><th>Monto OC</th><th>Facturas</th><th>Pagado conciliado</th><th>Pagado por conciliar</th><th>Diferencia</th><th>OC por facturar</th></tr></thead>
       <tbody>${oc.map(r => `<tr>
         <td class="c"><b>${esc(r.numero_oc || r.id_oc)}</b></td><td>${esc(r.proveedor)}</td>
@@ -3290,7 +3353,7 @@ function dibujar({ enc, res, oc, mov }){
         || `<tr><td colspan="8" class="c">Sin órdenes de compra</td></tr>`}</tbody>
       <tfoot><tr><td>% CONTRATO</td><td></td><td class="n">${p(ocTot.m)}</td><td></td><td class="n">${p(ocTot.c)}</td><td class="n">${p(ocTot.x)}</td><td></td><td></td></tr></tfoot>
     </table></div>
-    ${aqcHTML(oc, mov)}
+    ${aqcHTML(oc, mov)}` : ""}
 
     <div class="seccion mov"><div class="cab">Movimientos de la obra</div><table>
       <thead><tr><th style="text-align:left">Ítem pago</th><th>Fecha</th><th>Monto en pesos</th><th>Fecha conciliación</th><th title="Solicitud de pago (SP) en que se envió a Contabilidad o solicitud de factura (SF) en que se pidió">Solicitud</th><th>Medio de pago</th><th>N° factura venta</th><th>N° factura compra</th><th>Fecha factura compra</th><th style="text-align:left">Proveedor</th></tr></thead>
@@ -4842,7 +4905,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "inicio") { MENU.area = null; dibujarInicio(); return; }
   if (b && b.dataset.grupo && (!desdeDetalle || !MENU.area)) ponerArea(b.dataset.grupo); else document.body.classList.remove("en-inicio");
   if (rep === "pagos" && !CP.cargado) { CPX.cargado = false; cpxDibujar(); cargarPagos(); }
-  if (rep === "franq") cargarFranquicias();
+  if (rep === "franq") cargarFranquicias().then(ok => { if (ok && !$("fq-sel").value) fqListaDibujar(); });
   if (rep === "act") cargarActivacion();
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
@@ -6703,7 +6766,8 @@ async function cargarFranquicias(forzar){
 async function abrirFranquicia(cod){
   if (!(await cargarFranquicias())) return;
   $("fq-sel").value = cod || "";
-  if (!cod) { $("fq-hoja").classList.add("oculto"); $("fq-vacio").classList.remove("oculto"); return; }
+  if (!cod) { $("fq-hoja").classList.add("oculto"); $("fq-todas").classList.add("oculto"); return fqListaDibujar(); }
+  $("fq-lista").classList.add("oculto"); $("fq-todas").classList.remove("oculto");
   $("fq-hoja").classList.add("cargando");
   const [it, mov, ob, cb, ti, ar, ld] = await Promise.all([
     db.from("v_rep_franquicia_items").select("*").eq("franquicia", cod),
@@ -6785,7 +6849,7 @@ function dibujarFranquicia(A){
         <tr><td>&nbsp;· vencido</td><td class="n">${pesos(F.deudaVenc)}</td></tr>
         <tr><td>Pagado por conciliar <small>(cheques / comprobantes)</small></td><td class="n">${pesos(F.porConciliar)}</td></tr>
       </tbody></table></div>`;
-  const activ = `<div class="seccion"><div class="cab">Activación (${f.pasos_ok}/${pasosN(f)})</div><table class="pasos">
+  const activ = f.pasos_ok >= pasosN(f) ? `<div class="seccion act-ok"><div class="cab">Activación</div><div class="act-ok-t">✓ Activación OK <small>${f.pasos_ok} de ${pasosN(f)} pasos</small></div></div>` : `<div class="seccion"><div class="cab">Activación (${f.pasos_ok}/${pasosN(f)})</div><table class="pasos">
         <tbody>${pasosAplican(f).map(([k, t, ok]) => `<tr><td>${t}${k === "canon_ok" && !Number(f.canon_entrada_neto) ? ` <span style="color:#a1281f;font-size:.9em">(sin monto de canon en la ficha)</span>` : k === "canon_ok" && !ok(f) && f.pct_canon != null ? ` <span style="font-size:.9em">(${Math.round(100 * f.pct_canon)}% pagado)</span>` : ""}</td><td class="c">${siNo(ok(f))}</td></tr>`).join("")}</tbody></table></div>`;
   const sinDatos = A.cobros === null ? `<div class="alerta-deuda"><b class="t">Faltan datos de cobros</b>No se pudo leer v_cobros_franquicia (¿ejecutaste 18 y 19 en Supabase?).</div>` : "";
   const obrasTabla = obras.length ? `<div class="seccion"><div class="cab">Obras de la franquicia</div><table>
