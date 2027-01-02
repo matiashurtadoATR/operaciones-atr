@@ -3200,10 +3200,13 @@ const FQL = { est: "activas", q: "" };
 function fqListaDibujar(){
   const cont = $("fq-lista"); cont.classList.remove("oculto"); $("fq-pdf").disabled = $("fq-xlsx").disabled = true;
   const q = FQL.q.toLowerCase().trim(), L0 = (FQ.lista || []).filter(f => !q || [f.codigo_atr, f.franquiciado, f.ciudad, f.ubicacion, f.tipo_fr].some(t => String(t || "").toLowerCase().includes(q)));
-  const act = f => f.estado_red === "Activa", ren = f => !!f.fecha_renuncia, n = g => L0.filter(g).length;
-  const L = L0.filter(f => FQL.est === "todas" || (FQL.est === "activas" ? act(f) : FQL.est === "inact" ? !act(f) && !ren(f) : ren(f)));
+  const act = f => f.estado_red === "Activa", ren = f => !!f.fecha_renuncia || f.etapa === "Renunciada";
+  const onb = f => !act(f) && !ren(f) && f.etapa === "En activación", sin = f => !act(f) && !ren(f) && !onb(f), n = g => L0.filter(g).length;
+  const G = { activas: act, onb, sin, todas: () => true };
+  const L = L0.filter(G[FQL.est] || act).sort((a, b) => (FQL.est === "todas" ? [act, onb, sin, ren].findIndex(g => g(a)) - [act, onb, sin, ren].findIndex(g => g(b)) : 0)
+    || String(a.franquiciado || "").localeCompare(String(b.franquiciado || "")));
   cont.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px"><input id="fq-lq" placeholder="Buscar franquicia, razón social o ciudad…" value="${esc(FQL.q)}" style="min-width:320px;padding:9px 12px;border:1px solid var(--linea);border-radius:10px;font:inherit">
-      <div class="chips">${[["activas", "Activas", n(act)], ["inact", "En activación / inactivas", n(f => !act(f) && !ren(f))], ["ren", "Renuncias", n(ren)], ["todas", "Todas", L0.length]]
+      <div class="chips">${[["activas", "Activas", n(act)], ["onb", "Onboarding", n(onb)], ["sin", "Sin activación", n(sin)], ["todas", "Todas", L0.length]]
         .map(([k, t, c]) => `<button class="chip ${FQL.est === k ? "activo" : ""}" data-fqlest="${k}">${t}<b>${c}</b></button>`).join("")}</div></div>
     <div class="tabla-wrap"><table class="cp"><thead><tr><th>Franquicia</th><th>Tipo · ubicación</th><th>Estado</th><th>Activación</th><th>Fecha contrato</th><th class="n">Obras</th><th></th></tr></thead><tbody>
     ${L.map(f => `<tr class="fila" data-fqlver="${esc(f.codigo_atr)}"><td><b>${esc(String(f.franquiciado || "").toUpperCase())}</b><br><small style="color:var(--gris)">${esc(f.codigo_atr)}</small></td>
@@ -4905,7 +4908,7 @@ async function irA(rep, mod, desdeDetalle){
   if (rep === "inicio") { MENU.area = null; dibujarInicio(); return; }
   if (b && b.dataset.grupo && (!desdeDetalle || !MENU.area)) ponerArea(b.dataset.grupo); else document.body.classList.remove("en-inicio");
   if (rep === "pagos" && !CP.cargado) { CPX.cargado = false; cpxDibujar(); cargarPagos(); }
-  if (rep === "franq") cargarFranquicias().then(ok => { if (ok && !$("fq-sel").value) fqListaDibujar(); });
+  if (rep === "franq") cargarFranquicias().then(ok => { if (ok && $("fq-hoja").classList.contains("oculto")) fqListaDibujar(); });
   if (rep === "act") cargarActivacion();
   if (rep === "ger") cargarGerencial();
   if (rep === "rfin") cargarRfin();
@@ -4971,6 +4974,8 @@ async function irA(rep, mod, desdeDetalle){
 }
 document.querySelectorAll(".menu button[data-rep]").forEach(b => b.onclick = async () => {
   await irA(b.dataset.rep, b.dataset.mod);
+  if (b.dataset.rep === "franq") abrirFranquicia("");                       // v217: la sección abre con el listado de franquicias
+  if (b.dataset.rep === "negocio" && OBRAS.length) { $("f-obra").value = ""; negListaDibujar(); }   // y el de obras
   if (b.dataset.grupo && MENU.area !== b.dataset.grupo) ponerArea(b.dataset.grupo);   // v175 · la sección es la del botón en que se hizo clic
 });
 
